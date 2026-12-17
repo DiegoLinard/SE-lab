@@ -63,6 +63,8 @@ namespace SELab.World
         [SerializeField] private Text[] rowStatuses;
         [SerializeField] private Button[] rowCloseButtons;
         [SerializeField] private Button[] rowTripButtons;
+        [SerializeField] private Button[] rowModeButtons;
+        [SerializeField] private Text[] rowModeButtonTexts;
         [SerializeField] private Image warningBannerImage;
         [SerializeField] private Text warningBannerText;
         [SerializeField] private Button btnResetStation;
@@ -180,7 +182,9 @@ namespace SELab.World
             Button[] closeBtns,
             Button[] tripBtns,
             Button tapUp,
-            Button tapDown)
+            Button tapDown,
+            Button[] modeBtns = null,
+            Text[] modeBtnTexts = null)
         {
             panelMode = mode;
             panelDisplayName = displayName;
@@ -198,6 +202,8 @@ namespace SELab.World
             rowStatuses = statuses;
             rowCloseButtons = closeBtns;
             rowTripButtons = tripBtns;
+            rowModeButtons = modeBtns;
+            rowModeButtonTexts = modeBtnTexts;
             btnTapUp = tapUp;
             btnTapDown = tapDown;
         }
@@ -220,7 +226,9 @@ namespace SELab.World
             Button interlocksBtn,
             Text interlocksTxt,
             Image interlocksImg,
-            Button resetBtn)
+            Button resetBtn,
+            Button[] modeBtns = null,
+            Text[] modeBtnTexts = null)
         {
             panelMode = ControlPanelMode.StationTieAndDc;
             panelDisplayName = displayName;
@@ -237,6 +245,8 @@ namespace SELab.World
             rowStatuses = statuses;
             rowCloseButtons = closeBtns;
             rowTripButtons = tripBtns;
+            rowModeButtons = modeBtns;
+            rowModeButtonTexts = modeBtnTexts;
             btnInterlocksToggle = interlocksBtn;
             interlocksButtonText = interlocksTxt;
             interlocksButtonImage = interlocksImg;
@@ -303,6 +313,13 @@ namespace SELab.World
                     {
                         BindSwitchButton(rowTripButtons[i], swId, SwitchState.Open);
                     }
+
+                    if (rowModeButtons != null && i < rowModeButtons.Length && rowModeButtons[i] != null)
+                    {
+                        Button modeBtn = rowModeButtons[i];
+                        modeBtn.onClick.RemoveAllListeners();
+                        modeBtn.onClick.AddListener(() => substationController?.RequestControlModeToggle(swId));
+                    }
                 }
             }
 
@@ -367,7 +384,7 @@ namespace SELab.World
             }
 
             button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(() => substationController?.RequestSwitchState(deviceId, targetState));
+            button.onClick.AddListener(() => substationController?.RequestSwitchState(deviceId, targetState, OperationOrigin.RemotePanel));
         }
 
         private void HandleGridUpdated(SubstationEngine engine)
@@ -525,6 +542,13 @@ namespace SELab.World
                 Image lamp = rowLamps != null && i < rowLamps.Length ? rowLamps[i] : null;
                 Text status = rowStatuses != null && i < rowStatuses.Length ? rowStatuses[i] : null;
                 UpdateBreakerStatus(sw, lamp, status);
+
+                if (rowModeButtonTexts != null && i < rowModeButtonTexts.Length && rowModeButtonTexts[i] != null)
+                {
+                    rowModeButtonTexts[i].text = sw.SupportsRemoteControl
+                        ? (sw.ControlMode == ControlMode.Remote ? "REM" : "LOC")
+                        : "MAN";
+                }
             }
         }
 
@@ -563,7 +587,9 @@ namespace SELab.World
 
             if (statusText != null)
             {
-                statusText.text = sw.IsClosed ? "CLOSED" : "OPEN";
+                statusText.text = sw.IsLockedOut
+                    ? "LOCKED"
+                    : (sw.IsClosed ? "CLOSED" : "OPEN");
             }
         }
 

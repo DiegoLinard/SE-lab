@@ -21,6 +21,8 @@ namespace SELab.Player
 
         private InputAction _interactAction;
         private InputAction _inspectAction;
+        private InputAction _lotoAction;
+        private InputAction _controlModeAction;
 
         private IInteractable _currentInteractable;
         private IVoltageTestable _currentVoltageTestable;
@@ -47,18 +49,30 @@ namespace SELab.Player
             _inspectAction = new InputAction("InspectNameplate", InputActionType.Button);
             _inspectAction.AddBinding("<Keyboard>/i");
             _inspectAction.performed += OnInspectPerformed;
+
+            _lotoAction = new InputAction("ToggleLoto", InputActionType.Button);
+            _lotoAction.AddBinding("<Keyboard>/l");
+            _lotoAction.performed += OnLotoPerformed;
+
+            _controlModeAction = new InputAction("ToggleControlMode", InputActionType.Button);
+            _controlModeAction.AddBinding("<Keyboard>/m");
+            _controlModeAction.performed += OnControlModePerformed;
         }
 
         private void OnEnable()
         {
             _interactAction?.Enable();
             _inspectAction?.Enable();
+            _lotoAction?.Enable();
+            _controlModeAction?.Enable();
         }
 
         private void OnDisable()
         {
             _interactAction?.Disable();
             _inspectAction?.Disable();
+            _lotoAction?.Disable();
+            _controlModeAction?.Disable();
             ClearTargets();
         }
 
@@ -74,6 +88,18 @@ namespace SELab.Player
             {
                 _inspectAction.performed -= OnInspectPerformed;
                 _inspectAction.Dispose();
+            }
+
+            if (_lotoAction != null)
+            {
+                _lotoAction.performed -= OnLotoPerformed;
+                _lotoAction.Dispose();
+            }
+
+            if (_controlModeAction != null)
+            {
+                _controlModeAction.performed -= OnControlModePerformed;
+                _controlModeAction.Dispose();
             }
         }
 
@@ -174,6 +200,32 @@ namespace SELab.Player
             if (nameplate != null)
             {
                 OnInspectNameplate?.Invoke(nameplate);
+            }
+        }
+
+        private void OnLotoPerformed(InputAction.CallbackContext context)
+        {
+            if (IsInteractionBlocked())
+            {
+                return;
+            }
+
+            if (CurrentInteractable is SwitchEquipment3D switchEq)
+            {
+                switchEq.ToggleLoto();
+            }
+        }
+
+        private void OnControlModePerformed(InputAction.CallbackContext context)
+        {
+            if (IsInteractionBlocked())
+            {
+                return;
+            }
+
+            if (CurrentInteractable is SwitchEquipment3D switchEq)
+            {
+                switchEq.ToggleControlMode();
             }
         }
 

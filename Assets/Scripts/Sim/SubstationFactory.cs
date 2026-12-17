@@ -274,7 +274,8 @@ namespace SELab.Sim
                         ratedVoltage: "72.5 kV max / 69 kV nom",
                         ratedPowerOrCurrent: "600 A continuous",
                         impedanceSpec: "No-load air-break",
-                        engineeringNote: "Isolates Incomer 2. Must ONLY operate when 52-L2 is OPEN and current <= 0.5 A.")),
+                        engineeringNote: "Isolates Incomer 2. Must ONLY operate when 52-L2 is OPEN and current <= 0.5 A."),
+                    hasLooseClampFault: true),
                 new SwitchDevice(
                     id: "89-S",
                     deviceType: SwitchDeviceType.Disconnector,

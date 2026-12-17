@@ -11,7 +11,11 @@ namespace SELab.Sim
     {
         public const double DisconnectorCurrentThresholdAmps = 0.5;
 
-        public InterlockResult Evaluate(SubstationEngine engine, SwitchDevice device, SwitchState targetState)
+        public InterlockResult Evaluate(
+            SubstationEngine engine,
+            SwitchDevice device,
+            SwitchState targetState,
+            OperationOrigin origin = OperationOrigin.RemotePanel)
         {
             if (engine == null)
             {
@@ -21,6 +25,43 @@ namespace SELab.Sim
             if (device == null)
             {
                 throw new ArgumentNullException(nameof(device));
+            }
+
+            if (device.IsLockedOut)
+            {
+                return InterlockResult.Block(
+                    device.Id,
+                    targetState,
+                    null,
+                    $"Blocked: '{device.Id}' is LOCKED OUT (LOTO padlock applied).",
+                    "Lockout/Tagout (LOTO) is a physical safety lock preventing energization or state change during maintenance. " +
+                    "Remove the personal LOTO padlock ([L]) only after verifying all work permits are cleared.",
+                    isBypassable: false);
+            }
+
+            if (device.DeviceType == SwitchDeviceType.CircuitBreaker)
+            {
+                if (origin == OperationOrigin.LocalYard && device.ControlMode == ControlMode.Remote)
+                {
+                    return InterlockResult.Block(
+                        device.Id,
+                        targetState,
+                        null,
+                        $"Blocked: '{device.Id}' is in REMOTE mode — operate from Control House panel or press [M] for LOCAL.",
+                        "ANSI 43-LR selector switch is in REMOTE (SCADA/Control House). Yard local pushbuttons are disabled while in REMOTE to prevent conflicting commands.",
+                        isBypassable: false);
+                }
+
+                if (origin == OperationOrigin.RemotePanel && device.ControlMode == ControlMode.Local)
+                {
+                    return InterlockResult.Block(
+                        device.Id,
+                        targetState,
+                        null,
+                        $"Blocked: '{device.Id}' is in LOCAL mode — switch 43-LR to REMOTE before operating from panel.",
+                        "ANSI 43-LR selector switch is in LOCAL (yard maintenance). Remote Control House trip/close commands are locked out until returned to REMOTE.",
+                        isBypassable: false);
+                }
             }
 
             switch (device.DeviceType)

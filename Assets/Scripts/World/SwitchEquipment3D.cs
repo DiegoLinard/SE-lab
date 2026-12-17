@@ -15,6 +15,8 @@ namespace SELab.World
         private static readonly Color HighlightEmission = new Color(0.25f, 0.35f, 0.45f, 1f);
         private static readonly Color ClosedLampColor = new Color(0.95f, 0.15f, 0.12f, 1f);
         private static readonly Color OpenLampColor = new Color(0.12f, 0.85f, 0.28f, 1f);
+        private static readonly Color RemoteModeColor = new Color(0.15f, 0.78f, 0.95f, 1f);
+        private static readonly Color LocalModeColor = new Color(0.98f, 0.68f, 0.12f, 1f);
 
         [SerializeField] private SubstationController substationController;
         [SerializeField] private string deviceId;
@@ -27,10 +29,13 @@ namespace SELab.World
         [SerializeField] private Vector3 openIndicatorLocalPos;
         [SerializeField] private Renderer statusLightRenderer;
         [SerializeField] private Renderer[] highlightRenderers;
+        [SerializeField] private GameObject lotoPadlockVisual;
+        [SerializeField] private Renderer controlModeLampRenderer;
         [SerializeField] private float animationSpeed = 6f;
 
         private readonly List<Material> _highlightMaterials = new List<Material>();
         private Material _statusLightMaterial;
+        private Material _controlModeLampMaterial;
         private SwitchState _targetState = SwitchState.Open;
 
         public string NodeId => voltageTestNodeId;
@@ -106,7 +111,9 @@ namespace SELab.World
             Vector3 closedIndPos,
             Vector3 openIndPos,
             Renderer statusLamp,
-            Renderer[] highlights)
+            Renderer[] highlights,
+            GameObject lotoPadlock = null,
+            Renderer modeLamp = null)
         {
             substationController = controller;
             deviceId = id;
@@ -119,6 +126,8 @@ namespace SELab.World
             openIndicatorLocalPos = openIndPos;
             statusLightRenderer = statusLamp;
             highlightRenderers = highlights;
+            lotoPadlockVisual = lotoPadlock;
+            controlModeLampRenderer = modeLamp;
         }
 
         public string GetInteractionPrompt(ToolType activeTool)
@@ -135,7 +144,10 @@ namespace SELab.World
 
             SwitchDevice sw = substationController.Engine.GetSwitch(deviceId);
             string action = sw.IsClosed ? "Open" : "Close";
-            return $"[LMB / E] {action} {deviceId} ({sw.State})  |  [I] Nameplate";
+            string lotoTag = sw.IsLockedOut ? " [LOTO]" : string.Empty;
+            string modeTag = sw.SupportsRemoteControl ? $" [{(sw.ControlMode == ControlMode.Remote ? "REM" : "LOC")}]" : string.Empty;
+            string modeHint = sw.SupportsRemoteControl ? "  [M] Loc/Rem" : string.Empty;
+            return $"[LMB / E] {action} {deviceId} ({sw.State}){lotoTag}{modeTag}  |  [L] LOTO{modeHint}  [I] Nameplate";
         }
 
         public void Interact(ToolType activeTool)
@@ -145,7 +157,23 @@ namespace SELab.World
                 return;
             }
 
-            substationController.ToggleSwitch(deviceId);
+            substationController.ToggleSwitch(deviceId, OperationOrigin.LocalYard);
+        }
+
+        public void ToggleLoto()
+        {
+            if (substationController != null && !string.IsNullOrEmpty(deviceId))
+            {
+                substationController.RequestLotoToggle(deviceId);
+            }
+        }
+
+        public void ToggleControlMode()
+        {
+            if (substationController != null && !string.IsNullOrEmpty(deviceId))
+            {
+                substationController.RequestControlModeToggle(deviceId);
+            }
         }
 
         public EquipmentNameplate GetNameplate()
@@ -239,6 +267,22 @@ namespace SELab.World
                 _statusLightMaterial.color = lampColor;
                 _statusLightMaterial.SetColor(EmissionColorId, lampColor * 1.6f);
             }
+
+            if (lotoPadlockVisual != null)
+            {
+                lotoPadlockVisual.SetActive(sw.IsLockedOut);
+            }
+
+            if (_controlModeLampMaterial != null && sw.SupportsRemoteControl)
+            {
+                Color modeColor = sw.ControlMode == ControlMode.Remote ? RemoteModeColor : LocalModeColor;
+                if (_controlModeLampMaterial.HasProperty(BaseColorId))
+                {
+                    _controlModeLampMaterial.SetColor(BaseColorId, modeColor);
+                }
+                _controlModeLampMaterial.color = modeColor;
+                _controlModeLampMaterial.SetColor(EmissionColorId, modeColor * 1.5f);
+            }
         }
 
         private void PrepareMaterials()
@@ -270,6 +314,15 @@ namespace SELab.World
                 if (_statusLightMaterial != null)
                 {
                     _statusLightMaterial.EnableKeyword("_EMISSION");
+                }
+            }
+
+            if (controlModeLampRenderer != null)
+            {
+                _controlModeLampMaterial = controlModeLampRenderer.material;
+                if (_controlModeLampMaterial != null)
+                {
+                    _controlModeLampMaterial.EnableKeyword("_EMISSION");
                 }
             }
         }

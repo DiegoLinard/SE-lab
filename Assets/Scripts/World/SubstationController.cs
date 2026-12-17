@@ -14,6 +14,7 @@ namespace SELab.World
 
         private SubstationEngine _engine;
         private readonly Dictionary<string, Transform> _equipmentAnchors = new Dictionary<string, Transform>(StringComparer.Ordinal);
+        private float _thermalBroadcastTimer;
 
         public StationPreset Preset => stationPreset;
 
@@ -27,6 +28,7 @@ namespace SELab.World
         }
 
         public event Action<SubstationEngine> OnGridUpdated;
+        public event Action<SubstationEngine> OnThermalUpdated;
         public event Action<InterlockResult> OnOperationBlocked;
         public event Action<FaultEvent> OnFaultTriggered;
         public event Action<bool> OnInterlocksChanged;
@@ -37,21 +39,50 @@ namespace SELab.World
             EnsureInitialized();
         }
 
+        private void Update()
+        {
+            if (_engine == null)
+            {
+                return;
+            }
+
+            _engine.StepThermal(Time.deltaTime);
+            _thermalBroadcastTimer += Time.deltaTime;
+            if (_thermalBroadcastTimer >= 0.25f)
+            {
+                _thermalBroadcastTimer = 0f;
+                OnThermalUpdated?.Invoke(_engine);
+            }
+        }
+
         private void OnDestroy()
         {
             UnsubscribeEngine(_engine);
         }
 
-        public bool RequestSwitchState(string deviceId, SwitchState targetState)
+        public bool RequestSwitchState(
+            string deviceId,
+            SwitchState targetState,
+            OperationOrigin origin = OperationOrigin.RemotePanel)
         {
-            return Engine.RequestSwitchState(deviceId, targetState);
+            return Engine.RequestSwitchState(deviceId, targetState, origin);
         }
 
-        public bool ToggleSwitch(string deviceId)
+        public bool ToggleSwitch(string deviceId, OperationOrigin origin = OperationOrigin.LocalYard)
         {
             SwitchDevice sw = Engine.GetSwitch(deviceId);
             SwitchState target = sw.IsClosed ? SwitchState.Open : SwitchState.Closed;
-            return Engine.RequestSwitchState(deviceId, target);
+            return Engine.RequestSwitchState(deviceId, target, origin);
+        }
+
+        public bool RequestLotoToggle(string deviceId)
+        {
+            return Engine.RequestLotoToggle(deviceId);
+        }
+
+        public bool RequestControlModeToggle(string deviceId)
+        {
+            return Engine.RequestControlModeToggle(deviceId);
         }
 
         public bool StepTapUp(string transformerId = "TR-1")

@@ -318,7 +318,7 @@ namespace SELab.UI
 
             statusBarText.text =
                 $"SE-Lab 69/13.8 kV   |   Tool: {toolLabel}   |   X-Ray [X]: {xrayLabel}   |   Interlocks: {interlockLabel}\n" +
-                "Keys: [WASD] Move  [Shift] Sprint  [1] Hands  [2] Hot Stick  [X] X-Ray  [E/LMB] Use  [I] Nameplate";
+                "Keys: [WASD] Move  [1/2] Tools  [Tab/3] SLD  [X] X-Ray  [E/LMB] Use  [L] LOTO  [M] Loc/Rem  [I] Nameplate";
         }
 
         private void UpdateWarningBadge()
@@ -341,6 +341,10 @@ namespace SELab.UI
                 if (xfmr.IsOverloaded)
                 {
                     alarms.Add($"{xfmr.Id} OVERLOAD ({xfmr.LoadingPercent:F0}%)");
+                }
+                else if (xfmr.IsThermalWarning)
+                {
+                    alarms.Add($"{xfmr.Id} HOT-SPOT {xfmr.HotSpotTemperatureC:F0}°C");
                 }
             }
 

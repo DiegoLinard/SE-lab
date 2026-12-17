@@ -16,7 +16,14 @@ namespace SELab.Sim
 
         public SwitchState State { get; internal set; }
         public double CurrentAmps { get; internal set; }
+        public bool IsLockedOut { get; internal set; }
+        public ControlMode ControlMode { get; internal set; }
+        public bool HasLooseClampFault { get; set; }
+        public double TemperatureC { get; internal set; } = ThermalModel.AmbientTemperatureC;
+        public PhasorReading CurrentPhasor { get; internal set; } = PhasorReading.Zero();
+        public double PowerFactor { get; internal set; } = 1.0;
 
+        public bool SupportsRemoteControl => DeviceType == SwitchDeviceType.CircuitBreaker;
         public bool IsClosed => State == SwitchState.Closed;
         public bool IsOpen => State == SwitchState.Open;
 
@@ -27,7 +34,8 @@ namespace SELab.Sim
             string toNodeId,
             SwitchState initialState,
             double ratedCurrentAmps,
-            EquipmentNameplate nameplate)
+            EquipmentNameplate nameplate,
+            bool hasLooseClampFault = false)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -51,6 +59,8 @@ namespace SELab.Sim
             State = initialState;
             RatedCurrentAmps = Math.Max(0.0, ratedCurrentAmps);
             Nameplate = nameplate ?? throw new ArgumentNullException(nameof(nameplate));
+            HasLooseClampFault = hasLooseClampFault;
+            ControlMode = deviceType == SwitchDeviceType.CircuitBreaker ? ControlMode.Remote : ControlMode.Local;
             CurrentAmps = 0.0;
         }
 

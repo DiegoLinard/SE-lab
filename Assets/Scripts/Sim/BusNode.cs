@@ -17,6 +17,8 @@ namespace SELab.Sim
         public double LoadPowerFactor { get; }
         public double FixedReactivePowerMvar { get; }
         public bool IsDc { get; }
+        public double RatedCurrentAmps { get; }
+        public bool HasLooseClampFault { get; set; }
 
         public bool HasReactiveOrActiveLoad => LoadActivePowerMw > 0.0 || Math.Abs(FixedReactivePowerMvar) > 1e-9;
 
@@ -25,6 +27,9 @@ namespace SELab.Sim
         public double VoltagePu { get; internal set; }
         public double ActivePowerMw { get; internal set; }
         public double ReactivePowerMvar { get; internal set; }
+        public double BusCurrentAmps { get; internal set; }
+        public double TemperatureC { get; internal set; } = ThermalModel.AmbientTemperatureC;
+        public PhasorReading VoltagePhasor { get; internal set; } = PhasorReading.Zero();
 
         public BusNode(
             string id,
@@ -36,7 +41,9 @@ namespace SELab.Sim
             double loadActivePowerMw = 0.0,
             double loadPowerFactor = 1.0,
             double fixedReactivePowerMvar = 0.0,
-            bool isDc = false)
+            bool isDc = false,
+            double ratedCurrentAmps = 1250.0,
+            bool hasLooseClampFault = false)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -53,6 +60,8 @@ namespace SELab.Sim
             LoadPowerFactor = Math.Max(0.01, Math.Min(1.0, loadPowerFactor));
             FixedReactivePowerMvar = fixedReactivePowerMvar;
             IsDc = isDc;
+            RatedCurrentAmps = Math.Max(1.0, ratedCurrentAmps);
+            HasLooseClampFault = hasLooseClampFault;
 
             ResetComputedState();
         }
@@ -72,6 +81,8 @@ namespace SELab.Sim
             VoltagePu = 0.0;
             ActivePowerMw = 0.0;
             ReactivePowerMvar = 0.0;
+            BusCurrentAmps = 0.0;
+            VoltagePhasor = PhasorReading.Zero();
         }
     }
 }

@@ -37,6 +37,8 @@ namespace SELab.Editor
             public Material XRayDeEnergized;
             public Material XRayGrounded;
             public Material LampInitial;
+            public Material LotoYellow;
+            public Material ModeLamp;
         }
 
         [MenuItem("Tools/SE-Lab/Build Slice 2 Greybox")]
@@ -272,10 +274,12 @@ namespace SELab.Editor
                 blades.Add(pivot.transform);
             }
 
+            GameObject padlock = CreateLotoPadlock(root.transform, new Vector3(-2.15f, 1.1f, -0.30f), mats);
+
             SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
             sw.Configure(controller, deviceId, testNodeId, blades.ToArray(),
                 Vector3.zero, new Vector3(-65f, 0f, 0f),
-                null, Vector3.zero, Vector3.zero, lamp, highlights.ToArray());
+                null, Vector3.zero, Vector3.zero, lamp, highlights.ToArray(), padlock);
 
             CreateWorldLabel(root.transform, $"{deviceId}\n{subtitle}", new Vector3(0f, 4.3f, 0f), font);
         }
@@ -314,10 +318,12 @@ namespace SELab.Editor
                 blades.Add(pivot.transform);
             }
 
+            GameObject padlock = CreateLotoPadlock(root.transform, new Vector3(0f, 1.1f, -2.28f), mats);
+
             SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
             sw.Configure(controller, "89-S", "NODE_HV_LINE_1", blades.ToArray(),
                 Vector3.zero, new Vector3(0f, 0f, 65f),
-                null, Vector3.zero, Vector3.zero, lamp, highlights.ToArray());
+                null, Vector3.zero, Vector3.zero, lamp, highlights.ToArray(), padlock);
 
             CreateWorldLabel(root.transform, "89-S\n69 kV BUS SECTIONALIZER", new Vector3(0f, 4.3f, 0f), font);
         }
@@ -342,6 +348,8 @@ namespace SELab.Editor
             highlights.Add(CreateBox("Cabinet", root.transform, new Vector3(-2.15f, 1.2f, 0f), new Vector3(0.45f, 1.1f, 0.65f), mats.CabinetDark).GetComponent<Renderer>());
 
             Renderer lamp = CreateSphere("StatusLamp", root.transform, new Vector3(-2.15f, 1.95f, 0f), 0.20f, mats.LampInitial).GetComponent<Renderer>();
+            Renderer modeLamp = CreateSphere("ModeLamp", root.transform, new Vector3(-2.15f, 1.95f, -0.30f), 0.14f, mats.ModeLamp).GetComponent<Renderer>();
+            GameObject padlock = CreateLotoPadlock(root.transform, new Vector3(-2.45f, 1.0f, -0.25f), mats);
             Transform indicator = CreateBox("MechFlag", root.transform, new Vector3(-2.42f, 1.2f, 0.2f), new Vector3(0.06f, 0.30f, 0.14f), mats.Copper).transform;
 
             for (int p = -1; p <= 1; p++)
@@ -355,7 +363,7 @@ namespace SELab.Editor
             sw.Configure(controller, deviceId, testNodeId, new Transform[0],
                 Vector3.zero, Vector3.zero,
                 indicator, new Vector3(-2.42f, 1.35f, 0.2f), new Vector3(-2.42f, 0.95f, 0.2f),
-                lamp, highlights.ToArray());
+                lamp, highlights.ToArray(), padlock, modeLamp);
 
             CreateWorldLabel(root.transform, $"{deviceId}\n{subtitle}", new Vector3(0f, 4.2f, 0f), font);
         }
@@ -405,10 +413,12 @@ namespace SELab.Editor
                 blades.Add(pivot.transform);
             }
 
+            GameObject padlock = CreateLotoPadlock(root.transform, new Vector3(-2.05f, 1.1f, -0.28f), mats);
+
             SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
             sw.Configure(controller, deviceId, testNodeId, blades.ToArray(),
                 Vector3.zero, new Vector3(-70f, 0f, 0f),
-                null, Vector3.zero, Vector3.zero, lamp, highlights.ToArray());
+                null, Vector3.zero, Vector3.zero, lamp, highlights.ToArray(), padlock);
 
             CreateWorldLabel(root.transform, $"{deviceId}\n69 kV EARTH SWITCH", new Vector3(0f, 4.1f, 0f), font);
         }
@@ -491,6 +501,8 @@ namespace SELab.Editor
             highlights.Add(CreateBox("Cabinet", root.transform, new Vector3(0f, 1.2f, 0f), new Vector3(2.2f, 2.0f, 1.35f), mats.CabinetDark).GetComponent<Renderer>());
 
             Renderer lamp = CreateSphere("StatusLamp", root.transform, new Vector3(0f, 2.38f, -0.62f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
+            Renderer modeLamp = CreateSphere("ModeLamp", root.transform, new Vector3(-0.35f, 2.38f, -0.62f), 0.13f, mats.ModeLamp).GetComponent<Renderer>();
+            GameObject padlock = CreateLotoPadlock(root.transform, new Vector3(-0.45f, 1.35f, -0.74f), mats);
             Transform indicator = CreateBox("MechFlag", root.transform, new Vector3(0.45f, 1.35f, -0.72f), new Vector3(0.14f, 0.28f, 0.06f), mats.Copper).transform;
 
             for (int p = -1; p <= 1; p++)
@@ -503,7 +515,7 @@ namespace SELab.Editor
             sw.Configure(controller, deviceId, testNodeId, new Transform[0],
                 Vector3.zero, Vector3.zero,
                 indicator, new Vector3(0.45f, 1.50f, -0.72f), new Vector3(0.45f, 1.12f, -0.72f),
-                lamp, highlights.ToArray());
+                lamp, highlights.ToArray(), padlock, modeLamp);
 
             CreateWorldLabel(root.transform, $"{deviceId}\n{subtitle}", new Vector3(0f, 3.65f, 0f), font);
         }
@@ -839,6 +851,8 @@ namespace SELab.Editor
             Text[] statuses = new Text[4];
             Button[] closeBtns = new Button[4];
             Button[] tripBtns = new Button[4];
+            Button[] modeBtns = new Button[4];
+            Text[] modeTxts = new Text[4];
 
             float[] yMins = { 0.50f, 0.36f, 0.22f, 0.08f };
             float rowH = 0.11f;
@@ -846,8 +860,8 @@ namespace SELab.Editor
             for (int i = 0; i < 4; i++)
             {
                 CreateCompactBreakerRow(canvas.transform, font, rowLabels[i],
-                    yMins[i], yMins[i] + rowH, 0.03f, 0.60f,
-                    out lamps[i], out statuses[i], out closeBtns[i], out tripBtns[i]);
+                    yMins[i], yMins[i] + rowH, 0.03f, 0.60f, true,
+                    out lamps[i], out statuses[i], out closeBtns[i], out tripBtns[i], out modeBtns[i], out modeTxts[i]);
             }
 
             Text tapText = CreateUiText("OltcTapText", canvas.transform, font, "TAP: 0",
@@ -864,7 +878,8 @@ namespace SELab.Editor
             panel3D.ConfigureBayPanel(
                 controller, focusCam, focusAnchor, canvas, highlights,
                 mode, displayName, busNodeId, xfmrId,
-                telemetry, tapText, switchIds, lamps, statuses, closeBtns, tripBtns, tapUpBtn, tapDownBtn);
+                telemetry, tapText, switchIds, lamps, statuses, closeBtns, tripBtns, tapUpBtn, tapDownBtn,
+                modeBtns, modeTxts);
         }
 
         private static void BuildStationTieControlPanel(
@@ -902,12 +917,14 @@ namespace SELab.Editor
             Text[] statuses = new Text[2];
             Button[] closeBtns = new Button[2];
             Button[] tripBtns = new Button[2];
+            Button[] modeBtns = new Button[2];
+            Text[] modeTxts = new Text[2];
 
-            CreateCompactBreakerRow(canvas.transform, font, rowLabels[0], 0.35f, 0.49f, 0.03f, 0.60f,
-                out lamps[0], out statuses[0], out closeBtns[0], out tripBtns[0]);
+            CreateCompactBreakerRow(canvas.transform, font, rowLabels[0], 0.35f, 0.49f, 0.03f, 0.60f, true,
+                out lamps[0], out statuses[0], out closeBtns[0], out tripBtns[0], out modeBtns[0], out modeTxts[0]);
 
-            CreateCompactBreakerRow(canvas.transform, font, rowLabels[1], 0.14f, 0.28f, 0.03f, 0.60f,
-                out lamps[1], out statuses[1], out closeBtns[1], out tripBtns[1]);
+            CreateCompactBreakerRow(canvas.transform, font, rowLabels[1], 0.14f, 0.28f, 0.03f, 0.60f, false,
+                out lamps[1], out statuses[1], out closeBtns[1], out tripBtns[1], out modeBtns[1], out modeTxts[1]);
 
             Button interlocksBtn = CreateUiButton("BtnInterlocks", canvas.transform, font, "INTERLOCKS: ON (SAFE)",
                 new Color(0.16f, 0.55f, 0.28f, 1f), new Vector2(0.62f, 0.35f), new Vector2(0.97f, 0.49f));
@@ -922,7 +939,7 @@ namespace SELab.Editor
                 controller, focusCam, focusAnchor, canvas, highlights,
                 "Panel 3 (Tie & 125V DC)",
                 telemetry, warnImg, warnTxt, switchIds, lamps, statuses, closeBtns, tripBtns,
-                interlocksBtn, interlocksTxt, interlocksImg, resetBtn);
+                interlocksBtn, interlocksTxt, interlocksImg, resetBtn, modeBtns, modeTxts);
         }
 
         private static void CreatePanelCabinetFrame(
@@ -977,38 +994,54 @@ namespace SELab.Editor
             float yMax,
             float xMin,
             float xMax,
+            bool includeModeButton,
             out Image lamp,
             out Text statusText,
             out Button closeBtn,
-            out Button tripBtn)
+            out Button tripBtn,
+            out Button modeBtn,
+            out Text modeText)
         {
             float w = xMax - xMin;
             Text nameTxt = CreateUiText($"Lbl_{label}", parent, font, label,
-                14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(xMin, yMin), new Vector2(xMin + (w * 0.34f), yMax));
+                13, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(xMin, yMin), new Vector2(xMin + (w * 0.30f), yMax));
             nameTxt.raycastTarget = false;
 
             GameObject lampGo = new GameObject($"Lamp_{label}");
             lampGo.transform.SetParent(parent, false);
             RectTransform lampRt = lampGo.AddComponent<RectTransform>();
-            lampRt.anchorMin = new Vector2(xMin + (w * 0.35f), yMin + 0.02f);
-            lampRt.anchorMax = new Vector2(xMin + (w * 0.40f), yMax - 0.02f);
+            lampRt.anchorMin = new Vector2(xMin + (w * 0.31f), yMin + 0.02f);
+            lampRt.anchorMax = new Vector2(xMin + (w * 0.35f), yMax - 0.02f);
             lampRt.offsetMin = Vector2.zero;
             lampRt.offsetMax = Vector2.zero;
             lamp = lampGo.AddComponent<Image>();
             lamp.color = Color.red;
 
             statusText = CreateUiText($"Stat_{label}", parent, font, "CLOSED",
-                14, FontStyle.Bold, new Color(0.9f, 0.9f, 0.9f, 1f), TextAnchor.MiddleLeft,
-                new Vector2(xMin + (w * 0.41f), yMin), new Vector2(xMin + (w * 0.58f), yMax));
+                12, FontStyle.Bold, new Color(0.9f, 0.9f, 0.9f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(xMin + (w * 0.36f), yMin), new Vector2(xMin + (w * 0.50f), yMax));
 
             closeBtn = CreateUiButton($"Close_{label}", parent, font, "CLOSE",
                 new Color(0.55f, 0.18f, 0.16f, 1f),
-                new Vector2(xMin + (w * 0.59f), yMin), new Vector2(xMin + (w * 0.78f), yMax));
+                new Vector2(xMin + (w * 0.51f), yMin), new Vector2(xMin + (w * 0.67f), yMax));
 
             tripBtn = CreateUiButton($"Trip_{label}", parent, font, "TRIP",
                 new Color(0.16f, 0.45f, 0.24f, 1f),
-                new Vector2(xMin + (w * 0.80f), yMin), new Vector2(xMax, yMax));
+                new Vector2(xMin + (w * 0.68f), yMin), new Vector2(xMin + (w * 0.84f), yMax));
+
+            if (includeModeButton)
+            {
+                modeBtn = CreateUiButton($"Mode_{label}", parent, font, "REM",
+                    new Color(0.18f, 0.34f, 0.48f, 1f),
+                    new Vector2(xMin + (w * 0.85f), yMin), new Vector2(xMax, yMax));
+                modeText = modeBtn.GetComponentInChildren<Text>();
+            }
+            else
+            {
+                modeBtn = null;
+                modeText = null;
+            }
         }
 
         private static void BuildDcBatteryRackAndSwitch(
@@ -1042,13 +1075,14 @@ namespace SELab.Editor
             highlights.Add(CreateBox("Cabinet", dcSwGo.transform, new Vector3(0f, 1.15f, 0f), new Vector3(0.55f, 1.9f, 0.9f), mats.CabinetDark).GetComponent<Renderer>());
 
             Renderer lamp = CreateSphere("StatusLamp", dcSwGo.transform, new Vector3(-0.32f, 1.85f, 0f), 0.14f, mats.LampInitial).GetComponent<Renderer>();
+            GameObject padlock = CreateLotoPadlock(dcSwGo.transform, new Vector3(-0.35f, 1.1f, 0.22f), mats);
             Transform handle = CreateBox("BreakerHandle", dcSwGo.transform, new Vector3(-0.34f, 1.25f, 0f), new Vector3(0.12f, 0.25f, 0.10f), mats.Copper).transform;
 
             SwitchEquipment3D sw = dcSwGo.AddComponent<SwitchEquipment3D>();
             sw.Configure(controller, "DC-MAIN", "BUS_DC_125V", new Transform[0],
                 Vector3.zero, Vector3.zero,
                 handle, new Vector3(-0.34f, 1.38f, 0f), new Vector3(-0.34f, 1.05f, 0f),
-                lamp, highlights.ToArray());
+                lamp, highlights.ToArray(), padlock);
 
             CreateWorldLabel(dcSwGo.transform, "DC-MAIN\n125 V DC BREAKER", new Vector3(-0.4f, 2.45f, 0f), font);
         }
@@ -1155,6 +1189,34 @@ namespace SELab.Editor
             FaultReportModal frModal = canvasGo.AddComponent<FaultReportModal>();
             frModal.Configure(controller, fps, focusCam, interactor, toolManager,
                 frRoot, frHeader, frSummary, frDetails, frPostMortem, frReset, frDismiss);
+
+            // Live 2D Field Tablet SLD
+            GameObject sldRoot = CreatePanel("TabletSldPanel", canvasGo.transform, new Color(0.05f, 0.07f, 0.10f, 0.97f),
+                new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f));
+
+            Text sldTitle = CreateUiText("SldTitle", sldRoot.transform, font,
+                "FIELD TABLET — LIVE 69/13.8 kV SINGLE-LINE DIAGRAM (READ-ONLY TELEMETRY)",
+                20, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.02f, 0.92f), new Vector2(0.84f, 0.98f));
+            Button sldClose = CreateUiButton("CloseSldButton", sldRoot.transform, font, "CLOSE [Tab / Esc]",
+                new Color(0.24f, 0.34f, 0.48f, 1f), new Vector2(0.85f, 0.92f), new Vector2(0.98f, 0.98f));
+
+            GameObject diagramPanel = CreatePanel("DiagramArea", sldRoot.transform, new Color(0.08f, 0.10f, 0.14f, 1f),
+                new Vector2(0.02f, 0.03f), new Vector2(0.66f, 0.90f));
+
+            GameObject inspPanel = CreatePanel("TelemetryInspector", sldRoot.transform, new Color(0.09f, 0.12f, 0.17f, 1f),
+                new Vector2(0.68f, 0.03f), new Vector2(0.98f, 0.90f));
+            Text inspTitle = CreateUiText("InspectorTitle", inspPanel.transform, font, "LIVE TELEMETRY INSPECTOR",
+                19, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.88f), new Vector2(0.95f, 0.97f));
+            Text inspBody = CreateUiText("InspectorBody", inspPanel.transform, font, "Select any device or bus...",
+                15, FontStyle.Normal, Color.white, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.86f));
+            inspBody.lineSpacing = 1.2f;
+
+            TabletSldUI tabletSld = canvasGo.AddComponent<TabletSldUI>();
+            tabletSld.Configure(controller, fps, focusCam, interactor, toolManager,
+                sldRoot, diagramPanel.GetComponent<RectTransform>(), inspTitle, inspBody, sldClose);
         }
 
         private static void BuildEventSystem()
@@ -1197,6 +1259,13 @@ namespace SELab.Editor
                 21, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f));
             t.raycastTarget = false;
+        }
+
+        private static GameObject CreateLotoPadlock(Transform parent, Vector3 localPos, MaterialSet mats)
+        {
+            GameObject padlock = CreateBox("LotoPadlock", parent, localPos, new Vector3(0.22f, 0.26f, 0.14f), mats.LotoYellow);
+            padlock.SetActive(false);
+            return padlock;
         }
 
         private static GameObject CreateBox(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
@@ -1321,7 +1390,9 @@ namespace SELab.Editor
                 XRay13kV = CreateOrUpdateMaterial("M_XRay_13kV", new Color(0.98f, 0.65f, 0.10f, 1f), 0f, 0.5f, new Color(0.55f, 0.32f, 0.04f, 1f)),
                 XRayDeEnergized = CreateOrUpdateMaterial("M_XRay_DeEnergized", new Color(0.16f, 0.46f, 0.92f, 1f), 0f, 0.5f, new Color(0.05f, 0.18f, 0.45f, 1f)),
                 XRayGrounded = CreateOrUpdateMaterial("M_XRay_Grounded", new Color(0.14f, 0.82f, 0.30f, 1f), 0f, 0.5f, new Color(0.05f, 0.42f, 0.12f, 1f)),
-                LampInitial = CreateOrUpdateMaterial("M_StatusLamp", Color.red, 0f, 0.8f, Color.red)
+                LampInitial = CreateOrUpdateMaterial("M_StatusLamp", Color.red, 0f, 0.8f, Color.red),
+                LotoYellow = CreateOrUpdateMaterial("M_LotoYellow", new Color(0.96f, 0.84f, 0.08f, 1f), 0.1f, 0.6f, new Color(0.35f, 0.28f, 0.02f, 1f)),
+                ModeLamp = CreateOrUpdateMaterial("M_ModeLamp", new Color(0.15f, 0.78f, 0.95f, 1f), 0f, 0.8f, new Color(0.15f, 0.78f, 0.95f, 1f))
             };
         }
 

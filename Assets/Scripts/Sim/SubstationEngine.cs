@@ -162,7 +162,10 @@ namespace SELab.Sim
             return _transformers.TryGetValue(transformerId, out xfmr);
         }
 
-        public bool RequestSwitchState(string deviceId, SwitchState targetState)
+        public bool RequestSwitchState(
+            string deviceId,
+            SwitchState targetState,
+            OperationOrigin origin = OperationOrigin.RemotePanel)
         {
             if (string.IsNullOrWhiteSpace(deviceId) || !_switches.TryGetValue(deviceId, out SwitchDevice device))
             {
@@ -174,7 +177,7 @@ namespace SELab.Sim
                 return true;
             }
 
-            InterlockResult check = InterlockEngine.Evaluate(this, device, targetState);
+            InterlockResult check = InterlockEngine.Evaluate(this, device, targetState, origin);
 
             if (!check.IsAllowed)
             {
@@ -229,6 +232,120 @@ namespace SELab.Sim
         {
             TransformerDevice xfmr = GetTransformer(transformerId);
             return RequestTapChange(transformerId, xfmr.TapPosition - 1);
+        }
+
+        public bool RequestLotoToggle(string deviceId)
+        {
+            if (string.IsNullOrWhiteSpace(deviceId) || !_switches.TryGetValue(deviceId, out SwitchDevice device))
+            {
+                throw new ArgumentException($"Unknown switch device '{deviceId}'.", nameof(deviceId));
+            }
+
+            if (device.IsLockedOut)
+            {
+                device.IsLockedOut = false;
+                OnGridUpdated?.Invoke(this);
+                return true;
+            }
+
+            bool canLock = device.DeviceType == SwitchDeviceType.EarthingSwitch
+                ? device.IsClosed
+                : device.IsOpen;
+
+            if (!canLock)
+            {
+                string requiredState = device.DeviceType == SwitchDeviceType.EarthingSwitch ? "CLOSED" : "OPEN";
+                OnOperationBlocked?.Invoke(InterlockResult.Block(
+                    device.Id,
+                    device.State,
+                    null,
+                    $"Blocked: Cannot apply LOTO padlock to '{device.Id}' while {device.State}.",
+                    $"LOTO padlocks may only be applied to an OPEN isolating device (or a CLOSED earthing switch to lock protective grounds in place). Set '{device.Id}' to {requiredState} first.",
+                    isBypassable: false));
+                return false;
+            }
+
+            device.IsLockedOut = true;
+            OnGridUpdated?.Invoke(this);
+            return true;
+        }
+
+        public bool RequestControlModeToggle(string deviceId)
+        {
+            SwitchDevice device = GetSwitch(deviceId);
+            ControlMode nextMode = device.ControlMode == ControlMode.Remote
+                ? ControlMode.Local
+                : ControlMode.Remote;
+            return RequestControlMode(deviceId, nextMode);
+        }
+
+        public bool RequestControlMode(string deviceId, ControlMode targetMode)
+        {
+            if (string.IsNullOrWhiteSpace(deviceId) || !_switches.TryGetValue(deviceId, out SwitchDevice device))
+            {
+                throw new ArgumentException($"Unknown switch device '{deviceId}'.", nameof(deviceId));
+            }
+
+            if (!device.SupportsRemoteControl)
+            {
+                OnOperationBlocked?.Invoke(InterlockResult.Block(
+                    device.Id,
+                    device.State,
+                    null,
+                    $"'{device.Id}' is a manual local device and has no Remote/Local selector.",
+                    "Only motorized circuit breakers (ANSI 52) support Remote/Local 43-LR switching.",
+                    isBypassable: false));
+                return false;
+            }
+
+            if (device.ControlMode == targetMode)
+            {
+                return true;
+            }
+
+            device.ControlMode = targetMode;
+            OnGridUpdated?.Invoke(this);
+            return true;
+        }
+
+        public void StepThermal(float deltaTimeSeconds)
+        {
+            if (deltaTimeSeconds <= 0f)
+            {
+                return;
+            }
+
+            double dt = deltaTimeSeconds;
+
+            foreach (TransformerDevice xfmr in _transformers.Values)
+            {
+                ThermalModel.ComputeTransformerTargetTemperatures(
+                    xfmr.IsEnergized,
+                    xfmr.LoadingPercent,
+                    out double targetOil,
+                    out double targetHotSpot);
+
+                xfmr.TopOilTemperatureC = ThermalModel.Approach(
+                    xfmr.TopOilTemperatureC, targetOil, dt, ThermalModel.TransformerTimeConstantSec);
+                xfmr.HotSpotTemperatureC = ThermalModel.Approach(
+                    xfmr.HotSpotTemperatureC, targetHotSpot, dt, ThermalModel.TransformerTimeConstantSec);
+            }
+
+            foreach (SwitchDevice sw in _switches.Values)
+            {
+                double targetTemp = ThermalModel.ComputeSwitchOrBusTargetTemperature(
+                    sw.CurrentAmps, sw.RatedCurrentAmps, sw.HasLooseClampFault);
+                sw.TemperatureC = ThermalModel.Approach(
+                    sw.TemperatureC, targetTemp, dt, ThermalModel.ConductorTimeConstantSec);
+            }
+
+            foreach (BusNode node in _nodes.Values)
+            {
+                double targetTemp = ThermalModel.ComputeSwitchOrBusTargetTemperature(
+                    node.BusCurrentAmps, node.RatedCurrentAmps, node.HasLooseClampFault);
+                node.TemperatureC = ThermalModel.Approach(
+                    node.TemperatureC, targetTemp, dt, ThermalModel.ConductorTimeConstantSec);
+            }
         }
 
         private bool HandleBypassedInterlock(SwitchDevice device, SwitchState targetState, InterlockResult check)
@@ -517,6 +634,8 @@ namespace SELab.Sim
             foreach (SwitchDevice sw in _switches.Values)
             {
                 sw.CurrentAmps = 0.0;
+                sw.CurrentPhasor = PhasorReading.Zero();
+                sw.PowerFactor = 1.0;
             }
 
             foreach (TransformerDevice xfmr in _transformers.Values)
@@ -528,6 +647,7 @@ namespace SELab.Sim
             PropagateEnergizationState();
             SolveMvIslandsAndTransformers();
             AccumulateHvBranchCurrents();
+            ComputePhasorTelemetry();
         }
 
         private void PropagateGroundState()
@@ -1267,6 +1387,73 @@ namespace SELab.Sim
             }
 
             return sum;
+        }
+
+        private void ComputePhasorTelemetry()
+        {
+            // 1. Bus voltage phasors (Dyn1: 69 kV = 0 deg, 13.8 kV = -30 deg)
+            foreach (BusNode node in _nodes.Values)
+            {
+                if (node.State == EnergizationState.Energized69kV)
+                {
+                    node.VoltagePhasor = PhasorReading.FromPhaseA(node.VoltageKv, 0.0, 1.0, false);
+                }
+                else if (node.State == EnergizationState.Energized13kV)
+                {
+                    node.VoltagePhasor = PhasorReading.FromPhaseA(node.VoltageKv, -30.0, 1.0, false);
+                }
+                else
+                {
+                    node.VoltagePhasor = PhasorReading.Zero();
+                }
+
+                double maxBranchAmps = 0.0;
+                foreach (SwitchDevice sw in _switchesByNode[node.Id])
+                {
+                    if (sw.IsClosed && sw.CurrentAmps > maxBranchAmps)
+                    {
+                        maxBranchAmps = sw.CurrentAmps;
+                    }
+                }
+                node.BusCurrentAmps = maxBranchAmps;
+            }
+
+            // 2. Switch current phasors & power factor
+            foreach (SwitchDevice sw in _switches.Values)
+            {
+                if (!sw.IsClosed || sw.CurrentAmps <= 1e-6)
+                {
+                    sw.CurrentPhasor = PhasorReading.Zero();
+                    sw.PowerFactor = 1.0;
+                    continue;
+                }
+
+                BusNode fromNode = _nodes[sw.FromNodeId];
+                BusNode toNode = _nodes[sw.ToNodeId];
+                bool isMv = fromNode.State == EnergizationState.Energized13kV || toNode.State == EnergizationState.Energized13kV;
+                double vAngle = isMv ? -30.0 : 0.0;
+
+                double pf = 0.90;
+                bool isLeading = false;
+
+                if (isMv && (fromNode.HasReactiveOrActiveLoad || toNode.HasReactiveOrActiveLoad))
+                {
+                    BusNode loadNode = toNode.HasReactiveOrActiveLoad ? toNode : fromNode;
+                    double p = loadNode.ActivePowerMw;
+                    double q = loadNode.ReactivePowerMvar;
+                    double s = Math.Sqrt((p * p) + (q * q));
+                    if (s > 1e-9)
+                    {
+                        pf = Math.Max(0.0, Math.Min(1.0, p / s));
+                        isLeading = q < 0.0;
+                    }
+                }
+
+                double phiDeg = Math.Acos(Math.Max(0.0, Math.Min(1.0, pf))) * (180.0 / Math.PI);
+                double iAngle = isLeading ? (vAngle + phiDeg) : (vAngle - phiDeg);
+                sw.PowerFactor = pf;
+                sw.CurrentPhasor = PhasorReading.FromPhaseA(sw.CurrentAmps, iAngle, pf, isLeading);
+            }
         }
 
         private void ValidateNodeExists(string nodeId, string deviceId)

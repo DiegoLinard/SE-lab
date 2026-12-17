@@ -85,3 +85,12 @@ Slice 2 expands the station from the single-bay MVP to the full reference 69/13.
 3. **Parallel Transformer Mode (`52-T` Closed, both `TR-1` and `TR-2` online):** Active and reactive loads split equally between `TR-1` and `TR-2`, and any OLTC tap mismatch computes circulating reactive current $I_{\text{circ}}$ based on $\Delta V_{\text{tap}} / (Z_1 + Z_2)$.
 4. **Capacitor Bank (`52-F3`):** Closing `52-F3` subtracts 2.4 Mvar from net reactive demand on its bus (or unified bus), improving power factor, boosting bus voltage, and reducing transformer current/loading.
 5. **Symmetrical Interlocks & `89-S`:** All Bay 1 rules (`89-L1`, `52-L1`, `89G-HV1`) apply symmetrically to Bay 2 (`89-L2`, `52-L2`, `89G-HV2`), and `89-S` is blocked if operating it would break or make significant load current (> 0.5 A).
+
+---
+
+## Slice 3 — Thermal & Phasor Telemetry, LOTO, Local/Remote & Live 2D Field Tablet SLD
+- **Thermal Modeling (`ThermalModel`, `SubstationEngine.StepThermal`):** Tracks smooth exponential approach temperatures (ambient `28 °C`) for `TR-1` / `TR-2` (Top-Oil and Hot-Spot driven by $I^2R$ loading %, triggering `IsThermalWarning` > `95 °C` on overload) and for every `SwitchDevice` / `BusNode`, including a `HasLooseClampFault` flag (enabled on `89-L2` in Slice 2) that produces a `+45 °C` hotspot under load.
+- **3-Phase Phasor Telemetry (`PhasorReading`):** Computes live $V_A, V_B, V_C$ and $I_A, I_B, I_C$ magnitudes and phase angles, capturing the $-30^\circ$ (`Dyn1`) phase shift from 69 kV primary to 13.8 kV secondary buses as well as lagging inductive vs. leading capacitive feeder angles.
+- **LOTO Padlocks (`IsLockedOut`):** `RequestLotoToggle(deviceId)` applies a padlock ONLY when a switch is `Open` (or `Closed` on an `EarthingSwitch` to lock protective grounds in place) and non-bypassably blocks all switching while locked (`[L]` in yard).
+- **Local/Remote Control (`ControlMode`, `OperationOrigin`):** Circuit breakers (`52-*`) default to `Remote` (operable from Control House panels, blocked from the yard unless toggled to `Local` via `[M]` or panel button).
+- **Live 2D Field Tablet SLD (`Tab` or `3`):** Opens a read-only uGUI Single-Line Diagram showing live energization colors, switch open/closed states, yellow LOTO badges, `LOC/REM` tags, and a clickable right-side Live Telemetry Inspector (kV/pu, A, MW/Mvar, PF, °C, Dyn1 phasor angles, and nameplate).
