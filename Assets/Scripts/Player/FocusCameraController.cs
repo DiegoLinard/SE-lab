@@ -135,6 +135,11 @@ namespace SELab.Player
             firstPersonController = fpsController;
         }
 
+        public void EnterFocus(Transform focusAnchor)
+        {
+            EnterFocusMode(focusAnchor);
+        }
+
         public void EnterFocusMode(Transform focusAnchor)
         {
             ResolveDependencies();
