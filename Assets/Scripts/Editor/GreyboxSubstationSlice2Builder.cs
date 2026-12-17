@@ -1,0 +1,1401 @@
+using System.Collections.Generic;
+using SELab.Player;
+using SELab.UI;
+using SELab.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace SELab.Editor
+{
+    public static class GreyboxSubstationSlice2Builder
+    {
+        private const string ScenePath = "Assets/Scenes/Substation_Slice2.unity";
+        private const string MaterialsFolder = "Assets/Materials";
+
+        private sealed class MaterialSet
+        {
+            public Material Gravel;
+            public Material Concrete;
+            public Material Steel;
+            public Material Porcelain;
+            public Material Copper;
+            public Material Aluminum;
+            public Material TransformerTank;
+            public Material CabinetDark;
+            public Material ControlHouseWall;
+            public Material Glass;
+            public Material GroundGreen;
+            public Material CapacitorCan;
+            public Material BatteryCell;
+            public Material XRay69kV;
+            public Material XRay13kV;
+            public Material XRayDeEnergized;
+            public Material XRayGrounded;
+            public Material LampInitial;
+        }
+
+        [MenuItem("Tools/SE-Lab/Build Slice 2 Greybox")]
+        public static void BuildSlice2Greybox()
+        {
+            EnsureFolder("Assets", "Scenes");
+            EnsureFolder("Assets", "Materials");
+
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            MaterialSet mats = CreateOrLoadMaterials();
+            Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")
+                          ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+            SetupLighting();
+
+            GameObject managersGo = new GameObject("SubstationManagers");
+            SubstationController substationController = managersGo.AddComponent<SubstationController>();
+            substationController.SetStationPreset(StationPreset.Slice2DualBay);
+            SubstationAudio substationAudio = managersGo.AddComponent<SubstationAudio>();
+            ArcFlashEffect arcFlashEffect = managersGo.AddComponent<ArcFlashEffect>();
+
+            BuildPlayer(out Camera mainCamera, out FirstPersonController fps,
+                out FocusCameraController focusCam, out ToolManager toolManager, out PlayerInteractor interactor);
+
+            substationAudio.Configure(substationController, interactor);
+            arcFlashEffect.Configure(substationController);
+
+            GameObject yardRoot = new GameObject("SubstationYard_Slice2");
+            BuildEnvironment(yardRoot.transform, mats);
+
+            // HV 69 kV Zone (Bay 1 at X = -9.5, Bay 2 at X = +9.5, Sectionalizer 89-S at X = 0)
+            BuildIncomingGantry(yardRoot.transform, "SRC_69KV_1", "69 kV INCOMER 1", new Vector3(-9.5f, 0f, 20.0f), substationController, toolManager, mats, uiFont);
+            BuildIncomingGantry(yardRoot.transform, "SRC_69KV_2", "69 kV INCOMER 2", new Vector3(9.5f, 0f, 20.0f), substationController, toolManager, mats, uiFont);
+
+            BuildDisconnector(yardRoot.transform, "89-L1", "69 kV LINE 1 DISC", "NODE_HV_LINE_1", new Vector3(-9.5f, 0f, 15.5f), substationController, mats, uiFont);
+            BuildDisconnector(yardRoot.transform, "89-L2", "69 kV LINE 2 DISC", "NODE_HV_LINE_2", new Vector3(9.5f, 0f, 15.5f), substationController, mats, uiFont);
+            BuildSectionalizer89S(yardRoot.transform, substationController, mats, uiFont);
+
+            BuildHvBreaker(yardRoot.transform, "52-L1", "69 kV BAY 1 BREAKER", "NODE_TR1_HV", new Vector3(-9.5f, 0f, 9.5f), substationController, mats, uiFont);
+            BuildHvBreaker(yardRoot.transform, "52-L2", "69 kV BAY 2 BREAKER", "NODE_TR2_HV", new Vector3(9.5f, 0f, 9.5f), substationController, mats, uiFont);
+
+            BuildEarthingSwitch(yardRoot.transform, "89G-HV1", "NODE_TR1_HV", new Vector3(-9.5f, 0f, 6.2f), substationController, toolManager, mats, uiFont);
+            BuildEarthingSwitch(yardRoot.transform, "89G-HV2", "NODE_TR2_HV", new Vector3(9.5f, 0f, 6.2f), substationController, toolManager, mats, uiFont);
+
+            // Transformation Zone (TR-1, Fire Wall, TR-2)
+            BuildTransformer(yardRoot.transform, "TR-1", "NODE_TR1_HV", "NODE_TR1_LV", new Vector3(-6.0f, 0f, 2.5f), substationController, toolManager, mats, uiFont);
+            BuildTransformer(yardRoot.transform, "TR-2", "NODE_TR2_HV", "NODE_TR2_LV", new Vector3(6.0f, 0f, 2.5f), substationController, toolManager, mats, uiFont);
+            CreateBox("Transformer_FireWall", yardRoot.transform, new Vector3(0f, 2.4f, 2.5f), new Vector3(0.45f, 4.8f, 6.2f), mats.Concrete);
+            CreateWorldLabel(yardRoot.transform, "FIRE WALL", new Vector3(0f, 5.1f, 2.5f), uiFont);
+
+            // MV 13.8 kV Zone
+            BuildLvBreaker(yardRoot.transform, "52-T1", "13.8 kV TR-1 BREAKER", "BUS_A_13KV", new Vector3(-6.0f, 0f, -2.0f), substationController, mats, uiFont);
+            BuildLvBreaker(yardRoot.transform, "52-T2", "13.8 kV TR-2 BREAKER", "BUS_B_13KV", new Vector3(6.0f, 0f, -2.0f), substationController, mats, uiFont);
+
+            BuildMvBusSection(yardRoot.transform, "BUS_A_13KV", "13.8 kV MAIN BUS A", new Vector3(-6.5f, 0f, -5.0f), 9.0f, substationController, toolManager, mats, uiFont);
+            BuildMvBusSection(yardRoot.transform, "BUS_B_13KV", "13.8 kV MAIN BUS B", new Vector3(6.5f, 0f, -5.0f), 9.0f, substationController, toolManager, mats, uiFont);
+            BuildLvBreaker(yardRoot.transform, "52-T", "13.8 kV BUS-TIE BREAKER", "BUS_A_13KV", new Vector3(0f, 0f, -5.0f), substationController, mats, uiFont);
+
+            // Four Outgoing MV Feeders (F1, F4 on Bus A West; F2, F3 on Bus B East)
+            BuildLvBreaker(yardRoot.transform, "52-F1", "URBAN FEEDER 1", "NODE_F1_LOAD", new Vector3(-14.0f, 0f, -3.5f), substationController, mats, uiFont);
+            BuildFeederGantry(yardRoot.transform, "NODE_F1_LOAD", "F1 URBAN LOAD (4.5 MW)", new Vector3(-19.0f, 0f, -3.5f), substationController, toolManager, mats, uiFont);
+
+            BuildLvBreaker(yardRoot.transform, "52-F4", "AUX SERVICES BREAKER", "NODE_F4_AUX", new Vector3(-14.0f, 0f, -7.5f), substationController, mats, uiFont);
+            BuildAuxiliaryMiniTransformer(yardRoot.transform, new Vector3(-18.5f, 0f, -7.5f), substationController, toolManager, mats, uiFont);
+
+            BuildLvBreaker(yardRoot.transform, "52-F2", "INDUSTRIAL FEEDER 2", "NODE_F2_LOAD", new Vector3(14.0f, 0f, -3.5f), substationController, mats, uiFont);
+            BuildFeederGantry(yardRoot.transform, "NODE_F2_LOAD", "F2 INDUSTRIAL (5.5 MW)", new Vector3(19.0f, 0f, -3.5f), substationController, toolManager, mats, uiFont);
+
+            BuildLvBreaker(yardRoot.transform, "52-F3", "CAP BANK BREAKER", "NODE_F3_CAP", new Vector3(14.0f, 0f, -7.5f), substationController, mats, uiFont);
+            BuildCapacitorBankRack(yardRoot.transform, new Vector3(19.0f, 0f, -7.5f), substationController, toolManager, mats, uiFont);
+
+            // Overhead X-Ray Conductor Runs
+            BuildConductorRuns(yardRoot.transform, substationController, toolManager, mats);
+
+            // Control House with 3 Panels + 125V DC Battery Rack + DC-MAIN
+            BuildControlHouse(yardRoot.transform, substationController, focusCam, mainCamera, mats, uiFont);
+
+            BuildScreenUI(substationController, fps, focusCam, toolManager, interactor, uiFont);
+            BuildEventSystem();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AssetDatabase.Refresh();
+
+            Debug.Log($"[SE-Lab] Slice 2 Dual-Transformer Greybox saved to '{ScenePath}'. Press Play to explore!");
+        }
+
+        private static void SetupLighting()
+        {
+            GameObject sunGo = new GameObject("Directional Light");
+            Light sun = sunGo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1.0f, 0.96f, 0.90f, 1f);
+            sun.intensity = 1.25f;
+            sun.shadows = LightShadows.Soft;
+            sunGo.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.34f, 0.38f, 0.44f, 1f);
+        }
+
+        private static void BuildPlayer(
+            out Camera mainCamera,
+            out FirstPersonController fps,
+            out FocusCameraController focusCam,
+            out ToolManager toolManager,
+            out PlayerInteractor interactor)
+        {
+            GameObject playerGo = new GameObject("Player");
+            playerGo.transform.position = new Vector3(0f, 1.05f, -9.2f);
+            playerGo.transform.rotation = Quaternion.identity;
+
+            CharacterController cc = playerGo.AddComponent<CharacterController>();
+            cc.height = 1.8f;
+            cc.radius = 0.35f;
+            cc.center = Vector3.zero;
+            cc.stepOffset = 0.35f;
+
+            GameObject pivotGo = new GameObject("CameraPivot");
+            pivotGo.transform.SetParent(playerGo.transform, false);
+            pivotGo.transform.localPosition = new Vector3(0f, 0.65f, 0f);
+
+            GameObject camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(pivotGo.transform, false);
+            mainCamera = camGo.AddComponent<Camera>();
+            mainCamera.nearClipPlane = 0.08f;
+            mainCamera.farClipPlane = 260f;
+            mainCamera.fieldOfView = 62f;
+            camGo.AddComponent<AudioListener>();
+
+            fps = playerGo.AddComponent<FirstPersonController>();
+            fps.Configure(pivotGo.transform);
+
+            toolManager = playerGo.AddComponent<ToolManager>();
+            focusCam = playerGo.AddComponent<FocusCameraController>();
+            focusCam.Configure(mainCamera, pivotGo.transform, fps);
+
+            interactor = playerGo.AddComponent<PlayerInteractor>();
+            interactor.Configure(mainCamera, toolManager, focusCam);
+        }
+
+        private static void BuildEnvironment(Transform parent, MaterialSet mats)
+        {
+            GameObject env = new GameObject("Environment");
+            env.transform.SetParent(parent, false);
+
+            CreateBox("GravelYardPad", env.transform, new Vector3(0f, -0.1f, 1.5f), new Vector3(54f, 0.2f, 48f), mats.Gravel);
+            CreateBox("Walkway_ControlHouse", env.transform, new Vector3(-5.7f, 0.01f, -9.2f), new Vector3(2.4f, 0.04f, 5.2f), mats.Concrete);
+
+            float halfW = 26.5f;
+            float minZ = -22.0f;
+            float maxZ = 25.0f;
+            float centerZ = (minZ + maxZ) * 0.5f;
+            float depth = maxZ - minZ;
+
+            CreateBox("Fence_North", env.transform, new Vector3(0f, 1.1f, maxZ), new Vector3(53f, 2.2f, 0.14f), mats.Steel);
+            CreateBox("Fence_South", env.transform, new Vector3(0f, 1.1f, minZ), new Vector3(53f, 2.2f, 0.14f), mats.Steel);
+            CreateBox("Fence_West", env.transform, new Vector3(-halfW, 1.1f, centerZ), new Vector3(0.14f, 2.2f, depth), mats.Steel);
+            CreateBox("Fence_East", env.transform, new Vector3(halfW, 1.1f, centerZ), new Vector3(0.14f, 2.2f, depth), mats.Steel);
+        }
+
+        private static void BuildIncomingGantry(
+            Transform parent,
+            string nodeId,
+            string subtitle,
+            Vector3 worldPos,
+            SubstationController controller,
+            ToolManager toolManager,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject($"Gantry_{nodeId}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            CreateBox("Pad", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(4.6f, 0.2f, 1.6f), mats.Concrete);
+            CreateBox("Leg_W", root.transform, new Vector3(-1.9f, 2.6f, 0f), new Vector3(0.35f, 5.2f, 0.35f), mats.Steel);
+            CreateBox("Leg_E", root.transform, new Vector3(1.9f, 2.6f, 0f), new Vector3(0.35f, 5.2f, 0.35f), mats.Steel);
+            CreateBox("Crossbeam", root.transform, new Vector3(0f, 5.0f, 0f), new Vector3(4.4f, 0.35f, 0.4f), mats.Steel);
+
+            List<Renderer> busRenderers = new List<Renderer>();
+            for (int p = -1; p <= 1; p++)
+            {
+                float x = p * 1.25f;
+                busRenderers.Add(CreateCylinder($"Insulator_{p}", root.transform, new Vector3(x, 4.4f, 0f), new Vector3(0.22f, 0.45f, 0.22f), mats.Porcelain).GetComponent<Renderer>());
+            }
+            busRenderers.Add(CreateCylinder("TestStub", root.transform, new Vector3(-1.25f, 2.7f, -0.8f), new Vector3(0.08f, 1.0f, 0.08f), mats.Aluminum).GetComponent<Renderer>());
+
+            ConductorBus3D bus = root.AddComponent<ConductorBus3D>();
+            bus.Configure(controller, toolManager, nodeId, busRenderers.ToArray(),
+                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+
+            CreateWorldLabel(root.transform, $"{nodeId}\n{subtitle}", new Vector3(0f, 5.8f, 0f), font);
+        }
+
+        private static void BuildDisconnector(
+            Transform parent,
+            string deviceId,
+            string subtitle,
+            string testNodeId,
+            Vector3 worldPos,
+            SubstationController controller,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject($"Switch_{deviceId}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            List<Renderer> highlights = new List<Renderer>();
+            List<Transform> blades = new List<Transform>();
+
+            highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(4.6f, 0.2f, 2.2f), mats.Concrete).GetComponent<Renderer>());
+            highlights.Add(CreateBox("Frame", root.transform, new Vector3(0f, 1.25f, 0f), new Vector3(4.0f, 2.1f, 1.5f), mats.Steel).GetComponent<Renderer>());
+            highlights.Add(CreateBox("MechBox", root.transform, new Vector3(-2.15f, 1.1f, 0f), new Vector3(0.35f, 0.65f, 0.45f), mats.CabinetDark).GetComponent<Renderer>());
+
+            Renderer lamp = CreateSphere("StatusLamp", root.transform, new Vector3(-2.15f, 1.6f, 0f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
+
+            for (int p = -1; p <= 1; p++)
+            {
+                float x = p * 1.25f;
+                CreateCylinder($"PostN_{p}", root.transform, new Vector3(x, 2.75f, 0.55f), new Vector3(0.18f, 0.45f, 0.18f), mats.Porcelain);
+                CreateCylinder($"PostS_{p}", root.transform, new Vector3(x, 2.75f, -0.55f), new Vector3(0.18f, 0.45f, 0.18f), mats.Porcelain);
+
+                GameObject pivot = new GameObject($"BladePivot_{p}");
+                pivot.transform.SetParent(root.transform, false);
+                pivot.transform.localPosition = new Vector3(x, 3.25f, 0.55f);
+
+                Renderer bladeR = CreateBox($"Blade_{p}", pivot.transform, new Vector3(0f, 0f, -0.55f), new Vector3(0.10f, 0.08f, 1.15f), mats.Copper).GetComponent<Renderer>();
+                highlights.Add(bladeR);
+                blades.Add(pivot.transform);
+            }
+
+            SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
+            sw.Configure(controller, deviceId, testNodeId, blades.ToArray(),
+                Vector3.zero, new Vector3(-65f, 0f, 0f),
+                null, Vector3.zero, Vector3.zero, lamp, highlights.ToArray());
+
+            CreateWorldLabel(root.transform, $"{deviceId}\n{subtitle}", new Vector3(0f, 4.3f, 0f), font);
+        }
+
+        private static void BuildSectionalizer89S(
+            Transform parent,
+            SubstationController controller,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject("Switch_89-S");
+            root.transform.SetParent(parent, false);
+            root.transform.position = new Vector3(0f, 0f, 12.5f);
+
+            List<Renderer> highlights = new List<Renderer>();
+            List<Transform> blades = new List<Transform>();
+
+            highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(2.4f, 0.2f, 4.4f), mats.Concrete).GetComponent<Renderer>());
+            highlights.Add(CreateBox("Frame", root.transform, new Vector3(0f, 1.25f, 0f), new Vector3(1.5f, 2.1f, 3.8f), mats.Steel).GetComponent<Renderer>());
+            highlights.Add(CreateBox("MechBox", root.transform, new Vector3(0f, 1.1f, -2.05f), new Vector3(0.45f, 0.65f, 0.35f), mats.CabinetDark).GetComponent<Renderer>());
+
+            Renderer lamp = CreateSphere("StatusLamp", root.transform, new Vector3(0f, 1.6f, -2.05f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
+
+            for (int p = -1; p <= 1; p++)
+            {
+                float z = p * 1.15f;
+                CreateCylinder($"PostW_{p}", root.transform, new Vector3(-0.55f, 2.75f, z), new Vector3(0.18f, 0.45f, 0.18f), mats.Porcelain);
+                CreateCylinder($"PostE_{p}", root.transform, new Vector3(0.55f, 2.75f, z), new Vector3(0.18f, 0.45f, 0.18f), mats.Porcelain);
+
+                GameObject pivot = new GameObject($"BladePivot_{p}");
+                pivot.transform.SetParent(root.transform, false);
+                pivot.transform.localPosition = new Vector3(-0.55f, 3.25f, z);
+
+                Renderer bladeR = CreateBox($"Blade_{p}", pivot.transform, new Vector3(0.55f, 0f, 0f), new Vector3(1.15f, 0.08f, 0.10f), mats.Copper).GetComponent<Renderer>();
+                highlights.Add(bladeR);
+                blades.Add(pivot.transform);
+            }
+
+            SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
+            sw.Configure(controller, "89-S", "NODE_HV_LINE_1", blades.ToArray(),
+                Vector3.zero, new Vector3(0f, 0f, 65f),
+                null, Vector3.zero, Vector3.zero, lamp, highlights.ToArray());
+
+            CreateWorldLabel(root.transform, "89-S\n69 kV BUS SECTIONALIZER", new Vector3(0f, 4.3f, 0f), font);
+        }
+
+        private static void BuildHvBreaker(
+            Transform parent,
+            string deviceId,
+            string subtitle,
+            string testNodeId,
+            Vector3 worldPos,
+            SubstationController controller,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject($"Breaker_{deviceId}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            List<Renderer> highlights = new List<Renderer>();
+            highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(4.6f, 0.2f, 2.2f), mats.Concrete).GetComponent<Renderer>());
+            highlights.Add(CreateBox("SF6Tank", root.transform, new Vector3(0f, 1.3f, 0f), new Vector3(4.0f, 1.6f, 1.35f), mats.Steel).GetComponent<Renderer>());
+            highlights.Add(CreateBox("Cabinet", root.transform, new Vector3(-2.15f, 1.2f, 0f), new Vector3(0.45f, 1.1f, 0.65f), mats.CabinetDark).GetComponent<Renderer>());
+
+            Renderer lamp = CreateSphere("StatusLamp", root.transform, new Vector3(-2.15f, 1.95f, 0f), 0.20f, mats.LampInitial).GetComponent<Renderer>();
+            Transform indicator = CreateBox("MechFlag", root.transform, new Vector3(-2.42f, 1.2f, 0.2f), new Vector3(0.06f, 0.30f, 0.14f), mats.Copper).transform;
+
+            for (int p = -1; p <= 1; p++)
+            {
+                float x = p * 1.25f;
+                highlights.Add(CreateCylinder($"PoleN_{p}", root.transform, new Vector3(x, 2.7f, 0.32f), new Vector3(0.20f, 0.65f, 0.20f), mats.Porcelain).GetComponent<Renderer>());
+                highlights.Add(CreateCylinder($"PoleS_{p}", root.transform, new Vector3(x, 2.7f, -0.32f), new Vector3(0.20f, 0.65f, 0.20f), mats.Porcelain).GetComponent<Renderer>());
+            }
+
+            SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
+            sw.Configure(controller, deviceId, testNodeId, new Transform[0],
+                Vector3.zero, Vector3.zero,
+                indicator, new Vector3(-2.42f, 1.35f, 0.2f), new Vector3(-2.42f, 0.95f, 0.2f),
+                lamp, highlights.ToArray());
+
+            CreateWorldLabel(root.transform, $"{deviceId}\n{subtitle}", new Vector3(0f, 4.2f, 0f), font);
+        }
+
+        private static void BuildEarthingSwitch(
+            Transform parent,
+            string deviceId,
+            string testNodeId,
+            Vector3 worldPos,
+            SubstationController controller,
+            ToolManager toolManager,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject($"EarthingSwitch_{deviceId}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            List<Renderer> highlights = new List<Renderer>();
+            List<Transform> blades = new List<Transform>();
+            List<Renderer> gndRenderers = new List<Renderer>();
+
+            highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(4.4f, 0.2f, 1.5f), mats.Concrete).GetComponent<Renderer>());
+            highlights.Add(CreateBox("Frame", root.transform, new Vector3(0f, 1.15f, 0f), new Vector3(3.8f, 1.9f, 0.85f), mats.Steel).GetComponent<Renderer>());
+            highlights.Add(CreateBox("MechBox", root.transform, new Vector3(-2.05f, 1.1f, 0f), new Vector3(0.35f, 0.6f, 0.45f), mats.CabinetDark).GetComponent<Renderer>());
+
+            Renderer lamp = CreateSphere("StatusLamp", root.transform, new Vector3(-2.05f, 1.55f, 0f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
+
+            GameObject gndBarGo = new GameObject("GND_Riser");
+            gndBarGo.transform.SetParent(root.transform, false);
+            gndRenderers.Add(CreateBox("EarthBus", gndBarGo.transform, new Vector3(0f, 2.15f, 0.3f), new Vector3(3.2f, 0.12f, 0.12f), mats.GroundGreen).GetComponent<Renderer>());
+            gndRenderers.Add(CreateBox("EarthDowncomer", gndBarGo.transform, new Vector3(-1.55f, 1.1f, 0.3f), new Vector3(0.10f, 2.2f, 0.10f), mats.GroundGreen).GetComponent<Renderer>());
+
+            ConductorBus3D gndBus = gndBarGo.AddComponent<ConductorBus3D>();
+            gndBus.Configure(controller, toolManager, "GND", gndRenderers.ToArray(),
+                mats.GroundGreen, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+
+            for (int p = -1; p <= 1; p++)
+            {
+                float x = p * 1.25f;
+                GameObject pivot = new GameObject($"EarthBladePivot_{p}");
+                pivot.transform.SetParent(root.transform, false);
+                pivot.transform.localPosition = new Vector3(x, 2.2f, 0.3f);
+
+                Renderer bladeR = CreateBox($"EarthBlade_{p}", pivot.transform, new Vector3(0f, 0.65f, -0.3f), new Vector3(0.10f, 1.3f, 0.10f), mats.GroundGreen).GetComponent<Renderer>();
+                highlights.Add(bladeR);
+                blades.Add(pivot.transform);
+            }
+
+            SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
+            sw.Configure(controller, deviceId, testNodeId, blades.ToArray(),
+                Vector3.zero, new Vector3(-70f, 0f, 0f),
+                null, Vector3.zero, Vector3.zero, lamp, highlights.ToArray());
+
+            CreateWorldLabel(root.transform, $"{deviceId}\n69 kV EARTH SWITCH", new Vector3(0f, 4.1f, 0f), font);
+        }
+
+        private static void BuildTransformer(
+            Transform parent,
+            string xfmrId,
+            string hvNodeId,
+            string lvNodeId,
+            Vector3 worldPos,
+            SubstationController controller,
+            ToolManager toolManager,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject($"Transformer_{xfmrId}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            List<Renderer> highlights = new List<Renderer>();
+            highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.12f, 0f), new Vector3(4.8f, 0.24f, 4.0f), mats.Concrete).GetComponent<Renderer>());
+            highlights.Add(CreateBox("MainTank", root.transform, new Vector3(0f, 1.55f, 0f), new Vector3(3.4f, 2.6f, 2.5f), mats.TransformerTank).GetComponent<Renderer>());
+            highlights.Add(CreateCylinder("Conservator", root.transform, new Vector3(0f, 3.25f, 0.55f), new Vector3(0.55f, 1.4f, 0.55f), mats.TransformerTank, Quaternion.Euler(0f, 0f, 90f)).GetComponent<Renderer>());
+            highlights.Add(CreateBox("Radiator_W", root.transform, new Vector3(-1.95f, 1.5f, 0f), new Vector3(0.45f, 2.0f, 1.7f), mats.Steel).GetComponent<Renderer>());
+            highlights.Add(CreateBox("Radiator_E", root.transform, new Vector3(1.95f, 1.5f, 0f), new Vector3(0.45f, 2.0f, 1.7f), mats.Steel).GetComponent<Renderer>());
+
+            Renderer overloadLamp = CreateSphere("OverloadBeacon", root.transform, new Vector3(0f, 3.15f, -1.35f), 0.28f, mats.LampInitial).GetComponent<Renderer>();
+
+            // HV bushings (North side -> hvNodeId)
+            GameObject hvBushingsGo = new GameObject($"{xfmrId}_HV_Bushings");
+            hvBushingsGo.transform.SetParent(root.transform, false);
+            List<Renderer> hvRenderers = new List<Renderer>();
+            for (int p = -1; p <= 1; p++)
+            {
+                float x = p * 1.05f;
+                CreateCylinder($"HV_Porcelain_{p}", hvBushingsGo.transform, new Vector3(x, 3.2f, 0.9f), new Vector3(0.22f, 0.5f, 0.22f), mats.Porcelain);
+                hvRenderers.Add(CreateCylinder($"HV_Terminal_{p}", hvBushingsGo.transform, new Vector3(x, 3.75f, 0.9f), new Vector3(0.10f, 0.16f, 0.10f), mats.Aluminum).GetComponent<Renderer>());
+            }
+            ConductorBus3D hvBus = hvBushingsGo.AddComponent<ConductorBus3D>();
+            hvBus.Configure(controller, toolManager, hvNodeId, hvRenderers.ToArray(),
+                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+
+            // LV bushings (South side -> lvNodeId)
+            GameObject lvBushingsGo = new GameObject($"{xfmrId}_LV_Bushings");
+            lvBushingsGo.transform.SetParent(root.transform, false);
+            List<Renderer> lvRenderers = new List<Renderer>();
+            for (int p = -1; p <= 1; p++)
+            {
+                float x = p * 0.95f;
+                CreateCylinder($"LV_Porcelain_{p}", lvBushingsGo.transform, new Vector3(x, 3.0f, -0.9f), new Vector3(0.18f, 0.32f, 0.18f), mats.Porcelain);
+                lvRenderers.Add(CreateCylinder($"LV_Terminal_{p}", lvBushingsGo.transform, new Vector3(x, 3.38f, -0.9f), new Vector3(0.09f, 0.14f, 0.09f), mats.Aluminum).GetComponent<Renderer>());
+            }
+            ConductorBus3D lvBus = lvBushingsGo.AddComponent<ConductorBus3D>();
+            lvBus.Configure(controller, toolManager, lvNodeId, lvRenderers.ToArray(),
+                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+
+            AudioSource humSource = root.AddComponent<AudioSource>();
+            Transformer3D xfmr3D = root.AddComponent<Transformer3D>();
+            xfmr3D.Configure(controller, xfmrId, hvNodeId, highlights.ToArray(), humSource, overloadLamp);
+
+            CreateWorldLabel(root.transform, $"{xfmrId}\n10 MVA  69/13.8 kV", new Vector3(0f, 4.5f, 0f), font);
+        }
+
+        private static void BuildLvBreaker(
+            Transform parent,
+            string deviceId,
+            string subtitle,
+            string testNodeId,
+            Vector3 worldPos,
+            SubstationController controller,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject($"Breaker_{deviceId}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            List<Renderer> highlights = new List<Renderer>();
+            highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(2.8f, 0.2f, 2.0f), mats.Concrete).GetComponent<Renderer>());
+            highlights.Add(CreateBox("Cabinet", root.transform, new Vector3(0f, 1.2f, 0f), new Vector3(2.2f, 2.0f, 1.35f), mats.CabinetDark).GetComponent<Renderer>());
+
+            Renderer lamp = CreateSphere("StatusLamp", root.transform, new Vector3(0f, 2.38f, -0.62f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
+            Transform indicator = CreateBox("MechFlag", root.transform, new Vector3(0.45f, 1.35f, -0.72f), new Vector3(0.14f, 0.28f, 0.06f), mats.Copper).transform;
+
+            for (int p = -1; p <= 1; p++)
+            {
+                float x = p * 0.72f;
+                highlights.Add(CreateCylinder($"Bushing_{p}", root.transform, new Vector3(x, 2.48f, 0f), new Vector3(0.16f, 0.32f, 0.16f), mats.Porcelain).GetComponent<Renderer>());
+            }
+
+            SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
+            sw.Configure(controller, deviceId, testNodeId, new Transform[0],
+                Vector3.zero, Vector3.zero,
+                indicator, new Vector3(0.45f, 1.50f, -0.72f), new Vector3(0.45f, 1.12f, -0.72f),
+                lamp, highlights.ToArray());
+
+            CreateWorldLabel(root.transform, $"{deviceId}\n{subtitle}", new Vector3(0f, 3.65f, 0f), font);
+        }
+
+        private static void BuildMvBusSection(
+            Transform parent,
+            string nodeId,
+            string subtitle,
+            Vector3 worldPos,
+            float busLengthX,
+            SubstationController controller,
+            ToolManager toolManager,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject($"Bus_{nodeId}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(busLengthX, 0.2f, 2.2f), mats.Concrete);
+            CreateBox("Frame", root.transform, new Vector3(0f, 1.15f, 0f), new Vector3(busLengthX - 0.6f, 2.0f, 0.85f), mats.Steel);
+
+            List<Renderer> busRenderers = new List<Renderer>();
+            for (int p = -1; p <= 1; p++)
+            {
+                float z = p * 0.75f;
+                CreateCylinder($"PostL_{p}", root.transform, new Vector3(-busLengthX * 0.32f, 2.45f, z), new Vector3(0.15f, 0.28f, 0.15f), mats.Porcelain);
+                CreateCylinder($"PostR_{p}", root.transform, new Vector3(busLengthX * 0.32f, 2.45f, z), new Vector3(0.15f, 0.28f, 0.15f), mats.Porcelain);
+                busRenderers.Add(CreateBox($"Busbar_{p}", root.transform, new Vector3(0f, 2.80f, z), new Vector3(busLengthX, 0.10f, 0.10f), mats.Aluminum).GetComponent<Renderer>());
+            }
+
+            busRenderers.Add(CreateCylinder("TestStub", root.transform, new Vector3(0f, 1.95f, -0.95f), new Vector3(0.07f, 0.85f, 0.07f), mats.Aluminum).GetComponent<Renderer>());
+
+            ConductorBus3D bus = root.AddComponent<ConductorBus3D>();
+            bus.Configure(controller, toolManager, nodeId, busRenderers.ToArray(),
+                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+
+            CreateWorldLabel(root.transform, $"{nodeId}\n{subtitle}", new Vector3(0f, 3.85f, 0f), font);
+        }
+
+        private static void BuildFeederGantry(
+            Transform parent,
+            string nodeId,
+            string subtitle,
+            Vector3 worldPos,
+            SubstationController controller,
+            ToolManager toolManager,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject($"Gantry_{nodeId}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            CreateBox("Pad", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(1.5f, 0.2f, 3.6f), mats.Concrete);
+            CreateBox("Leg_S", root.transform, new Vector3(0f, 2.1f, -1.4f), new Vector3(0.28f, 4.2f, 0.28f), mats.Steel);
+            CreateBox("Leg_N", root.transform, new Vector3(0f, 2.1f, 1.4f), new Vector3(0.28f, 4.2f, 0.28f), mats.Steel);
+            CreateBox("Crossbeam", root.transform, new Vector3(0f, 4.0f, 0f), new Vector3(0.32f, 0.28f, 3.3f), mats.Steel);
+
+            List<Renderer> busRenderers = new List<Renderer>();
+            for (int p = -1; p <= 1; p++)
+            {
+                float z = p * 0.85f;
+                busRenderers.Add(CreateCylinder($"Insulator_{p}", root.transform, new Vector3(0f, 3.55f, z), new Vector3(0.16f, 0.30f, 0.16f), mats.Porcelain).GetComponent<Renderer>());
+            }
+            busRenderers.Add(CreateCylinder("TestStub", root.transform, new Vector3(0f, 2.3f, -1.1f), new Vector3(0.07f, 0.9f, 0.07f), mats.Aluminum).GetComponent<Renderer>());
+
+            ConductorBus3D bus = root.AddComponent<ConductorBus3D>();
+            bus.Configure(controller, toolManager, nodeId, busRenderers.ToArray(),
+                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+
+            CreateWorldLabel(root.transform, $"{nodeId}\n{subtitle}", new Vector3(0f, 4.8f, 0f), font);
+        }
+
+        private static void BuildCapacitorBankRack(
+            Transform parent,
+            Vector3 worldPos,
+            SubstationController controller,
+            ToolManager toolManager,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject("CapBank_NODE_F3_CAP");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(3.4f, 0.2f, 3.2f), mats.Concrete);
+            CreateBox("RackFrame", root.transform, new Vector3(0f, 0.95f, 0f), new Vector3(2.8f, 1.4f, 2.5f), mats.Steel);
+
+            List<Renderer> busRenderers = new List<Renderer>();
+            for (int row = -1; row <= 1; row++)
+            {
+                float z = row * 0.8f;
+                CreateCylinder($"RackInsulator_{row}", root.transform, new Vector3(-1.1f, 1.85f, z), new Vector3(0.14f, 0.22f, 0.14f), mats.Porcelain);
+                busRenderers.Add(CreateBox($"CapBus_{row}", root.transform, new Vector3(0f, 2.45f, z), new Vector3(2.4f, 0.07f, 0.07f), mats.Aluminum).GetComponent<Renderer>());
+
+                for (int col = 0; col < 4; col++)
+                {
+                    float x = -0.9f + (col * 0.6f);
+                    CreateBox($"CapCan_{row}_{col}", root.transform, new Vector3(x, 2.0f, z), new Vector3(0.28f, 0.55f, 0.22f), mats.CapacitorCan);
+                }
+            }
+
+            busRenderers.Add(CreateCylinder("CapTestStub", root.transform, new Vector3(-1.2f, 1.85f, -1.0f), new Vector3(0.07f, 0.65f, 0.07f), mats.Aluminum).GetComponent<Renderer>());
+
+            ConductorBus3D bus = root.AddComponent<ConductorBus3D>();
+            bus.Configure(controller, toolManager, "NODE_F3_CAP", busRenderers.ToArray(),
+                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+
+            CreateWorldLabel(root.transform, "NODE_F3_CAP\n2.4 MVAR CAPACITOR BANK", new Vector3(0f, 3.6f, 0f), font);
+        }
+
+        private static void BuildAuxiliaryMiniTransformer(
+            Transform parent,
+            Vector3 worldPos,
+            SubstationController controller,
+            ToolManager toolManager,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject root = new GameObject("AuxService_NODE_F4_AUX");
+            root.transform.SetParent(parent, false);
+            root.transform.position = worldPos;
+
+            CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(2.4f, 0.2f, 2.4f), mats.Concrete);
+            CreateBox("AuxTank", root.transform, new Vector3(0f, 1.0f, 0f), new Vector3(1.5f, 1.6f, 1.5f), mats.TransformerTank);
+
+            List<Renderer> busRenderers = new List<Renderer>();
+            for (int p = -1; p <= 1; p++)
+            {
+                float z = p * 0.45f;
+                CreateCylinder($"AuxBushing_{p}", root.transform, new Vector3(0.45f, 2.0f, z), new Vector3(0.12f, 0.22f, 0.12f), mats.Porcelain);
+                busRenderers.Add(CreateCylinder($"AuxTerm_{p}", root.transform, new Vector3(0.45f, 2.3f, z), new Vector3(0.06f, 0.10f, 0.06f), mats.Aluminum).GetComponent<Renderer>());
+            }
+
+            ConductorBus3D bus = root.AddComponent<ConductorBus3D>();
+            bus.Configure(controller, toolManager, "NODE_F4_AUX", busRenderers.ToArray(),
+                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+
+            CreateWorldLabel(root.transform, "NODE_F4_AUX\nSTATION AUX (AC/DC CHARGER)", new Vector3(0f, 3.3f, 0f), font);
+        }
+
+        private static void BuildConductorRuns(
+            Transform parent,
+            SubstationController controller,
+            ToolManager toolManager,
+            MaterialSet mats)
+        {
+            GameObject runsRoot = new GameObject("Conductors");
+            runsRoot.transform.SetParent(parent, false);
+
+            // HV Bay 1 (North -> South at X = -9.5)
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_SRC_69KV_1", "SRC_69KV_1", -9.5f, 1.25f, 20.0f, 16.05f, 3.35f, true, controller, toolManager, mats);
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_HV_LINE_1", "NODE_HV_LINE_1", -9.5f, 1.25f, 14.95f, 9.85f, 3.35f, true, controller, toolManager, mats);
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_TR1_HV_A", "NODE_TR1_HV", -9.5f, 1.25f, 9.15f, 6.2f, 3.45f, true, controller, toolManager, mats);
+            CreateThreePhaseRunX(runsRoot.transform, "Run_TR1_HV_B", "NODE_TR1_HV", -9.5f, -6.0f, 3.45f, 1.05f, 4.8f, false, controller, toolManager, mats);
+
+            // HV Bay 2 (North -> South at X = +9.5)
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_SRC_69KV_2", "SRC_69KV_2", 9.5f, 1.25f, 20.0f, 16.05f, 3.35f, true, controller, toolManager, mats);
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_HV_LINE_2", "NODE_HV_LINE_2", 9.5f, 1.25f, 14.95f, 9.85f, 3.35f, true, controller, toolManager, mats);
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_TR2_HV_A", "NODE_TR2_HV", 9.5f, 1.25f, 9.15f, 6.2f, 3.45f, true, controller, toolManager, mats);
+            CreateThreePhaseRunX(runsRoot.transform, "Run_TR2_HV_B", "NODE_TR2_HV", 6.0f, 9.5f, 3.45f, 1.05f, 4.8f, false, controller, toolManager, mats);
+
+            // HV Bus Sectionalizer 89-S cross-runs (Z = 12.5)
+            CreateThreePhaseRunX(runsRoot.transform, "Run_89S_West", "NODE_HV_LINE_1", -9.5f, -0.55f, 3.25f, 1.15f, 12.5f, false, controller, toolManager, mats);
+            CreateThreePhaseRunX(runsRoot.transform, "Run_89S_East", "NODE_HV_LINE_2", 0.55f, 9.5f, 3.25f, 1.15f, 12.5f, false, controller, toolManager, mats);
+
+            // LV Transformer -> Bus A / Bus B
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_TR1_LV", "NODE_TR1_LV", -6.0f, 0.72f, 1.6f, -2.0f, 3.15f, true, controller, toolManager, mats);
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_TR2_LV", "NODE_TR2_LV", 6.0f, 0.72f, 1.6f, -2.0f, 3.15f, true, controller, toolManager, mats);
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_52T1_BusA", "BUS_A_13KV", -6.0f, 0.72f, -2.0f, -5.0f, 2.85f, false, controller, toolManager, mats);
+            CreateThreePhaseRunZ(runsRoot.transform, "Run_52T2_BusB", "BUS_B_13KV", 6.0f, 0.72f, -2.0f, -5.0f, 2.85f, false, controller, toolManager, mats);
+
+            // Bus-Tie 52-T bridges
+            CreateThreePhaseRunX(runsRoot.transform, "Run_Tie_A", "BUS_A_13KV", -2.0f, -0.7f, 2.80f, 0.72f, -5.0f, false, controller, toolManager, mats);
+            CreateThreePhaseRunX(runsRoot.transform, "Run_Tie_B", "BUS_B_13KV", 0.7f, 2.0f, 2.80f, 0.72f, -5.0f, false, controller, toolManager, mats);
+
+            // Outgoing Feeders F1..F4
+            CreateThreePhaseRunX(runsRoot.transform, "Run_BusA_F1", "BUS_A_13KV", -14.0f, -11.0f, 2.80f, 0.75f, -3.5f, false, controller, toolManager, mats);
+            CreateThreePhaseRunX(runsRoot.transform, "Run_F1_Load", "NODE_F1_LOAD", -19.0f, -14.0f, 3.15f, 0.85f, -3.5f, false, controller, toolManager, mats);
+
+            CreateThreePhaseRunX(runsRoot.transform, "Run_BusA_F4", "BUS_A_13KV", -14.0f, -11.0f, 2.80f, 0.75f, -7.5f, false, controller, toolManager, mats);
+            CreateThreePhaseRunX(runsRoot.transform, "Run_F4_Aux", "NODE_F4_AUX", -18.5f, -14.0f, 2.55f, 0.45f, -7.5f, false, controller, toolManager, mats);
+
+            CreateThreePhaseRunX(runsRoot.transform, "Run_BusB_F2", "BUS_B_13KV", 11.0f, 14.0f, 2.80f, 0.75f, -3.5f, false, controller, toolManager, mats);
+            CreateThreePhaseRunX(runsRoot.transform, "Run_F2_Load", "NODE_F2_LOAD", 14.0f, 19.0f, 3.15f, 0.85f, -3.5f, false, controller, toolManager, mats);
+
+            CreateThreePhaseRunX(runsRoot.transform, "Run_BusB_F3", "BUS_B_13KV", 11.0f, 14.0f, 2.80f, 0.75f, -7.5f, false, controller, toolManager, mats);
+            CreateThreePhaseRunX(runsRoot.transform, "Run_F3_Cap", "NODE_F3_CAP", 14.0f, 19.0f, 2.45f, 0.80f, -7.5f, false, controller, toolManager, mats);
+        }
+
+        private static void CreateThreePhaseRunX(
+            Transform parent, string name, string nodeId,
+            float startX, float endX, float heightY, float phaseSpacing, float centerZ,
+            bool addTestStub, SubstationController controller, ToolManager toolManager, MaterialSet mats)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            float midX = (startX + endX) * 0.5f;
+            float length = Mathf.Abs(endX - startX);
+            List<Renderer> renderers = new List<Renderer>();
+
+            for (int p = -1; p <= 1; p++)
+            {
+                float z = centerZ + (p * phaseSpacing);
+                renderers.Add(CreateCylinder($"Phase_{p}", go.transform, new Vector3(midX, heightY, z),
+                    new Vector3(0.07f, length * 0.5f, 0.07f), mats.Aluminum, Quaternion.Euler(0f, 0f, 90f)).GetComponent<Renderer>());
+            }
+
+            if (addTestStub)
+            {
+                renderers.Add(CreateCylinder("TestDrop", go.transform, new Vector3(midX, heightY - 0.8f, centerZ - phaseSpacing),
+                    new Vector3(0.06f, 0.8f, 0.06f), mats.Aluminum).GetComponent<Renderer>());
+            }
+
+            ConductorBus3D bus = go.AddComponent<ConductorBus3D>();
+            bus.Configure(controller, toolManager, nodeId, renderers.ToArray(),
+                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+        }
+
+        private static void CreateThreePhaseRunZ(
+            Transform parent, string name, string nodeId,
+            float centerX, float phaseSpacing, float startZ, float endZ, float heightY,
+            bool addTestStub, SubstationController controller, ToolManager toolManager, MaterialSet mats)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            float midZ = (startZ + endZ) * 0.5f;
+            float length = Mathf.Abs(endZ - startZ);
+            List<Renderer> renderers = new List<Renderer>();
+
+            for (int p = -1; p <= 1; p++)
+            {
+                float x = centerX + (p * phaseSpacing);
+                renderers.Add(CreateCylinder($"Phase_{p}", go.transform, new Vector3(x, heightY, midZ),
+                    new Vector3(0.07f, length * 0.5f, 0.07f), mats.Aluminum, Quaternion.Euler(90f, 0f, 0f)).GetComponent<Renderer>());
+            }
+
+            if (addTestStub)
+            {
+                renderers.Add(CreateCylinder("TestDrop", go.transform, new Vector3(centerX - phaseSpacing, heightY - 0.8f, midZ),
+                    new Vector3(0.06f, 0.8f, 0.06f), mats.Aluminum).GetComponent<Renderer>());
+            }
+
+            ConductorBus3D bus = go.AddComponent<ConductorBus3D>();
+            bus.Configure(controller, toolManager, nodeId, renderers.ToArray(),
+                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+        }
+
+        private static void BuildControlHouse(
+            Transform parent,
+            SubstationController controller,
+            FocusCameraController focusCam,
+            Camera mainCamera,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject house = new GameObject("ControlHouse");
+            house.transform.SetParent(parent, false);
+
+            // Floor & roof: X in [-7, +7], Z in [-18.5, -11.5]
+            CreateBox("Floor", house.transform, new Vector3(0f, 0.05f, -15.0f), new Vector3(14.2f, 0.1f, 7.2f), mats.Concrete);
+            CreateBox("Roof", house.transform, new Vector3(0f, 3.85f, -15.0f), new Vector3(14.4f, 0.25f, 7.4f), mats.Concrete);
+
+            CreateBox("Wall_South", house.transform, new Vector3(0f, 1.95f, -18.5f), new Vector3(14.0f, 3.7f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_West", house.transform, new Vector3(-7.0f, 1.95f, -15.0f), new Vector3(0.2f, 3.7f, 7.0f), mats.ControlHouseWall);
+            CreateBox("Wall_East", house.transform, new Vector3(7.0f, 1.95f, -15.0f), new Vector3(0.2f, 3.7f, 7.0f), mats.ControlHouseWall);
+
+            // North wall (Z = -11.5): open doorway at X = [-6.6, -4.8], wide observation window X = [-4.4, +6.2]
+            CreateBox("Wall_North_DoorLintel", house.transform, new Vector3(-5.7f, 3.20f, -11.5f), new Vector3(2.4f, 1.2f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_North_Pillar", house.transform, new Vector3(-4.5f, 1.95f, -11.5f), new Vector3(0.5f, 3.7f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_North_WindowSill", house.transform, new Vector3(1.1f, 0.72f, -11.5f), new Vector3(10.8f, 1.45f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_North_WindowHeader", house.transform, new Vector3(1.1f, 3.52f, -11.5f), new Vector3(10.8f, 0.56f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_North_EastPier", house.transform, new Vector3(6.6f, 1.95f, -11.5f), new Vector3(0.8f, 3.7f, 0.2f), mats.ControlHouseWall);
+            CreateBox("ObservationWindow_Glass", house.transform, new Vector3(1.1f, 2.34f, -11.5f), new Vector3(10.6f, 1.78f, 0.05f), mats.Glass);
+
+            // Interior ceiling lights
+            CreateCeilingLight(house.transform, "Light_West", new Vector3(-3.2f, 3.4f, -14.8f));
+            CreateCeilingLight(house.transform, "Light_East", new Vector3(3.2f, 3.4f, -14.8f));
+
+            CreateWorldLabel(house.transform, "CONTROL HOUSE (DUAL BAY)", new Vector3(-5.7f, 3.45f, -11.3f), font);
+
+            // Three side-by-side panels
+            BuildBayControlPanel(house.transform, "ControlPanel_1_Bay1", "Panel 1 (Bay 1 & Bus A)",
+                ControlPanelMode.Bay1BusA, "BUS_A_13KV", "TR-1",
+                new[] { "52-L1", "52-T1", "52-F1", "52-F4" },
+                new[] { "52-L1 (69kV)", "52-T1 (TR-1)", "52-F1 (Urban)", "52-F4 (Aux)" },
+                new Vector3(-3.4f, 0f, -12.6f), controller, focusCam, mainCamera, mats, font);
+
+            BuildBayControlPanel(house.transform, "ControlPanel_2_Bay2", "Panel 2 (Bay 2 & Bus B)",
+                ControlPanelMode.Bay2BusB, "BUS_B_13KV", "TR-2",
+                new[] { "52-L2", "52-T2", "52-F2", "52-F3" },
+                new[] { "52-L2 (69kV)", "52-T2 (TR-2)", "52-F2 (Ind.)", "52-F3 (CapBank)" },
+                new Vector3(0.0f, 0f, -12.6f), controller, focusCam, mainCamera, mats, font);
+
+            BuildStationTieControlPanel(house.transform, new Vector3(3.4f, 0f, -12.6f),
+                controller, focusCam, mainCamera, mats, font);
+
+            // 125 V DC Battery Rack & physical DC-MAIN switch cabinet on East wall
+            BuildDcBatteryRackAndSwitch(house.transform, controller, mats, font);
+        }
+
+        private static void BuildBayControlPanel(
+            Transform parent,
+            string goName,
+            string displayName,
+            ControlPanelMode mode,
+            string busNodeId,
+            string xfmrId,
+            string[] switchIds,
+            string[] rowLabels,
+            Vector3 localPos,
+            SubstationController controller,
+            FocusCameraController focusCam,
+            Camera mainCamera,
+            MaterialSet mats,
+            Font font)
+        {
+            CreatePanelCabinetFrame(parent, goName, localPos, mainCamera, mats,
+                out GameObject panelGo, out Transform focusAnchor, out Canvas canvas, out Renderer[] highlights);
+
+            Text header = CreateUiText("Header", canvas.transform, font, displayName.ToUpperInvariant(),
+                20, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.88f), new Vector2(0.98f, 0.97f));
+            header.raycastTarget = false;
+
+            Text telemetry = CreateUiText("TelemetryText", canvas.transform, font, "Loading...",
+                15, FontStyle.Normal, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.03f, 0.66f), new Vector2(0.97f, 0.86f));
+            telemetry.lineSpacing = 1.12f;
+
+            Image[] lamps = new Image[4];
+            Text[] statuses = new Text[4];
+            Button[] closeBtns = new Button[4];
+            Button[] tripBtns = new Button[4];
+
+            float[] yMins = { 0.50f, 0.36f, 0.22f, 0.08f };
+            float rowH = 0.11f;
+
+            for (int i = 0; i < 4; i++)
+            {
+                CreateCompactBreakerRow(canvas.transform, font, rowLabels[i],
+                    yMins[i], yMins[i] + rowH, 0.03f, 0.60f,
+                    out lamps[i], out statuses[i], out closeBtns[i], out tripBtns[i]);
+            }
+
+            Text tapText = CreateUiText("OltcTapText", canvas.transform, font, "TAP: 0",
+                17, FontStyle.Bold, new Color(0.60f, 0.90f, 1f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.62f, 0.44f), new Vector2(0.97f, 0.60f));
+
+            Button tapDownBtn = CreateUiButton("BtnTapDown", canvas.transform, font, $"{xfmrId} TAP -",
+                new Color(0.20f, 0.30f, 0.45f, 1f), new Vector2(0.62f, 0.26f), new Vector2(0.785f, 0.40f));
+
+            Button tapUpBtn = CreateUiButton("BtnTapUp", canvas.transform, font, $"{xfmrId} TAP +",
+                new Color(0.20f, 0.30f, 0.45f, 1f), new Vector2(0.805f, 0.26f), new Vector2(0.97f, 0.40f));
+
+            ControlPanel3D panel3D = panelGo.AddComponent<ControlPanel3D>();
+            panel3D.ConfigureBayPanel(
+                controller, focusCam, focusAnchor, canvas, highlights,
+                mode, displayName, busNodeId, xfmrId,
+                telemetry, tapText, switchIds, lamps, statuses, closeBtns, tripBtns, tapUpBtn, tapDownBtn);
+        }
+
+        private static void BuildStationTieControlPanel(
+            Transform parent,
+            Vector3 localPos,
+            SubstationController controller,
+            FocusCameraController focusCam,
+            Camera mainCamera,
+            MaterialSet mats,
+            Font font)
+        {
+            CreatePanelCabinetFrame(parent, "ControlPanel_3_TieAndDc", localPos, mainCamera, mats,
+                out GameObject panelGo, out Transform focusAnchor, out Canvas canvas, out Renderer[] highlights);
+
+            Text header = CreateUiText("Header", canvas.transform, font, "PANEL 3 — STATION TIE, 125V DC & SAFETY",
+                20, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.88f), new Vector2(0.98f, 0.97f));
+            header.raycastTarget = false;
+
+            Text telemetry = CreateUiText("TelemetryText", canvas.transform, font, "Loading...",
+                15, FontStyle.Normal, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.03f, 0.67f), new Vector2(0.97f, 0.86f));
+            telemetry.lineSpacing = 1.12f;
+
+            GameObject warnBox = CreatePanel("WarningBanner", canvas.transform, new Color(0.12f, 0.38f, 0.20f, 1f),
+                new Vector2(0.03f, 0.54f), new Vector2(0.97f, 0.64f));
+            Image warnImg = warnBox.GetComponent<Image>();
+            Text warnTxt = CreateUiText("WarningText", warnBox.transform, font, "STATUS NORMAL",
+                15, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.05f), new Vector2(0.98f, 0.95f));
+
+            string[] switchIds = { "52-T", "DC-MAIN" };
+            string[] rowLabels = { "52-T (Bus-Tie)", "DC-MAIN (125V)" };
+            Image[] lamps = new Image[2];
+            Text[] statuses = new Text[2];
+            Button[] closeBtns = new Button[2];
+            Button[] tripBtns = new Button[2];
+
+            CreateCompactBreakerRow(canvas.transform, font, rowLabels[0], 0.35f, 0.49f, 0.03f, 0.60f,
+                out lamps[0], out statuses[0], out closeBtns[0], out tripBtns[0]);
+
+            CreateCompactBreakerRow(canvas.transform, font, rowLabels[1], 0.14f, 0.28f, 0.03f, 0.60f,
+                out lamps[1], out statuses[1], out closeBtns[1], out tripBtns[1]);
+
+            Button interlocksBtn = CreateUiButton("BtnInterlocks", canvas.transform, font, "INTERLOCKS: ON (SAFE)",
+                new Color(0.16f, 0.55f, 0.28f, 1f), new Vector2(0.62f, 0.35f), new Vector2(0.97f, 0.49f));
+            Text interlocksTxt = interlocksBtn.GetComponentInChildren<Text>();
+            Image interlocksImg = interlocksBtn.GetComponent<Image>();
+
+            Button resetBtn = CreateUiButton("BtnResetStation", canvas.transform, font, "RESET STATION",
+                new Color(0.24f, 0.36f, 0.54f, 1f), new Vector2(0.62f, 0.14f), new Vector2(0.97f, 0.28f));
+
+            ControlPanel3D panel3D = panelGo.AddComponent<ControlPanel3D>();
+            panel3D.ConfigureStationTiePanel(
+                controller, focusCam, focusAnchor, canvas, highlights,
+                "Panel 3 (Tie & 125V DC)",
+                telemetry, warnImg, warnTxt, switchIds, lamps, statuses, closeBtns, tripBtns,
+                interlocksBtn, interlocksTxt, interlocksImg, resetBtn);
+        }
+
+        private static void CreatePanelCabinetFrame(
+            Transform parent,
+            string goName,
+            Vector3 localPos,
+            Camera mainCamera,
+            MaterialSet mats,
+            out GameObject panelGo,
+            out Transform focusAnchor,
+            out Canvas canvas,
+            out Renderer[] highlights)
+        {
+            panelGo = new GameObject(goName);
+            panelGo.transform.SetParent(parent, false);
+            panelGo.transform.localPosition = localPos;
+
+            Renderer deskR = CreateBox("DeskBase", panelGo.transform, new Vector3(0f, 0.48f, 0f), new Vector3(2.85f, 0.96f, 0.85f), mats.CabinetDark).GetComponent<Renderer>();
+            Renderer consoleR = CreateBox("ConsoleFace", panelGo.transform, new Vector3(0f, 1.50f, -0.05f), new Vector3(2.68f, 1.06f, 0.16f), mats.Steel).GetComponent<Renderer>();
+            highlights = new[] { deskR, consoleR };
+
+            GameObject focusAnchorGo = new GameObject("FocusAnchor");
+            focusAnchorGo.transform.SetParent(panelGo.transform, false);
+            focusAnchorGo.transform.localPosition = new Vector3(0f, 1.52f, -1.82f);
+            focusAnchorGo.transform.localRotation = Quaternion.Euler(1f, 0f, 0f);
+            focusAnchor = focusAnchorGo.transform;
+
+            GameObject canvasGo = new GameObject("ControlPanelCanvas");
+            canvasGo.transform.SetParent(panelGo.transform, false);
+            canvasGo.transform.localPosition = new Vector3(0f, 1.50f, -0.14f);
+            canvasGo.transform.localRotation = Quaternion.identity;
+            canvasGo.transform.localScale = Vector3.one * 0.0024f;
+
+            canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = mainCamera;
+            canvasGo.AddComponent<CanvasScaler>();
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            RectTransform canvasRt = canvasGo.GetComponent<RectTransform>();
+            canvasRt.sizeDelta = new Vector2(1060f, 420f);
+
+            Image bg = canvasGo.AddComponent<Image>();
+            bg.color = new Color(0.08f, 0.11f, 0.15f, 0.98f);
+        }
+
+        private static void CreateCompactBreakerRow(
+            Transform parent,
+            Font font,
+            string label,
+            float yMin,
+            float yMax,
+            float xMin,
+            float xMax,
+            out Image lamp,
+            out Text statusText,
+            out Button closeBtn,
+            out Button tripBtn)
+        {
+            float w = xMax - xMin;
+            Text nameTxt = CreateUiText($"Lbl_{label}", parent, font, label,
+                14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(xMin, yMin), new Vector2(xMin + (w * 0.34f), yMax));
+            nameTxt.raycastTarget = false;
+
+            GameObject lampGo = new GameObject($"Lamp_{label}");
+            lampGo.transform.SetParent(parent, false);
+            RectTransform lampRt = lampGo.AddComponent<RectTransform>();
+            lampRt.anchorMin = new Vector2(xMin + (w * 0.35f), yMin + 0.02f);
+            lampRt.anchorMax = new Vector2(xMin + (w * 0.40f), yMax - 0.02f);
+            lampRt.offsetMin = Vector2.zero;
+            lampRt.offsetMax = Vector2.zero;
+            lamp = lampGo.AddComponent<Image>();
+            lamp.color = Color.red;
+
+            statusText = CreateUiText($"Stat_{label}", parent, font, "CLOSED",
+                14, FontStyle.Bold, new Color(0.9f, 0.9f, 0.9f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(xMin + (w * 0.41f), yMin), new Vector2(xMin + (w * 0.58f), yMax));
+
+            closeBtn = CreateUiButton($"Close_{label}", parent, font, "CLOSE",
+                new Color(0.55f, 0.18f, 0.16f, 1f),
+                new Vector2(xMin + (w * 0.59f), yMin), new Vector2(xMin + (w * 0.78f), yMax));
+
+            tripBtn = CreateUiButton($"Trip_{label}", parent, font, "TRIP",
+                new Color(0.16f, 0.45f, 0.24f, 1f),
+                new Vector2(xMin + (w * 0.80f), yMin), new Vector2(xMax, yMax));
+        }
+
+        private static void BuildDcBatteryRackAndSwitch(
+            Transform parent,
+            SubstationController controller,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject rackGo = new GameObject("BatteryRack_125VDC");
+            rackGo.transform.SetParent(parent, false);
+            rackGo.transform.localPosition = new Vector3(6.1f, 0f, -15.8f);
+
+            CreateBox("RackFrame", rackGo.transform, new Vector3(0f, 0.95f, 0f), new Vector3(0.95f, 1.9f, 2.8f), mats.Steel);
+            for (int tier = 0; tier < 2; tier++)
+            {
+                float y = 0.55f + (tier * 0.75f);
+                for (int c = 0; c < 6; c++)
+                {
+                    float z = -1.05f + (c * 0.42f);
+                    CreateBox($"BatteryCell_{tier}_{c}", rackGo.transform, new Vector3(0f, y, z), new Vector3(0.55f, 0.45f, 0.30f), mats.BatteryCell);
+                }
+            }
+            CreateWorldLabel(rackGo.transform, "125 V DC STATION BATTERY", new Vector3(-0.6f, 2.3f, 0f), font);
+
+            // Physical DC-MAIN Switch Cabinet
+            GameObject dcSwGo = new GameObject("Switch_DC-MAIN");
+            dcSwGo.transform.SetParent(parent, false);
+            dcSwGo.transform.localPosition = new Vector3(6.2f, 0f, -13.5f);
+
+            List<Renderer> highlights = new List<Renderer>();
+            highlights.Add(CreateBox("Cabinet", dcSwGo.transform, new Vector3(0f, 1.15f, 0f), new Vector3(0.55f, 1.9f, 0.9f), mats.CabinetDark).GetComponent<Renderer>());
+
+            Renderer lamp = CreateSphere("StatusLamp", dcSwGo.transform, new Vector3(-0.32f, 1.85f, 0f), 0.14f, mats.LampInitial).GetComponent<Renderer>();
+            Transform handle = CreateBox("BreakerHandle", dcSwGo.transform, new Vector3(-0.34f, 1.25f, 0f), new Vector3(0.12f, 0.25f, 0.10f), mats.Copper).transform;
+
+            SwitchEquipment3D sw = dcSwGo.AddComponent<SwitchEquipment3D>();
+            sw.Configure(controller, "DC-MAIN", "BUS_DC_125V", new Transform[0],
+                Vector3.zero, Vector3.zero,
+                handle, new Vector3(-0.34f, 1.38f, 0f), new Vector3(-0.34f, 1.05f, 0f),
+                lamp, highlights.ToArray());
+
+            CreateWorldLabel(dcSwGo.transform, "DC-MAIN\n125 V DC BREAKER", new Vector3(-0.4f, 2.45f, 0f), font);
+        }
+
+        private static void BuildScreenUI(
+            SubstationController controller,
+            FirstPersonController fps,
+            FocusCameraController focusCam,
+            ToolManager toolManager,
+            PlayerInteractor interactor,
+            Font font)
+        {
+            GameObject canvasGo = new GameObject("HUDCanvas");
+            Canvas canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+
+            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            GameObject crosshair = new GameObject("Crosshair");
+            crosshair.transform.SetParent(canvasGo.transform, false);
+            RectTransform chRt = crosshair.AddComponent<RectTransform>();
+            chRt.anchorMin = new Vector2(0.5f, 0.5f);
+            chRt.anchorMax = new Vector2(0.5f, 0.5f);
+            chRt.sizeDelta = new Vector2(8f, 8f);
+            Image chImg = crosshair.AddComponent<Image>();
+            chImg.color = new Color(1f, 1f, 1f, 0.85f);
+            chImg.raycastTarget = false;
+
+            GameObject statusBgGo = CreatePanel("StatusBar", canvasGo.transform, new Color(0.06f, 0.08f, 0.11f, 0.78f),
+                new Vector2(0.015f, 0.89f), new Vector2(0.56f, 0.985f));
+            Text statusTxt = CreateUiText("StatusBarText", statusBgGo.transform, font, "SE-Lab 69/13.8 kV",
+                16, FontStyle.Normal, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.02f, 0.08f), new Vector2(0.98f, 0.92f));
+
+            // Top-left red alarm badge (below StatusBar)
+            GameObject warningBox = CreatePanel("WarningBadge", canvasGo.transform, new Color(0.82f, 0.12f, 0.10f, 0.95f),
+                new Vector2(0.015f, 0.835f), new Vector2(0.46f, 0.882f));
+            Image warningBg = warningBox.GetComponent<Image>();
+            Text warningTxt = CreateUiText("WarningBadgeText", warningBox.transform, font, string.Empty,
+                16, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.02f, 0.05f), new Vector2(0.98f, 0.95f));
+            warningBox.SetActive(false);
+
+            GameObject promptBox = CreatePanel("PromptBox", canvasGo.transform, new Color(0.06f, 0.08f, 0.11f, 0.82f),
+                new Vector2(0.28f, 0.05f), new Vector2(0.72f, 0.11f));
+            Text promptTxt = CreateUiText("PromptText", promptBox.transform, font, string.Empty,
+                18, FontStyle.Bold, new Color(0.98f, 0.92f, 0.55f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.05f), new Vector2(0.98f, 0.95f));
+
+            GameObject toastBox = CreatePanel("ToastBanner", canvasGo.transform, new Color(0.65f, 0.25f, 0.08f, 0.92f),
+                new Vector2(0.22f, 0.81f), new Vector2(0.78f, 0.88f));
+            Image toastBg = toastBox.GetComponent<Image>();
+            Text toastTxt = CreateUiText("ToastText", toastBox.transform, font, string.Empty,
+                18, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.05f), new Vector2(0.98f, 0.95f));
+
+            InteractionHUD hud = canvasGo.AddComponent<InteractionHUD>();
+            hud.Configure(controller, interactor, toolManager, focusCam,
+                crosshair, promptBox, promptTxt, statusTxt, toastBox, toastBg, toastTxt,
+                warningBox, warningBg, warningTxt);
+
+            // Nameplate Modal
+            GameObject npRoot = CreatePanel("NameplateModal", canvasGo.transform, new Color(0.07f, 0.09f, 0.13f, 0.96f),
+                new Vector2(0.25f, 0.22f), new Vector2(0.75f, 0.78f));
+            Text npTitle = CreateUiText("Title", npRoot.transform, font, "NAMEPLATE",
+                24, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.82f), new Vector2(0.95f, 0.94f));
+            Text npSpecs = CreateUiText("Specs", npRoot.transform, font, string.Empty,
+                18, FontStyle.Normal, Color.white, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.45f), new Vector2(0.95f, 0.80f));
+            Text npNote = CreateUiText("Note", npRoot.transform, font, string.Empty,
+                17, FontStyle.Italic, new Color(0.75f, 0.90f, 1f, 1f), TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.16f), new Vector2(0.95f, 0.43f));
+            Button npClose = CreateUiButton("CloseButton", npRoot.transform, font, "CLOSE [I / Esc]",
+                new Color(0.22f, 0.34f, 0.50f, 1f), new Vector2(0.35f, 0.04f), new Vector2(0.65f, 0.13f));
+
+            NameplateModal npModal = canvasGo.AddComponent<NameplateModal>();
+            npModal.Configure(interactor, fps, focusCam, toolManager, npRoot, npTitle, npSpecs, npNote, npClose);
+
+            // Fault Report Modal
+            GameObject frRoot = CreatePanel("FaultReportModal", canvasGo.transform, new Color(0.14f, 0.04f, 0.04f, 0.97f),
+                new Vector2(0.20f, 0.16f), new Vector2(0.80f, 0.84f));
+            Text frHeader = CreateUiText("Header", frRoot.transform, font, "FAULT REPORT",
+                26, FontStyle.Bold, new Color(1f, 0.35f, 0.30f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.84f), new Vector2(0.95f, 0.95f));
+            Text frSummary = CreateUiText("Summary", frRoot.transform, font, string.Empty,
+                20, FontStyle.Bold, new Color(1f, 0.85f, 0.40f, 1f), TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.68f), new Vector2(0.95f, 0.82f));
+            Text frDetails = CreateUiText("Details", frRoot.transform, font, string.Empty,
+                18, FontStyle.Normal, Color.white, TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.44f), new Vector2(0.95f, 0.66f));
+            Text frPostMortem = CreateUiText("PostMortem", frRoot.transform, font, string.Empty,
+                17, FontStyle.Normal, new Color(0.92f, 0.92f, 0.95f, 1f), TextAnchor.UpperLeft,
+                new Vector2(0.05f, 0.16f), new Vector2(0.95f, 0.42f));
+            Button frReset = CreateUiButton("ResetStationButton", frRoot.transform, font, "RESET STATION",
+                new Color(0.18f, 0.55f, 0.28f, 1f), new Vector2(0.18f, 0.04f), new Vector2(0.46f, 0.13f));
+            Button frDismiss = CreateUiButton("DismissButton", frRoot.transform, font, "DISMISS (KEEP TRIPPED)",
+                new Color(0.40f, 0.22f, 0.22f, 1f), new Vector2(0.54f, 0.04f), new Vector2(0.82f, 0.13f));
+
+            FaultReportModal frModal = canvasGo.AddComponent<FaultReportModal>();
+            frModal.Configure(controller, fps, focusCam, interactor, toolManager,
+                frRoot, frHeader, frSummary, frDetails, frPostMortem, frReset, frDismiss);
+        }
+
+        private static void BuildEventSystem()
+        {
+            GameObject esGo = new GameObject("EventSystem");
+            esGo.AddComponent<EventSystem>();
+            InputSystemUIInputModule inputModule = esGo.AddComponent<InputSystemUIInputModule>();
+            inputModule.AssignDefaultActions();
+        }
+
+        private static void CreateCeilingLight(Transform parent, string name, Vector3 localPos)
+        {
+            GameObject lightGo = new GameObject(name);
+            lightGo.transform.SetParent(parent, false);
+            lightGo.transform.localPosition = localPos;
+            Light l = lightGo.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.intensity = 4.5f;
+            l.range = 14f;
+            l.color = new Color(1f, 0.98f, 0.92f, 1f);
+        }
+
+        private static void CreateWorldLabel(Transform parent, string text, Vector3 localPos, Font font)
+        {
+            GameObject labelGo = new GameObject("WorldLabel");
+            labelGo.transform.SetParent(parent, false);
+            labelGo.transform.localPosition = localPos;
+            labelGo.transform.localScale = Vector3.one * 0.011f;
+
+            Canvas c = labelGo.AddComponent<Canvas>();
+            c.renderMode = RenderMode.WorldSpace;
+            RectTransform rt = labelGo.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(280f, 75f);
+
+            Image bg = labelGo.AddComponent<Image>();
+            bg.color = new Color(0.06f, 0.08f, 0.12f, 0.85f);
+            bg.raycastTarget = false;
+
+            Text t = CreateUiText("LabelText", labelGo.transform, font, text,
+                21, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f));
+            t.raycastTarget = false;
+        }
+
+        private static GameObject CreateBox(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        private static GameObject CreateCylinder(
+            string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat, Quaternion? localRot = null)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot ?? Quaternion.identity;
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        private static GameObject CreateSphere(string name, Transform parent, Vector3 localPos, float diameter, Material mat)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = Vector3.one * diameter;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        private static GameObject CreatePanel(string name, Transform parent, Color color, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            Image img = go.AddComponent<Image>();
+            img.color = color;
+            return go;
+        }
+
+        private static Text CreateUiText(
+            string name, Transform parent, Font font, string content,
+            int fontSize, FontStyle style, Color color, TextAnchor alignment,
+            Vector2 anchorMin, Vector2 anchorMax)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            Text text = go.AddComponent<Text>();
+            text.font = font;
+            text.text = content;
+            text.fontSize = fontSize;
+            text.fontStyle = style;
+            text.color = color;
+            text.alignment = alignment;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private static Button CreateUiButton(
+            string name, Transform parent, Font font, string label,
+            Color bgColor, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            Image img = go.AddComponent<Image>();
+            img.color = bgColor;
+
+            Button btn = go.AddComponent<Button>();
+            btn.targetGraphic = img;
+
+            Text txt = CreateUiText("Text", go.transform, font, label,
+                14, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one);
+            txt.raycastTarget = false;
+
+            return btn;
+        }
+
+        private static MaterialSet CreateOrLoadMaterials()
+        {
+            return new MaterialSet
+            {
+                Gravel = CreateOrUpdateMaterial("M_Gravel", new Color(0.32f, 0.31f, 0.29f, 1f), 0f, 0.15f),
+                Concrete = CreateOrUpdateMaterial("M_Concrete", new Color(0.55f, 0.56f, 0.57f, 1f), 0f, 0.25f),
+                Steel = CreateOrUpdateMaterial("M_Steel", new Color(0.45f, 0.49f, 0.53f, 1f), 0.7f, 0.5f),
+                Porcelain = CreateOrUpdateMaterial("M_Porcelain", new Color(0.52f, 0.32f, 0.24f, 1f), 0.1f, 0.75f),
+                Copper = CreateOrUpdateMaterial("M_Copper", new Color(0.82f, 0.48f, 0.25f, 1f), 0.85f, 0.65f),
+                Aluminum = CreateOrUpdateMaterial("M_Aluminum", new Color(0.76f, 0.79f, 0.82f, 1f), 0.85f, 0.7f),
+                TransformerTank = CreateOrUpdateMaterial("M_TransformerTank", new Color(0.24f, 0.34f, 0.28f, 1f), 0.3f, 0.45f),
+                CabinetDark = CreateOrUpdateMaterial("M_CabinetDark", new Color(0.18f, 0.21f, 0.25f, 1f), 0.35f, 0.4f),
+                ControlHouseWall = CreateOrUpdateMaterial("M_ControlHouseWall", new Color(0.74f, 0.73f, 0.70f, 1f), 0f, 0.2f),
+                Glass = CreateGlassMaterial("M_Glass"),
+                GroundGreen = CreateOrUpdateMaterial("M_GroundGreen", new Color(0.14f, 0.62f, 0.24f, 1f), 0.2f, 0.5f),
+                CapacitorCan = CreateOrUpdateMaterial("M_CapacitorCan", new Color(0.32f, 0.44f, 0.56f, 1f), 0.6f, 0.6f),
+                BatteryCell = CreateOrUpdateMaterial("M_BatteryCell", new Color(0.16f, 0.38f, 0.62f, 1f), 0.2f, 0.5f),
+                XRay69kV = CreateOrUpdateMaterial("M_XRay_69kV", new Color(0.95f, 0.18f, 0.14f, 1f), 0f, 0.5f, new Color(0.55f, 0.08f, 0.06f, 1f)),
+                XRay13kV = CreateOrUpdateMaterial("M_XRay_13kV", new Color(0.98f, 0.65f, 0.10f, 1f), 0f, 0.5f, new Color(0.55f, 0.32f, 0.04f, 1f)),
+                XRayDeEnergized = CreateOrUpdateMaterial("M_XRay_DeEnergized", new Color(0.16f, 0.46f, 0.92f, 1f), 0f, 0.5f, new Color(0.05f, 0.18f, 0.45f, 1f)),
+                XRayGrounded = CreateOrUpdateMaterial("M_XRay_Grounded", new Color(0.14f, 0.82f, 0.30f, 1f), 0f, 0.5f, new Color(0.05f, 0.42f, 0.12f, 1f)),
+                LampInitial = CreateOrUpdateMaterial("M_StatusLamp", Color.red, 0f, 0.8f, Color.red)
+            };
+        }
+
+        private static Material CreateOrUpdateMaterial(
+            string assetName, Color baseColor, float metallic, float smoothness, Color? emission = null)
+        {
+            string path = $"{MaterialsFolder}/{assetName}.mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader)
+            {
+                mat.shader = shader;
+            }
+
+            mat.SetColor("_BaseColor", baseColor);
+            mat.color = baseColor;
+            mat.SetFloat("_Metallic", metallic);
+            mat.SetFloat("_Smoothness", smoothness);
+
+            if (emission.HasValue)
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", emission.Value);
+            }
+            else
+            {
+                mat.SetColor("_EmissionColor", Color.black);
+            }
+
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material CreateGlassMaterial(string assetName)
+        {
+            string path = $"{MaterialsFolder}/{assetName}.mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+
+            Color glassColor = new Color(0.60f, 0.82f, 0.92f, 0.28f);
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = 3000;
+            mat.SetColor("_BaseColor", glassColor);
+            mat.color = glassColor;
+            mat.SetFloat("_Smoothness", 0.9f);
+
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void EnsureFolder(string parent, string child)
+        {
+            string combined = $"{parent}/{child}";
+            if (!AssetDatabase.IsValidFolder(combined))
+            {
+                AssetDatabase.CreateFolder(parent, child);
+            }
+        }
+    }
+}

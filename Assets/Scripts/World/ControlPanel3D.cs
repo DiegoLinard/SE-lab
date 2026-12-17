@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace SELab.World
 {
     /// <summary>
-    /// Control House SCADA/Mimic panel. Enters Focus Mode on interact and exposes live telemetry,
-    /// breaker Trip/Close buttons, OLTC Tap +/- controls, and the Interlocks ON/OFF toggle.
+    /// Control House SCADA/Mimic panel. Enters Focus Mode on interact and supports Slice 1
+    /// as well as Slice 2's three dedicated panels (Bay 1 &amp; Bus A, Bay 2 &amp; Bus B, Station Tie &amp; 125V DC).
     /// </summary>
     public sealed class ControlPanel3D : MonoBehaviour, IInteractable
     {
@@ -18,18 +18,23 @@ namespace SELab.World
         private static readonly Color OpenColor = new Color(0.16f, 0.78f, 0.32f, 1f);
         private static readonly Color InterlockOnColor = new Color(0.16f, 0.55f, 0.28f, 1f);
         private static readonly Color InterlockOffColor = new Color(0.80f, 0.24f, 0.16f, 1f);
+        private static readonly Color BannerOkColor = new Color(0.12f, 0.38f, 0.20f, 1f);
+        private static readonly Color BannerWarnColor = new Color(0.72f, 0.40f, 0.08f, 1f);
+        private static readonly Color BannerAlarmColor = new Color(0.76f, 0.14f, 0.12f, 1f);
 
         [SerializeField] private SubstationController substationController;
         [SerializeField] private FocusCameraController focusCameraController;
         [SerializeField] private Transform focusAnchor;
         [SerializeField] private Canvas worldCanvas;
         [SerializeField] private Renderer[] highlightRenderers;
+        [SerializeField] private ControlPanelMode panelMode = ControlPanelMode.Slice1SingleBay;
+        [SerializeField] private string panelDisplayName = "Control Panel";
 
         [Header("Telemetry UI")]
         [SerializeField] private Text telemetryText;
         [SerializeField] private Text oltcTapText;
 
-        [Header("Breaker Status UI")]
+        [Header("Slice 1 Breaker Status UI")]
         [SerializeField] private Image lamp52L1;
         [SerializeField] private Text status52L1;
         [SerializeField] private Image lamp52T1;
@@ -37,7 +42,7 @@ namespace SELab.World
         [SerializeField] private Image lamp52F1;
         [SerializeField] private Text status52F1;
 
-        [Header("Interactive Buttons")]
+        [Header("Slice 1 Interactive Buttons")]
         [SerializeField] private Button btn52L1Close;
         [SerializeField] private Button btn52L1Trip;
         [SerializeField] private Button btn52T1Close;
@@ -49,6 +54,18 @@ namespace SELab.World
         [SerializeField] private Button btnInterlocksToggle;
         [SerializeField] private Text interlocksButtonText;
         [SerializeField] private Image interlocksButtonImage;
+
+        [Header("Slice 2 Panel Configuration")]
+        [SerializeField] private string targetBusNodeId;
+        [SerializeField] private string targetTransformerId;
+        [SerializeField] private string[] rowSwitchIds;
+        [SerializeField] private Image[] rowLamps;
+        [SerializeField] private Text[] rowStatuses;
+        [SerializeField] private Button[] rowCloseButtons;
+        [SerializeField] private Button[] rowTripButtons;
+        [SerializeField] private Image warningBannerImage;
+        [SerializeField] private Text warningBannerText;
+        [SerializeField] private Button btnResetStation;
 
         private readonly List<Material> _highlightMaterials = new List<Material>();
 
@@ -97,6 +114,9 @@ namespace SELab.World
             RefreshDisplay();
         }
 
+        /// <summary>
+        /// Slice 1 single-panel configuration (kept intact for GreyboxSubstationBuilder compatibility).
+        /// </summary>
         public void Configure(
             SubstationController controller,
             FocusCameraController focusController,
@@ -114,6 +134,8 @@ namespace SELab.World
             Button tapUp, Button tapDown,
             Button interlocksBtn, Text interlocksTxt, Image interlocksImg)
         {
+            panelMode = ControlPanelMode.Slice1SingleBay;
+            panelDisplayName = "Control Panel";
             substationController = controller;
             focusCameraController = focusController;
             focusAnchor = anchor;
@@ -140,9 +162,90 @@ namespace SELab.World
             interlocksButtonImage = interlocksImg;
         }
 
+        public void ConfigureBayPanel(
+            SubstationController controller,
+            FocusCameraController focusController,
+            Transform anchor,
+            Canvas canvas,
+            Renderer[] highlights,
+            ControlPanelMode mode,
+            string displayName,
+            string busNodeId,
+            string xfmrId,
+            Text telemetry,
+            Text tapText,
+            string[] switchIds,
+            Image[] lamps,
+            Text[] statuses,
+            Button[] closeBtns,
+            Button[] tripBtns,
+            Button tapUp,
+            Button tapDown)
+        {
+            panelMode = mode;
+            panelDisplayName = displayName;
+            substationController = controller;
+            focusCameraController = focusController;
+            focusAnchor = anchor;
+            worldCanvas = canvas;
+            highlightRenderers = highlights;
+            targetBusNodeId = busNodeId;
+            targetTransformerId = xfmrId;
+            telemetryText = telemetry;
+            oltcTapText = tapText;
+            rowSwitchIds = switchIds;
+            rowLamps = lamps;
+            rowStatuses = statuses;
+            rowCloseButtons = closeBtns;
+            rowTripButtons = tripBtns;
+            btnTapUp = tapUp;
+            btnTapDown = tapDown;
+        }
+
+        public void ConfigureStationTiePanel(
+            SubstationController controller,
+            FocusCameraController focusController,
+            Transform anchor,
+            Canvas canvas,
+            Renderer[] highlights,
+            string displayName,
+            Text telemetry,
+            Image warningImg,
+            Text warningTxt,
+            string[] switchIds,
+            Image[] lamps,
+            Text[] statuses,
+            Button[] closeBtns,
+            Button[] tripBtns,
+            Button interlocksBtn,
+            Text interlocksTxt,
+            Image interlocksImg,
+            Button resetBtn)
+        {
+            panelMode = ControlPanelMode.StationTieAndDc;
+            panelDisplayName = displayName;
+            substationController = controller;
+            focusCameraController = focusController;
+            focusAnchor = anchor;
+            worldCanvas = canvas;
+            highlightRenderers = highlights;
+            telemetryText = telemetry;
+            warningBannerImage = warningImg;
+            warningBannerText = warningTxt;
+            rowSwitchIds = switchIds;
+            rowLamps = lamps;
+            rowStatuses = statuses;
+            rowCloseButtons = closeBtns;
+            rowTripButtons = tripBtns;
+            btnInterlocksToggle = interlocksBtn;
+            interlocksButtonText = interlocksTxt;
+            interlocksButtonImage = interlocksImg;
+            btnResetStation = resetBtn;
+        }
+
         public string GetInteractionPrompt(ToolType activeTool)
         {
-            return "[LMB / E] Operate Control Panel (Focus Mode)";
+            return $"[LMB / E] Operate {panelDisplayName} (Focus Mode)";
         }
 
         public void Interact(ToolType activeTool)
@@ -173,41 +276,92 @@ namespace SELab.World
 
         private void WireButtons()
         {
-            BindSwitchButton(btn52L1Close, "52-L1", SwitchState.Closed);
-            BindSwitchButton(btn52L1Trip, "52-L1", SwitchState.Open);
-            BindSwitchButton(btn52T1Close, "52-T1", SwitchState.Closed);
-            BindSwitchButton(btn52T1Trip, "52-T1", SwitchState.Open);
-            BindSwitchButton(btn52F1Close, "52-F1", SwitchState.Closed);
-            BindSwitchButton(btn52F1Trip, "52-F1", SwitchState.Open);
+            if (panelMode == ControlPanelMode.Slice1SingleBay)
+            {
+                BindSwitchButton(btn52L1Close, "52-L1", SwitchState.Closed);
+                BindSwitchButton(btn52L1Trip, "52-L1", SwitchState.Open);
+                BindSwitchButton(btn52T1Close, "52-T1", SwitchState.Closed);
+                BindSwitchButton(btn52T1Trip, "52-T1", SwitchState.Open);
+                BindSwitchButton(btn52F1Close, "52-F1", SwitchState.Closed);
+                BindSwitchButton(btn52F1Trip, "52-F1", SwitchState.Open);
+                BindTapButtons("TR-1");
+                BindInterlocksButton();
+                return;
+            }
+
+            if (rowSwitchIds != null)
+            {
+                for (int i = 0; i < rowSwitchIds.Length; i++)
+                {
+                    string swId = rowSwitchIds[i];
+                    if (rowCloseButtons != null && i < rowCloseButtons.Length)
+                    {
+                        BindSwitchButton(rowCloseButtons[i], swId, SwitchState.Closed);
+                    }
+
+                    if (rowTripButtons != null && i < rowTripButtons.Length)
+                    {
+                        BindSwitchButton(rowTripButtons[i], swId, SwitchState.Open);
+                    }
+                }
+            }
+
+            if (panelMode == ControlPanelMode.Bay1BusA || panelMode == ControlPanelMode.Bay2BusB)
+            {
+                BindTapButtons(targetTransformerId);
+            }
+            else if (panelMode == ControlPanelMode.StationTieAndDc)
+            {
+                BindInterlocksButton();
+
+                if (btnResetStation != null)
+                {
+                    btnResetStation.onClick.RemoveAllListeners();
+                    btnResetStation.onClick.AddListener(() => substationController?.ResetStation());
+                }
+            }
+        }
+
+        private void BindTapButtons(string xfmrId)
+        {
+            if (string.IsNullOrEmpty(xfmrId))
+            {
+                return;
+            }
 
             if (btnTapUp != null)
             {
                 btnTapUp.onClick.RemoveAllListeners();
-                btnTapUp.onClick.AddListener(() => substationController?.StepTapUp("TR-1"));
+                btnTapUp.onClick.AddListener(() => substationController?.StepTapUp(xfmrId));
             }
 
             if (btnTapDown != null)
             {
                 btnTapDown.onClick.RemoveAllListeners();
-                btnTapDown.onClick.AddListener(() => substationController?.StepTapDown("TR-1"));
+                btnTapDown.onClick.AddListener(() => substationController?.StepTapDown(xfmrId));
+            }
+        }
+
+        private void BindInterlocksButton()
+        {
+            if (btnInterlocksToggle == null)
+            {
+                return;
             }
 
-            if (btnInterlocksToggle != null)
+            btnInterlocksToggle.onClick.RemoveAllListeners();
+            btnInterlocksToggle.onClick.AddListener(() =>
             {
-                btnInterlocksToggle.onClick.RemoveAllListeners();
-                btnInterlocksToggle.onClick.AddListener(() =>
+                if (substationController != null)
                 {
-                    if (substationController != null)
-                    {
-                        substationController.SetInterlocksEnabled(!substationController.Engine.InterlocksEnabled);
-                    }
-                });
-            }
+                    substationController.SetInterlocksEnabled(!substationController.Engine.InterlocksEnabled);
+                }
+            });
         }
 
         private void BindSwitchButton(Button button, string deviceId, SwitchState targetState)
         {
-            if (button == null)
+            if (button == null || string.IsNullOrEmpty(deviceId))
             {
                 return;
             }
@@ -234,6 +388,24 @@ namespace SELab.World
             }
 
             SubstationEngine engine = substationController.Engine;
+
+            switch (panelMode)
+            {
+                case ControlPanelMode.Slice1SingleBay:
+                    RefreshSlice1Panel(engine);
+                    break;
+                case ControlPanelMode.Bay1BusA:
+                case ControlPanelMode.Bay2BusB:
+                    RefreshBayPanel(engine);
+                    break;
+                case ControlPanelMode.StationTieAndDc:
+                    RefreshStationTiePanel(engine);
+                    break;
+            }
+        }
+
+        private void RefreshSlice1Panel(SubstationEngine engine)
+        {
             BusNode busA = engine.GetNode("BUS_A_13KV");
             TransformerDevice tr1 = engine.GetTransformer("TR-1");
             SwitchDevice sw52L1 = engine.GetSwitch("52-L1");
@@ -248,26 +420,137 @@ namespace SELab.World
                     $"TR-1 LOAD: {tr1.ActivePowerMw:F2} MW  /  {tr1.ReactivePowerMvar:F2} Mvar  ({tr1.LoadingPercent:F1}% of 10 MVA)";
             }
 
-            if (oltcTapText != null)
-            {
-                double boostPct = (tr1.SecondaryBoostFactor - 1.0) * 100.0;
-                oltcTapText.text = $"TAP: {tr1.TapPosition:+0;-0;0} ({boostPct:+0.00;-0.00;0.00}%)";
-            }
-
+            UpdateTapDisplay(tr1);
             UpdateBreakerStatus(sw52L1, lamp52L1, status52L1);
             UpdateBreakerStatus(sw52T1, lamp52T1, status52T1);
             UpdateBreakerStatus(sw52F1, lamp52F1, status52F1);
+            UpdateInterlocksVisual(engine.InterlocksEnabled);
+        }
 
+        private void RefreshBayPanel(SubstationEngine engine)
+        {
+            if (engine.TryGetNode(targetBusNodeId, out BusNode bus)
+                && engine.TryGetTransformer(targetTransformerId, out TransformerDevice xfmr)
+                && telemetryText != null)
+            {
+                string overloadTag = xfmr.IsOverloaded ? " [OVERLOAD!]" : string.Empty;
+                string feederAId = panelMode == ControlPanelMode.Bay1BusA ? "52-F1" : "52-F2";
+                string feederBId = panelMode == ControlPanelMode.Bay1BusA ? "52-F4" : "52-F3";
+                string hvId = panelMode == ControlPanelMode.Bay1BusA ? "52-L1" : "52-L2";
+
+                double hvAmps = engine.TryGetSwitch(hvId, out SwitchDevice hvSw) ? hvSw.CurrentAmps : 0.0;
+                double fAAmps = engine.TryGetSwitch(feederAId, out SwitchDevice fASw) ? fASw.CurrentAmps : 0.0;
+                double fBAmps = engine.TryGetSwitch(feederBId, out SwitchDevice fBSw) ? fBSw.CurrentAmps : 0.0;
+
+                telemetryText.text =
+                    $"{bus.Id}: {bus.VoltageKv:F3} kV ({bus.VoltagePu:F3} pu) [{bus.State}]\n" +
+                    $"{xfmr.Id}: {xfmr.ActivePowerMw:F2} MW / {xfmr.ReactivePowerMvar:F2} Mvar ({xfmr.LoadingPercent:F1}%){overloadTag}  |  I_circ: {xfmr.CirculatingCurrentAmps:F1} A\n" +
+                    $"{hvId}: {hvAmps:F1} A   |   {feederAId}: {fAAmps:F1} A   |   {feederBId}: {fBAmps:F1} A";
+            }
+
+            if (engine.TryGetTransformer(targetTransformerId, out TransformerDevice tapXfmr))
+            {
+                UpdateTapDisplay(tapXfmr);
+            }
+
+            RefreshRowSwitches(engine);
+        }
+
+        private void RefreshStationTiePanel(SubstationEngine engine)
+        {
+            bool dcOk = engine.IsDcControlPowerAvailable;
+            bool chargerOk = engine.IsBatteryChargerEnergized;
+            double tieAmps = engine.TryGetSwitch("52-T", out SwitchDevice tieSw) ? tieSw.CurrentAmps : 0.0;
+            string tieState = tieSw != null ? tieSw.State.ToString().ToUpperInvariant() : "OPEN";
+
+            TransformerDevice tr1 = engine.TryGetTransformer("TR-1", out TransformerDevice t1) ? t1 : null;
+            TransformerDevice tr2 = engine.TryGetTransformer("TR-2", out TransformerDevice t2) ? t2 : null;
+
+            if (telemetryText != null)
+            {
+                string dcText = dcOk ? "125 V DC OK" : "DC LOST — BREAKER COILS DEAD";
+                string chargerText = chargerOk ? "AC CHARGER ON (52-F4)" : "AC CHARGER OFF (ON BATTERY)";
+                string tr1Summary = tr1 != null ? $"TR-1: {tr1.LoadingPercent:F1}% (Tap {tr1.TapPosition:+0;-0;0})" : "TR-1: --";
+                string tr2Summary = tr2 != null ? $"TR-2: {tr2.LoadingPercent:F1}% (Tap {tr2.TapPosition:+0;-0;0})" : "TR-2: --";
+
+                telemetryText.text =
+                    $"DC BUS: {dcText}   |   {chargerText}\n" +
+                    $"BUS-TIE 52-T: {tieState} ({tieAmps:F1} A)   |   PARALLEL I_circ: {engine.CirculatingCurrentAmps:F1} A\n" +
+                    $"{tr1Summary}   |   {tr2Summary}";
+            }
+
+            if (warningBannerImage != null && warningBannerText != null)
+            {
+                bool anyOverload = (tr1 != null && tr1.IsOverloaded) || (tr2 != null && tr2.IsOverloaded);
+                if (!dcOk)
+                {
+                    warningBannerImage.color = BannerAlarmColor;
+                    warningBannerText.text = "ALARM: 125 V DC LOST — ALL 52-* BREAKER COILS DEAD";
+                }
+                else if (anyOverload)
+                {
+                    warningBannerImage.color = BannerAlarmColor;
+                    warningBannerText.text = "ALARM: TRANSFORMER OVERLOAD (>100% MVA) — SHED LOAD OR CLOSE 52-F3";
+                }
+                else if (engine.CirculatingCurrentAmps > 5.0)
+                {
+                    warningBannerImage.color = BannerWarnColor;
+                    warningBannerText.text = $"WARNING: PARALLEL TAP MISMATCH — I_circ = {engine.CirculatingCurrentAmps:F1} A";
+                }
+                else
+                {
+                    warningBannerImage.color = BannerOkColor;
+                    warningBannerText.text = "STATUS NORMAL — 125 V DC OK  |  PARALLEL I_circ: 0.0 A";
+                }
+            }
+
+            RefreshRowSwitches(engine);
+            UpdateInterlocksVisual(engine.InterlocksEnabled);
+        }
+
+        private void RefreshRowSwitches(SubstationEngine engine)
+        {
+            if (rowSwitchIds == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < rowSwitchIds.Length; i++)
+            {
+                if (!engine.TryGetSwitch(rowSwitchIds[i], out SwitchDevice sw))
+                {
+                    continue;
+                }
+
+                Image lamp = rowLamps != null && i < rowLamps.Length ? rowLamps[i] : null;
+                Text status = rowStatuses != null && i < rowStatuses.Length ? rowStatuses[i] : null;
+                UpdateBreakerStatus(sw, lamp, status);
+            }
+        }
+
+        private void UpdateTapDisplay(TransformerDevice xfmr)
+        {
+            if (oltcTapText == null || xfmr == null)
+            {
+                return;
+            }
+
+            double boostPct = (xfmr.SecondaryBoostFactor - 1.0) * 100.0;
+            oltcTapText.text = $"TAP: {xfmr.TapPosition:+0;-0;0} ({boostPct:+0.00;-0.00;0.00}%)";
+        }
+
+        private void UpdateInterlocksVisual(bool interlocksEnabled)
+        {
             if (interlocksButtonText != null)
             {
-                interlocksButtonText.text = engine.InterlocksEnabled
+                interlocksButtonText.text = interlocksEnabled
                     ? "INTERLOCKS: ON (SAFE)"
                     : "INTERLOCKS: OFF (BYPASSED)";
             }
 
             if (interlocksButtonImage != null)
             {
-                interlocksButtonImage.color = engine.InterlocksEnabled ? InterlockOnColor : InterlockOffColor;
+                interlocksButtonImage.color = interlocksEnabled ? InterlockOnColor : InterlockOffColor;
             }
         }
 

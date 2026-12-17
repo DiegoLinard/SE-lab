@@ -29,6 +29,9 @@ namespace SELab.UI
         [SerializeField] private GameObject toastContainer;
         [SerializeField] private Image toastBackground;
         [SerializeField] private Text toastText;
+        [SerializeField] private GameObject warningBadgeContainer;
+        [SerializeField] private Image warningBadgeBackground;
+        [SerializeField] private Text warningBadgeText;
         [SerializeField] private float toastDuration = 3.2f;
 
         private float _toastTimer;
@@ -77,6 +80,7 @@ namespace SELab.UI
 
             if (substationController != null)
             {
+                substationController.OnGridUpdated += HandleGridUpdated;
                 substationController.OnOperationBlocked += HandleOperationBlocked;
                 substationController.OnInterlocksChanged += HandleInterlocksChanged;
                 substationController.OnStationReset += HandleStationReset;
@@ -104,6 +108,7 @@ namespace SELab.UI
 
             if (substationController != null)
             {
+                substationController.OnGridUpdated -= HandleGridUpdated;
                 substationController.OnOperationBlocked -= HandleOperationBlocked;
                 substationController.OnInterlocksChanged -= HandleInterlocksChanged;
                 substationController.OnStationReset -= HandleStationReset;
@@ -118,6 +123,7 @@ namespace SELab.UI
             }
 
             UpdateStatusBar();
+            UpdateWarningBadge();
             HandlePromptChanged(string.Empty);
         }
 
@@ -144,7 +150,10 @@ namespace SELab.UI
             Text statusTxt,
             GameObject toastBox,
             Image toastBg,
-            Text toastTxt)
+            Text toastTxt,
+            GameObject warningBox = null,
+            Image warningBg = null,
+            Text warningTxt = null)
         {
             substationController = controller;
             playerInteractor = interactor;
@@ -157,6 +166,9 @@ namespace SELab.UI
             toastContainer = toastBox;
             toastBackground = toastBg;
             toastText = toastTxt;
+            warningBadgeContainer = warningBox;
+            warningBadgeBackground = warningBg;
+            warningBadgeText = warningTxt;
         }
 
         private void HandlePromptChanged(string prompt)
@@ -206,9 +218,15 @@ namespace SELab.UI
                 enabled ? ToastSafeColor : ToastBlockedColor);
         }
 
+        private void HandleGridUpdated(SubstationEngine engine)
+        {
+            UpdateWarningBadge();
+        }
+
         private void HandleStationReset(SubstationEngine engine)
         {
             UpdateStatusBar();
+            UpdateWarningBadge();
             ShowToast("Substation Reset to Normal Energized State", ToastInfoColor);
         }
 
@@ -301,6 +319,46 @@ namespace SELab.UI
             statusBarText.text =
                 $"SE-Lab 69/13.8 kV   |   Tool: {toolLabel}   |   X-Ray [X]: {xrayLabel}   |   Interlocks: {interlockLabel}\n" +
                 "Keys: [WASD] Move  [Shift] Sprint  [1] Hands  [2] Hot Stick  [X] X-Ray  [E/LMB] Use  [I] Nameplate";
+        }
+
+        private void UpdateWarningBadge()
+        {
+            if (warningBadgeContainer == null || substationController == null)
+            {
+                return;
+            }
+
+            SubstationEngine engine = substationController.Engine;
+            System.Collections.Generic.List<string> alarms = new System.Collections.Generic.List<string>();
+
+            if (!engine.IsDcControlPowerAvailable)
+            {
+                alarms.Add("125 V DC LOST — BREAKER COILS DEAD");
+            }
+
+            foreach (TransformerDevice xfmr in engine.Transformers.Values)
+            {
+                if (xfmr.IsOverloaded)
+                {
+                    alarms.Add($"{xfmr.Id} OVERLOAD ({xfmr.LoadingPercent:F0}%)");
+                }
+            }
+
+            bool hasAlarms = alarms.Count > 0;
+            warningBadgeContainer.SetActive(hasAlarms);
+
+            if (hasAlarms)
+            {
+                if (warningBadgeBackground != null)
+                {
+                    warningBadgeBackground.color = new Color(0.82f, 0.12f, 0.10f, 0.95f);
+                }
+
+                if (warningBadgeText != null)
+                {
+                    warningBadgeText.text = "ALARM: " + string.Join("   |   ", alarms);
+                }
+            }
         }
     }
 }

@@ -6,24 +6,35 @@ using UnityEngine;
 namespace SELab.World
 {
     /// <summary>
-    /// 3D representation of TR-1 (10 MVA, 69/13.8 kV) supporting nameplate inspection,
-    /// terminal voltage testing, and a load-scaled procedural 60 Hz hum.
+    /// 3D representation of a 10 MVA 69/13.8 kV power transformer (TR-1 or TR-2) supporting
+    /// nameplate inspection, terminal voltage testing, overload warning lamp, and load-scaled 60 Hz hum.
     /// </summary>
     public sealed class Transformer3D : MonoBehaviour, IInteractable, IVoltageTestable
     {
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly Color HighlightEmission = new Color(0.25f, 0.35f, 0.45f, 1f);
+        private static readonly Color OverloadBodyTint = new Color(0.32f, 0.06f, 0.02f, 1f);
+        private static readonly Color NormalLampColor = new Color(0.14f, 0.80f, 0.30f, 1f);
+        private static readonly Color DeEnergizedLampColor = new Color(0.15f, 0.18f, 0.22f, 1f);
+        private static readonly Color OverloadAmberColor = new Color(1.0f, 0.55f, 0.05f, 1f);
+        private static readonly Color OverloadRedColor = new Color(1.0f, 0.12f, 0.08f, 1f);
 
         [SerializeField] private SubstationController substationController;
         [SerializeField] private string transformerId = "TR-1";
         [SerializeField] private string voltageTestNodeId = "NODE_TR1_HV";
         [SerializeField] private Renderer[] highlightRenderers;
+        [SerializeField] private Renderer overloadLampRenderer;
         [SerializeField] private AudioSource humAudioSource;
         [SerializeField] private float baseEnergizedHumVolume = 0.08f;
         [SerializeField] private float maxLoadHumVolume = 0.35f;
 
         private readonly List<Material> _highlightMaterials = new List<Material>();
+        private Material _overloadLampMaterial;
         private float _targetHumVolume;
+        private bool _isEnergized;
+        private bool _isOverloaded;
+        private bool _isHighlighted;
 
         public string NodeId => voltageTestNodeId;
 
@@ -65,7 +76,7 @@ namespace SELab.World
                 substationController.RegisterEquipmentTransform(transformerId, transform);
             }
 
-            PrepareHighlightMaterials();
+            PrepareMaterials();
             SetupProceduralHumAudio();
             RefreshFromEngine();
         }
@@ -76,6 +87,13 @@ namespace SELab.World
             {
                 humAudioSource.volume = Mathf.MoveTowards(humAudioSource.volume, _targetHumVolume, Time.deltaTime * 0.5f);
             }
+
+            if (_isOverloaded && _overloadLampMaterial != null)
+            {
+                float pulse = 0.5f + (0.5f * Mathf.Sin(Time.time * 8f));
+                Color c = Color.Lerp(OverloadAmberColor, OverloadRedColor, pulse);
+                ApplyLampColor(c, 2.2f);
+            }
         }
 
         public void Configure(
@@ -83,20 +101,22 @@ namespace SELab.World
             string xfmrId,
             string testNodeId,
             Renderer[] highlights,
-            AudioSource humSource)
+            AudioSource humSource,
+            Renderer overloadLamp = null)
         {
             substationController = controller;
             transformerId = xfmrId;
             voltageTestNodeId = testNodeId;
             highlightRenderers = highlights;
             humAudioSource = humSource;
+            overloadLampRenderer = overloadLamp;
         }
 
         public string GetInteractionPrompt(ToolType activeTool)
         {
             if (substationController == null || !substationController.Engine.TryGetTransformer(transformerId, out TransformerDevice xfmr))
             {
-                return "[I] Inspect TR-1 Nameplate";
+                return $"[I] Inspect {transformerId} Nameplate";
             }
 
             if (activeTool == ToolType.VoltageDetector)
@@ -104,12 +124,13 @@ namespace SELab.World
                 return $"[LMB / E] Test Voltage ({voltageTestNodeId})  |  [I] Nameplate";
             }
 
-            return $"{transformerId}: Tap {xfmr.TapPosition:+0;-0;0} | {xfmr.LoadingMva:F2} MVA ({xfmr.LoadingPercent:F0}%)  |  [I] Nameplate";
+            string overloadTag = xfmr.IsOverloaded ? " [OVERLOAD!]" : string.Empty;
+            return $"{transformerId}: Tap {xfmr.TapPosition:+0;-0;0} | {xfmr.LoadingMva:F2} MVA ({xfmr.LoadingPercent:F0}%){overloadTag}  |  [I] Nameplate";
         }
 
         public void Interact(ToolType activeTool)
         {
-            // Tap changes and switching are performed from the Control House panel.
+            // Tap changes and switching are performed from the Control House panels.
         }
 
         public EquipmentNameplate GetNameplate()
@@ -124,15 +145,8 @@ namespace SELab.World
 
         public void SetHighlighted(bool highlighted)
         {
-            Color emission = highlighted ? HighlightEmission : Color.black;
-            for (int i = 0; i < _highlightMaterials.Count; i++)
-            {
-                Material mat = _highlightMaterials[i];
-                if (mat != null)
-                {
-                    mat.SetColor(EmissionColorId, emission);
-                }
-            }
+            _isHighlighted = highlighted;
+            ApplyBodyEmission();
         }
 
         public EnergizationState GetEnergizationState()
@@ -157,40 +171,106 @@ namespace SELab.World
             if (substationController == null || !substationController.Engine.TryGetTransformer(transformerId, out TransformerDevice xfmr))
             {
                 _targetHumVolume = 0f;
+                _isEnergized = false;
+                _isOverloaded = false;
+                UpdateStaticVisuals();
                 return;
             }
 
-            if (!xfmr.IsEnergized)
+            _isEnergized = xfmr.IsEnergized;
+            _isOverloaded = xfmr.IsOverloaded;
+
+            if (!_isEnergized)
             {
                 _targetHumVolume = 0f;
-                return;
+            }
+            else
+            {
+                float loadRatio = Mathf.Clamp01((float)(xfmr.LoadingPercent / 100.0));
+                _targetHumVolume = _isOverloaded
+                    ? maxLoadHumVolume * 1.25f
+                    : Mathf.Lerp(baseEnergizedHumVolume, maxLoadHumVolume, loadRatio);
             }
 
-            float loadRatio = Mathf.Clamp01((float)(xfmr.LoadingPercent / 100.0));
-            _targetHumVolume = Mathf.Lerp(baseEnergizedHumVolume, maxLoadHumVolume, loadRatio);
+            UpdateStaticVisuals();
         }
 
-        private void PrepareHighlightMaterials()
+        private void UpdateStaticVisuals()
         {
-            _highlightMaterials.Clear();
-            if (highlightRenderers == null)
+            ApplyBodyEmission();
+
+            if (_overloadLampMaterial != null && !_isOverloaded)
+            {
+                if (_isEnergized)
+                {
+                    ApplyLampColor(NormalLampColor, 1.1f);
+                }
+                else
+                {
+                    ApplyLampColor(DeEnergizedLampColor, 0.0f);
+                }
+            }
+        }
+
+        private void ApplyBodyEmission()
+        {
+            Color emission = _isHighlighted
+                ? HighlightEmission
+                : (_isOverloaded ? OverloadBodyTint : Color.black);
+
+            for (int i = 0; i < _highlightMaterials.Count; i++)
+            {
+                Material mat = _highlightMaterials[i];
+                if (mat != null)
+                {
+                    mat.SetColor(EmissionColorId, emission);
+                }
+            }
+        }
+
+        private void ApplyLampColor(Color baseColor, float emissionMultiplier)
+        {
+            if (_overloadLampMaterial == null)
             {
                 return;
             }
 
-            for (int i = 0; i < highlightRenderers.Length; i++)
+            if (_overloadLampMaterial.HasProperty(BaseColorId))
             {
-                Renderer r = highlightRenderers[i];
-                if (r == null)
-                {
-                    continue;
-                }
+                _overloadLampMaterial.SetColor(BaseColorId, baseColor);
+            }
+            _overloadLampMaterial.color = baseColor;
+            _overloadLampMaterial.SetColor(EmissionColorId, baseColor * emissionMultiplier);
+        }
 
-                Material mat = r.material;
-                if (mat != null)
+        private void PrepareMaterials()
+        {
+            _highlightMaterials.Clear();
+            if (highlightRenderers != null)
+            {
+                for (int i = 0; i < highlightRenderers.Length; i++)
                 {
-                    mat.EnableKeyword("_EMISSION");
-                    _highlightMaterials.Add(mat);
+                    Renderer r = highlightRenderers[i];
+                    if (r == null)
+                    {
+                        continue;
+                    }
+
+                    Material mat = r.material;
+                    if (mat != null)
+                    {
+                        mat.EnableKeyword("_EMISSION");
+                        _highlightMaterials.Add(mat);
+                    }
+                }
+            }
+
+            if (overloadLampRenderer != null)
+            {
+                _overloadLampMaterial = overloadLampRenderer.material;
+                if (_overloadLampMaterial != null)
+                {
+                    _overloadLampMaterial.EnableKeyword("_EMISSION");
                 }
             }
         }
@@ -215,7 +295,7 @@ namespace SELab.World
                 samples[i] = (float)(wave * 0.45);
             }
 
-            AudioClip clip = AudioClip.Create("TR1_60Hz_Hum", sampleCount, 1, sampleRate, false);
+            AudioClip clip = AudioClip.Create($"{transformerId}_60Hz_Hum", sampleCount, 1, sampleRate, false);
             clip.SetData(samples, 0);
 
             humAudioSource.clip = clip;

@@ -10,8 +10,12 @@ namespace SELab.World
     /// </summary>
     public sealed class SubstationController : MonoBehaviour
     {
+        [SerializeField] private StationPreset stationPreset = StationPreset.Slice1SingleBay;
+
         private SubstationEngine _engine;
         private readonly Dictionary<string, Transform> _equipmentAnchors = new Dictionary<string, Transform>(StringComparer.Ordinal);
+
+        public StationPreset Preset => stationPreset;
 
         public SubstationEngine Engine
         {
@@ -72,10 +76,15 @@ namespace SELab.World
             OnGridUpdated?.Invoke(Engine);
         }
 
+        public void SetStationPreset(StationPreset preset)
+        {
+            stationPreset = preset;
+        }
+
         public void ResetStation()
         {
             UnsubscribeEngine(_engine);
-            _engine = SubstationFactory.CreateSlice1Station();
+            _engine = CreateEngineForPreset();
             SubscribeEngine(_engine);
 
             OnStationReset?.Invoke(_engine);
@@ -114,8 +123,15 @@ namespace SELab.World
                 return;
             }
 
-            _engine = SubstationFactory.CreateSlice1Station();
+            _engine = CreateEngineForPreset();
             SubscribeEngine(_engine);
+        }
+
+        private SubstationEngine CreateEngineForPreset()
+        {
+            return stationPreset == StationPreset.Slice2DualBay
+                ? SubstationFactory.CreateSlice2Station()
+                : SubstationFactory.CreateSlice1Station();
         }
 
         private void SubscribeEngine(SubstationEngine engine)
