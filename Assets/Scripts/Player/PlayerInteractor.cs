@@ -36,6 +36,7 @@ namespace SELab.Player
         public event Action<string> OnPromptChanged;
         public event Action<EquipmentNameplate> OnInspectNameplate;
         public event Action<string, EnergizationState> OnVoltageTested;
+        public event Action OnPhasorProbePinToggled;
 
         private void Awake()
         {
@@ -176,6 +177,10 @@ namespace SELab.Player
             {
                 EmitVoltageTest(_currentVoltageTestable);
                 _voltageTestHoldTimer = 0f;
+            }
+            else if (activeTool == ToolType.PhasorProbe)
+            {
+                OnPhasorProbePinToggled?.Invoke();
             }
 
             if (IsUnityObjectAlive(_currentInteractable))

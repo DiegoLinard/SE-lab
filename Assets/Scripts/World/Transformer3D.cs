@@ -36,6 +36,7 @@ namespace SELab.World
         private bool _isOverloaded;
         private bool _isHighlighted;
 
+        public string TransformerId => transformerId;
         public string NodeId => voltageTestNodeId;
 
         private void Awake()
@@ -122,6 +123,16 @@ namespace SELab.World
             if (activeTool == ToolType.VoltageDetector)
             {
                 return $"[LMB / E] Test Voltage ({voltageTestNodeId})  |  [I] Nameplate";
+            }
+
+            if (activeTool == ToolType.ThermalCamera)
+            {
+                return $"[IR SCAN] {transformerId}  |  [I] Nameplate";
+            }
+
+            if (activeTool == ToolType.PhasorProbe)
+            {
+                return $"[LMB / E] Pin/Unpin Phasor Probe ({transformerId})  |  [I] Nameplate";
             }
 
             string overloadTag = xfmr.IsOverloaded ? " [OVERLOAD!]" : string.Empty;

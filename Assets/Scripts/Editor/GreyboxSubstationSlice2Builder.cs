@@ -59,12 +59,14 @@ namespace SELab.Editor
             substationController.SetStationPreset(StationPreset.Slice2DualBay);
             SubstationAudio substationAudio = managersGo.AddComponent<SubstationAudio>();
             ArcFlashEffect arcFlashEffect = managersGo.AddComponent<ArcFlashEffect>();
+            ThermalVisionController thermalVision = managersGo.AddComponent<ThermalVisionController>();
 
             BuildPlayer(out Camera mainCamera, out FirstPersonController fps,
                 out FocusCameraController focusCam, out ToolManager toolManager, out PlayerInteractor interactor);
 
             substationAudio.Configure(substationController, interactor);
             arcFlashEffect.Configure(substationController);
+            thermalVision.Configure(substationController, toolManager);
 
             GameObject yardRoot = new GameObject("SubstationYard_Slice2");
             BuildEnvironment(yardRoot.transform, mats);
@@ -116,7 +118,7 @@ namespace SELab.Editor
             // Control House with 3 Panels + 125V DC Battery Rack + DC-MAIN
             BuildControlHouse(yardRoot.transform, substationController, focusCam, mainCamera, mats, uiFont);
 
-            BuildScreenUI(substationController, fps, focusCam, toolManager, interactor, uiFont);
+            BuildScreenUI(substationController, fps, focusCam, toolManager, interactor, mainCamera, uiFont);
             BuildEventSystem();
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -1093,6 +1095,7 @@ namespace SELab.Editor
             FocusCameraController focusCam,
             ToolManager toolManager,
             PlayerInteractor interactor,
+            Camera mainCamera,
             Font font)
         {
             GameObject canvasGo = new GameObject("HUDCanvas");
@@ -1217,6 +1220,101 @@ namespace SELab.Editor
             TabletSldUI tabletSld = canvasGo.AddComponent<TabletSldUI>();
             tabletSld.Configure(controller, fps, focusCam, interactor, toolManager,
                 sldRoot, diagramPanel.GetComponent<RectTransform>(), inspTitle, inspBody, sldClose);
+
+            // Thermal IR Camera Viewfinder HUD
+            GameObject irRoot = CreatePanel("ThermalViewfinder", canvasGo.transform, new Color(0f, 0f, 0f, 0f),
+                Vector2.zero, Vector2.one);
+            irRoot.GetComponent<Image>().raycastTarget = false;
+
+            CreateUiText("IrModeBadge", irRoot.transform, font, "THERMAL IR CAM [FLIR IRONBOW]",
+                18, FontStyle.Bold, new Color(1f, 0.72f, 0.25f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.35f, 0.91f), new Vector2(0.65f, 0.96f));
+
+            // Center targeting reticle
+            CreatePanel("Reticle_H", irRoot.transform, new Color(1f, 1f, 1f, 0.8f),
+                new Vector2(0.488f, 0.499f), new Vector2(0.512f, 0.501f)).GetComponent<Image>().raycastTarget = false;
+            CreatePanel("Reticle_V", irRoot.transform, new Color(1f, 1f, 1f, 0.8f),
+                new Vector2(0.4993f, 0.482f), new Vector2(0.5007f, 0.518f)).GetComponent<Image>().raycastTarget = false;
+
+            GameObject spotBox = CreatePanel("IrSpotBox", irRoot.transform, new Color(0.05f, 0.06f, 0.12f, 0.85f),
+                new Vector2(0.36f, 0.40f), new Vector2(0.64f, 0.45f));
+            spotBox.GetComponent<Image>().raycastTarget = false;
+            Text spotText = CreateUiText("IrSpotText", spotBox.transform, font, "IR SPOT: 28.0 °C",
+                17, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
+
+            GameObject hotspotBox = CreatePanel("IrHotspotAlert", irRoot.transform, new Color(0.88f, 0.22f, 0.06f, 0.9f),
+                new Vector2(0.30f, 0.73f), new Vector2(0.70f, 0.79f));
+            Image hotspotBg = hotspotBox.GetComponent<Image>();
+            hotspotBg.raycastTarget = false;
+            Text hotspotTxt = CreateUiText("IrHotspotText", hotspotBox.transform, font, "HOTSPOT DETECTED",
+                18, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
+            hotspotBox.SetActive(false);
+
+            // Right-edge Ironbow scale legend
+            GameObject scaleBox = CreatePanel("IrScaleBox", irRoot.transform, new Color(0.05f, 0.06f, 0.12f, 0.85f),
+                new Vector2(0.935f, 0.25f), new Vector2(0.988f, 0.75f));
+            scaleBox.GetComponent<Image>().raycastTarget = false;
+
+            GameObject scaleImgGo = new GameObject("IronbowGradient");
+            scaleImgGo.transform.SetParent(scaleBox.transform, false);
+            RectTransform scaleImgRt = scaleImgGo.AddComponent<RectTransform>();
+            scaleImgRt.anchorMin = new Vector2(0.15f, 0.10f);
+            scaleImgRt.anchorMax = new Vector2(0.45f, 0.90f);
+            scaleImgRt.offsetMin = Vector2.zero;
+            scaleImgRt.offsetMax = Vector2.zero;
+            RawImage scaleRaw = scaleImgGo.AddComponent<RawImage>();
+            scaleRaw.raycastTarget = false;
+
+            CreateUiText("ScaleTop", scaleBox.transform, font, "110°C", 12, FontStyle.Bold, Color.white, TextAnchor.MiddleRight,
+                new Vector2(0.46f, 0.84f), new Vector2(0.96f, 0.92f));
+            CreateUiText("ScaleMidHi", scaleBox.transform, font, "85°C", 12, FontStyle.Bold, Color.white, TextAnchor.MiddleRight,
+                new Vector2(0.46f, 0.58f), new Vector2(0.96f, 0.66f));
+            CreateUiText("ScaleMidLo", scaleBox.transform, font, "55°C", 12, FontStyle.Bold, Color.white, TextAnchor.MiddleRight,
+                new Vector2(0.46f, 0.34f), new Vector2(0.96f, 0.42f));
+            CreateUiText("ScaleBot", scaleBox.transform, font, "25°C", 12, FontStyle.Bold, Color.white, TextAnchor.MiddleRight,
+                new Vector2(0.46f, 0.08f), new Vector2(0.96f, 0.16f));
+
+            ThermalCameraHUD thermalHud = canvasGo.AddComponent<ThermalCameraHUD>();
+            thermalHud.Configure(controller, toolManager, focusCam, mainCamera,
+                irRoot, spotText, hotspotBox, hotspotBg, hotspotTxt, scaleRaw);
+
+            // Clamp Meter / 3-Phase Phasor Probe Panel (Right-hand non-blocking)
+            GameObject probeRoot = CreatePanel("PhasorProbePanel", canvasGo.transform, new Color(0.05f, 0.08f, 0.12f, 0.92f),
+                new Vector2(0.67f, 0.14f), new Vector2(0.985f, 0.87f));
+            probeRoot.GetComponent<Image>().raycastTarget = false;
+
+            Text probeHeader = CreateUiText("ProbeHeader", probeRoot.transform, font, "3-PHASE PHASOR PROBE [LIVE]",
+                15, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.03f, 0.92f), new Vector2(0.97f, 0.98f));
+
+            GameObject waveGo = new GameObject("WaveformPlot");
+            waveGo.transform.SetParent(probeRoot.transform, false);
+            RectTransform waveRt = waveGo.AddComponent<RectTransform>();
+            waveRt.anchorMin = new Vector2(0.04f, 0.59f);
+            waveRt.anchorMax = new Vector2(0.96f, 0.90f);
+            waveRt.offsetMin = Vector2.zero;
+            waveRt.offsetMax = Vector2.zero;
+            RawImage waveRaw = waveGo.AddComponent<RawImage>();
+            waveRaw.raycastTarget = false;
+
+            GameObject polarGo = new GameObject("PhasorPolarDiagram");
+            polarGo.transform.SetParent(probeRoot.transform, false);
+            RectTransform polarRt = polarGo.AddComponent<RectTransform>();
+            polarRt.anchorMin = new Vector2(0.22f, 0.21f);
+            polarRt.anchorMax = new Vector2(0.78f, 0.57f);
+            polarRt.offsetMin = Vector2.zero;
+            polarRt.offsetMax = Vector2.zero;
+            RawImage polarRaw = polarGo.AddComponent<RawImage>();
+            polarRaw.raycastTarget = false;
+
+            Text probeReadout = CreateUiText("ProbeReadout", probeRoot.transform, font, "Aim at bus or switch...",
+                13, FontStyle.Normal, Color.white, TextAnchor.UpperLeft,
+                new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.20f));
+            probeReadout.lineSpacing = 1.15f;
+
+            PhasorProbeHUD phasorHud = canvasGo.AddComponent<PhasorProbeHUD>();
+            phasorHud.Configure(controller, toolManager, focusCam, interactor, mainCamera,
+                probeRoot, probeHeader, waveRaw, polarRaw, probeReadout);
         }
 
         private static void BuildEventSystem()

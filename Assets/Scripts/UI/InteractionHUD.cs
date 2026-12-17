@@ -184,10 +184,7 @@ namespace SELab.UI
 
         private void HandleFocusModeChanged(bool isFocused)
         {
-            if (crosshairObject != null)
-            {
-                crosshairObject.SetActive(!isFocused);
-            }
+            UpdateCrosshairVisibility();
 
             if (isFocused)
             {
@@ -202,6 +199,19 @@ namespace SELab.UI
         private void HandleToolChanged(ToolType tool)
         {
             UpdateStatusBar();
+            UpdateCrosshairVisibility();
+        }
+
+        private void UpdateCrosshairVisibility()
+        {
+            if (crosshairObject == null)
+            {
+                return;
+            }
+
+            bool isFocused = focusCameraController != null && focusCameraController.IsFocused;
+            bool isThermal = toolManager != null && toolManager.ActiveTool == ToolType.ThermalCamera;
+            crosshairObject.SetActive(!isFocused && !isThermal);
         }
 
         private void HandleXRayToggled(bool enabled)
@@ -308,9 +318,25 @@ namespace SELab.UI
                 return;
             }
 
-            string toolLabel = toolManager != null && toolManager.ActiveTool == ToolType.VoltageDetector
-                ? "[2] Voltage Detector"
-                : "[1] Hands";
+            string toolLabel;
+            ToolType activeTool = toolManager != null ? toolManager.ActiveTool : ToolType.Hands;
+            switch (activeTool)
+            {
+                case ToolType.VoltageDetector:
+                    toolLabel = "[2] Voltage Detector";
+                    break;
+                case ToolType.ThermalCamera:
+                    toolLabel = "[4] Thermal IR";
+                    break;
+                case ToolType.PhasorProbe:
+                    toolLabel = "[5] Phasor Probe";
+                    break;
+                case ToolType.Hands:
+                default:
+                    toolLabel = "[1] Hands";
+                    break;
+            }
+
             string xrayLabel = toolManager != null && toolManager.IsXRayEnabled ? "ON" : "OFF";
             string interlockLabel = substationController != null && substationController.Engine.InterlocksEnabled
                 ? "ON"
@@ -318,7 +344,7 @@ namespace SELab.UI
 
             statusBarText.text =
                 $"SE-Lab 69/13.8 kV   |   Tool: {toolLabel}   |   X-Ray [X]: {xrayLabel}   |   Interlocks: {interlockLabel}\n" +
-                "Keys: [WASD] Move  [1/2] Tools  [Tab/3] SLD  [X] X-Ray  [E/LMB] Use  [L] LOTO  [M] Loc/Rem  [I] Nameplate";
+                "Keys: [1] Hands  [2] Hot Stick  [Tab/3] SLD  [4] Thermal IR  [5] Phasor Probe  [X] X-Ray  [L] LOTO  [M] Loc/Rem  [I] Nameplate";
         }
 
         private void UpdateWarningBadge()

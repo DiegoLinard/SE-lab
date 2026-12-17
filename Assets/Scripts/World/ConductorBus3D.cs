@@ -51,6 +51,7 @@ namespace SELab.World
             if (toolManager != null)
             {
                 toolManager.OnXRayToggled += HandleXRayToggled;
+                toolManager.OnToolChanged += HandleToolChanged;
             }
         }
 
@@ -65,6 +66,7 @@ namespace SELab.World
             if (toolManager != null)
             {
                 toolManager.OnXRayToggled -= HandleXRayToggled;
+                toolManager.OnToolChanged -= HandleToolChanged;
             }
         }
 
@@ -117,9 +119,22 @@ namespace SELab.World
             RefreshVisual();
         }
 
+        private void HandleToolChanged(ToolType activeTool)
+        {
+            if (activeTool != ToolType.ThermalCamera)
+            {
+                RefreshVisual();
+            }
+        }
+
         private void RefreshVisual()
         {
             if (conductorRenderers == null || conductorRenderers.Length == 0)
+            {
+                return;
+            }
+
+            if (toolManager != null && toolManager.ActiveTool == ToolType.ThermalCamera)
             {
                 return;
             }

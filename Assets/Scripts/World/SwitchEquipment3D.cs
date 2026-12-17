@@ -38,6 +38,7 @@ namespace SELab.World
         private Material _controlModeLampMaterial;
         private SwitchState _targetState = SwitchState.Open;
 
+        public string DeviceId => deviceId;
         public string NodeId => voltageTestNodeId;
 
         private void Awake()
@@ -140,6 +141,16 @@ namespace SELab.World
             if (activeTool == ToolType.VoltageDetector)
             {
                 return $"[LMB / E] Test Voltage ({voltageTestNodeId})  |  [I] Nameplate";
+            }
+
+            if (activeTool == ToolType.ThermalCamera)
+            {
+                return $"[IR SCAN] {deviceId}  |  [I] Nameplate";
+            }
+
+            if (activeTool == ToolType.PhasorProbe)
+            {
+                return $"[LMB / E] Pin/Unpin Phasor Probe ({deviceId})  |  [I] Nameplate";
             }
 
             SwitchDevice sw = substationController.Engine.GetSwitch(deviceId);

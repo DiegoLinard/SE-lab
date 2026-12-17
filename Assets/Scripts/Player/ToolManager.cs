@@ -12,6 +12,8 @@ namespace SELab.Player
     {
         private InputAction _selectHandsAction;
         private InputAction _selectDetectorAction;
+        private InputAction _selectThermalAction;
+        private InputAction _selectPhasorAction;
         private InputAction _toggleXRayAction;
 
         public ToolType ActiveTool { get; private set; } = ToolType.Hands;
@@ -33,6 +35,16 @@ namespace SELab.Player
             _selectDetectorAction.AddBinding("<Keyboard>/numpad2");
             _selectDetectorAction.performed += OnSelectDetectorPerformed;
 
+            _selectThermalAction = new InputAction("SelectThermalCamera", InputActionType.Button);
+            _selectThermalAction.AddBinding("<Keyboard>/4");
+            _selectThermalAction.AddBinding("<Keyboard>/numpad4");
+            _selectThermalAction.performed += OnSelectThermalPerformed;
+
+            _selectPhasorAction = new InputAction("SelectPhasorProbe", InputActionType.Button);
+            _selectPhasorAction.AddBinding("<Keyboard>/5");
+            _selectPhasorAction.AddBinding("<Keyboard>/numpad5");
+            _selectPhasorAction.performed += OnSelectPhasorPerformed;
+
             _toggleXRayAction = new InputAction("ToggleXRay", InputActionType.Button);
             _toggleXRayAction.AddBinding("<Keyboard>/x");
             _toggleXRayAction.performed += OnToggleXRayPerformed;
@@ -42,6 +54,8 @@ namespace SELab.Player
         {
             _selectHandsAction?.Enable();
             _selectDetectorAction?.Enable();
+            _selectThermalAction?.Enable();
+            _selectPhasorAction?.Enable();
             _toggleXRayAction?.Enable();
         }
 
@@ -49,6 +63,8 @@ namespace SELab.Player
         {
             _selectHandsAction?.Disable();
             _selectDetectorAction?.Disable();
+            _selectThermalAction?.Disable();
+            _selectPhasorAction?.Disable();
             _toggleXRayAction?.Disable();
         }
 
@@ -64,6 +80,18 @@ namespace SELab.Player
             {
                 _selectDetectorAction.performed -= OnSelectDetectorPerformed;
                 _selectDetectorAction.Dispose();
+            }
+
+            if (_selectThermalAction != null)
+            {
+                _selectThermalAction.performed -= OnSelectThermalPerformed;
+                _selectThermalAction.Dispose();
+            }
+
+            if (_selectPhasorAction != null)
+            {
+                _selectPhasorAction.performed -= OnSelectPhasorPerformed;
+                _selectPhasorAction.Dispose();
             }
 
             if (_toggleXRayAction != null)
@@ -113,6 +141,22 @@ namespace SELab.Player
             if (InputEnabled)
             {
                 SelectTool(ToolType.VoltageDetector);
+            }
+        }
+
+        private void OnSelectThermalPerformed(InputAction.CallbackContext context)
+        {
+            if (InputEnabled)
+            {
+                SelectTool(ToolType.ThermalCamera);
+            }
+        }
+
+        private void OnSelectPhasorPerformed(InputAction.CallbackContext context)
+        {
+            if (InputEnabled)
+            {
+                SelectTool(ToolType.PhasorProbe);
             }
         }
 
