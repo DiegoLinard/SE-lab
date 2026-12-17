@@ -7,6 +7,7 @@ namespace SELab.Sim
     {
         public bool IsAllowed { get; }
         public bool WouldTriggerFault { get; }
+        public bool IsBypassable { get; }
         public FaultType? PotentialFaultType { get; }
         public string DeviceId { get; }
         public SwitchState RequestedState { get; }
@@ -19,11 +20,13 @@ namespace SELab.Sim
             string deviceId,
             SwitchState requestedState,
             string reason,
-            string engineeringExplanation)
+            string engineeringExplanation,
+            bool isBypassable)
         {
             IsAllowed = isAllowed;
             PotentialFaultType = potentialFaultType;
             WouldTriggerFault = potentialFaultType.HasValue;
+            IsBypassable = isBypassable;
             DeviceId = deviceId ?? string.Empty;
             RequestedState = requestedState;
             Reason = reason ?? string.Empty;
@@ -38,7 +41,8 @@ namespace SELab.Sim
                 deviceId: deviceId,
                 requestedState: requestedState,
                 reason: string.Empty,
-                engineeringExplanation: string.Empty);
+                engineeringExplanation: string.Empty,
+                isBypassable: true);
         }
 
         public static InterlockResult Block(
@@ -46,7 +50,8 @@ namespace SELab.Sim
             SwitchState requestedState,
             FaultType? potentialFaultType,
             string reason,
-            string engineeringExplanation)
+            string engineeringExplanation,
+            bool isBypassable = true)
         {
             return new InterlockResult(
                 isAllowed: false,
@@ -54,7 +59,8 @@ namespace SELab.Sim
                 deviceId: deviceId,
                 requestedState: requestedState,
                 reason: reason,
-                engineeringExplanation: engineeringExplanation);
+                engineeringExplanation: engineeringExplanation,
+                isBypassable: isBypassable);
         }
     }
 }

@@ -5,6 +5,7 @@ namespace SELab.Sim
 {
     /// <summary>
     /// Evaluates substation switching interlocks according to SPEC.md safety rules.
+    /// Supports both Slice 1 single-bay and Slice 2 dual-transformer topologies symmetrically.
     /// </summary>
     public sealed class InterlockEngine
     {
@@ -33,6 +34,9 @@ namespace SELab.Sim
                 case SwitchDeviceType.CircuitBreaker:
                     return EvaluateCircuitBreaker(engine, device, targetState);
 
+                case SwitchDeviceType.DcBreaker:
+                    return InterlockResult.Allow(device.Id, targetState);
+
                 default:
                     return InterlockResult.Allow(device.Id, targetState);
             }
@@ -43,6 +47,11 @@ namespace SELab.Sim
             SwitchDevice device,
             SwitchState targetState)
         {
+            if (IsBusSectionalizer(engine, device))
+            {
+                return EvaluateBusSectionalizer(engine, device, targetState);
+            }
+
             SwitchDevice closedSeriesBreaker = FindClosedSeriesBreaker(engine, device);
             bool hasLoadCurrent = device.CurrentAmps > DisconnectorCurrentThresholdAmps;
 
@@ -71,6 +80,59 @@ namespace SELab.Sim
             return InterlockResult.Block(device.Id, targetState, potentialFault, reason, explanation);
         }
 
+        private static InterlockResult EvaluateBusSectionalizer(
+            SubstationEngine engine,
+            SwitchDevice device,
+            SwitchState targetState)
+        {
+            if (targetState == SwitchState.Open)
+            {
+                if (device.CurrentAmps <= DisconnectorCurrentThresholdAmps)
+                {
+                    return InterlockResult.Allow(device.Id, targetState);
+                }
+
+                return InterlockResult.Block(
+                    device.Id,
+                    targetState,
+                    FaultType.ArcFlashDisconnector,
+                    $"Blocked: Cannot open bus sectionalizer '{device.Id}' while carrying {device.CurrentAmps:F2} A.",
+                    $"HV sectionalizer '{device.Id}' is an air-break disconnector and cannot interrupt transfer current > {DisconnectorCurrentThresholdAmps:F1} A. " +
+                    "Equalize or shed load (open downstream 52-L* / 52-T* breaker) before opening 89-S.");
+            }
+
+            // Closing 89-S
+            bool fromGrounded = IsNodeGroundedOrEarthed(engine, device.FromNodeId);
+            bool toGrounded = IsNodeGroundedOrEarthed(engine, device.ToNodeId);
+            bool fromLive = IsNodeEnergized(engine, device.FromNodeId);
+            bool toLive = IsNodeEnergized(engine, device.ToNodeId);
+
+            if (fromGrounded || toGrounded)
+            {
+                bool createsGroundFault = (fromGrounded && toLive) || (toGrounded && fromLive);
+                return InterlockResult.Block(
+                    device.Id,
+                    targetState,
+                    createsGroundFault ? FaultType.BoltedGroundFault : (FaultType?)null,
+                    $"Blocked: Cannot close sectionalizer '{device.Id}' onto a grounded HV section.",
+                    "Remove all protective earthing switches before closing the 69 kV bus sectionalizer.");
+            }
+
+            if (WouldMakeSignificantCurrentAcrossSectionalizer(engine, device, out double estimatedAmps))
+            {
+                bool energized = fromLive || toLive;
+                return InterlockResult.Block(
+                    device.Id,
+                    targetState,
+                    energized ? FaultType.ArcFlashDisconnector : (FaultType?)null,
+                    $"Blocked: Closing '{device.Id}' would make ~{estimatedAmps:F1} A across an air-break disconnector.",
+                    $"ANSI 89 sectionalizers cannot make or break load current > {DisconnectorCurrentThresholdAmps:F1} A. " +
+                    "Open the receiving bay's 52-L* breaker (or match bay loading) before closing 89-S.");
+            }
+
+            return InterlockResult.Allow(device.Id, targetState);
+        }
+
         private static InterlockResult EvaluateEarthingSwitch(
             SubstationEngine engine,
             SwitchDevice device,
@@ -92,13 +154,10 @@ namespace SELab.Sim
                     FaultType.BoltedGroundFault,
                     $"Blocked: Cannot close earthing switch '{device.Id}' onto energized bus '{busNodeId}'.",
                     "Closing an earthing switch onto an energized conductor creates an immediate bolted three-phase-to-ground short circuit. " +
-                    "Verify the bus is de-energized with a Voltage Detector and all isolating devices (89-L1, 52-L1, 52-T1) are OPEN before earthing.");
+                    "Verify the bus is de-energized with a Voltage Detector and all isolating devices are OPEN before earthing.");
             }
 
-            List<string> unisolatedSwitches = new List<string>();
-            CheckMustBeOpen(engine, "89-L1", unisolatedSwitches);
-            CheckMustBeOpen(engine, "52-L1", unisolatedSwitches);
-            CheckMustBeOpen(engine, "52-T1", unisolatedSwitches);
+            List<string> unisolatedSwitches = CollectUnisolatedBaySwitches(engine, busNodeId);
 
             if (unisolatedSwitches.Count > 0)
             {
@@ -109,7 +168,7 @@ namespace SELab.Sim
                     null,
                     $"Blocked: Cannot close earthing switch '{device.Id}' until {pendingList} are OPEN.",
                     "Two-sided isolation is mandatory before applying protective grounds. " +
-                    $"Ensure HV breaker/disconnector (52-L1, 89-L1) and LV backfeed breaker (52-T1) are all OPEN so '{busNodeId}' cannot be re-energized.");
+                    $"Ensure HV breaker/disconnectors and LV backfeed breaker are all OPEN so '{busNodeId}' cannot be re-energized.");
             }
 
             return InterlockResult.Allow(device.Id, targetState);
@@ -120,6 +179,18 @@ namespace SELab.Sim
             SwitchDevice device,
             SwitchState targetState)
         {
+            if (!engine.IsDcControlPowerAvailable)
+            {
+                return InterlockResult.Block(
+                    device.Id,
+                    targetState,
+                    null,
+                    $"Blocked: Cannot operate breaker '{device.Id}' — 125 V DC control power is unavailable (DC-MAIN is OPEN).",
+                    "Circuit breaker (ANSI 52) trip and close coils require 125 V DC station battery power to actuate. " +
+                    "Close DC-MAIN to restore control power. Manual disconnectors (89-*, 89G-*) can still be operated locally.",
+                    isBypassable: false);
+            }
+
             if (targetState != SwitchState.Closed)
             {
                 return InterlockResult.Allow(device.Id, targetState);
@@ -145,18 +216,147 @@ namespace SELab.Sim
                 potentialFault,
                 $"Blocked: Cannot close breaker '{device.Id}' onto grounded node '{groundedSide}'.",
                 "Closing a circuit breaker onto an applied earthing switch creates a direct bolted fault to ground. " +
-                "Remove all protective grounds (open 89G-HV) before re-closing the breaker.");
+                "Remove all protective grounds before re-closing the breaker.");
+        }
+
+        private static bool IsBusSectionalizer(SubstationEngine engine, SwitchDevice device)
+        {
+            if (string.Equals(device.Id, "89-S", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            if (engine.TryGetNode(device.FromNodeId, out BusNode fromNode)
+                && engine.TryGetNode(device.ToNodeId, out BusNode toNode))
+            {
+                return !fromNode.IsSource && !toNode.IsSource && !fromNode.IsGround && !toNode.IsGround;
+            }
+
+            return false;
+        }
+
+        private static bool WouldMakeSignificantCurrentAcrossSectionalizer(
+            SubstationEngine engine,
+            SwitchDevice sectionalizer,
+            out double estimatedAmps)
+        {
+            estimatedAmps = 0.0;
+
+            bool fromLive = IsNodeEnergized(engine, sectionalizer.FromNodeId);
+            bool toLive = IsNodeEnergized(engine, sectionalizer.ToNodeId);
+
+            if (!fromLive && !toLive)
+            {
+                return false;
+            }
+
+            // If one side is dead and has a closed HV breaker to a transformer feeding an energized/loaded LV side,
+            // closing 89-S would pick up load current across the disconnector.
+            if (fromLive ^ toLive)
+            {
+                string deadSide = fromLive ? sectionalizer.ToNodeId : sectionalizer.FromNodeId;
+                foreach (SwitchDevice sw in engine.Switches.Values)
+                {
+                    if (sw.DeviceType == SwitchDeviceType.CircuitBreaker
+                        && sw.IsClosed
+                        && (string.Equals(sw.FromNodeId, deadSide, StringComparison.Ordinal)
+                            || string.Equals(sw.ToNodeId, deadSide, StringComparison.Ordinal)))
+                    {
+                        estimatedAmps = Math.Max(sw.CurrentAmps, 10.0);
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            // Both sides live: closing 89-S parallels the two 69 kV sources, carrying half the HV bay load difference.
+            double iFrom = SumConnectedHvBreakerCurrent(engine, sectionalizer.FromNodeId);
+            double iTo = SumConnectedHvBreakerCurrent(engine, sectionalizer.ToNodeId);
+            estimatedAmps = 0.5 * Math.Abs(iFrom - iTo);
+            return estimatedAmps > DisconnectorCurrentThresholdAmps;
+        }
+
+        private static double SumConnectedHvBreakerCurrent(SubstationEngine engine, string hvNodeId)
+        {
+            double sum = 0.0;
+            foreach (SwitchDevice sw in engine.Switches.Values)
+            {
+                if (sw.DeviceType == SwitchDeviceType.CircuitBreaker
+                    && sw.IsClosed
+                    && (string.Equals(sw.FromNodeId, hvNodeId, StringComparison.Ordinal)
+                        || string.Equals(sw.ToNodeId, hvNodeId, StringComparison.Ordinal)))
+                {
+                    sum += sw.CurrentAmps;
+                }
+            }
+            return sum;
+        }
+
+        private static List<string> CollectUnisolatedBaySwitches(SubstationEngine engine, string hvBusNodeId)
+        {
+            List<string> unisolated = new List<string>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+
+            // 1. HV circuit breakers connected to hvBusNodeId (e.g., 52-L1 or 52-L2)
+            foreach (SwitchDevice hvBreaker in engine.Switches.Values)
+            {
+                if (hvBreaker.DeviceType != SwitchDeviceType.CircuitBreaker)
+                {
+                    continue;
+                }
+
+                string otherNode = hvBreaker.GetOtherNodeId(hvBusNodeId);
+                if (otherNode == null)
+                {
+                    continue;
+                }
+
+                if (hvBreaker.IsClosed && seen.Add(hvBreaker.Id))
+                {
+                    unisolated.Add(hvBreaker.Id);
+                }
+
+                // 2. Disconnectors connected to the opposite side of that HV breaker (e.g., 89-L1/89-L2 and 89-S)
+                foreach (SwitchDevice disc in engine.Switches.Values)
+                {
+                    if (disc.DeviceType != SwitchDeviceType.Disconnector || !disc.IsClosed)
+                    {
+                        continue;
+                    }
+
+                    if (disc.GetOtherNodeId(otherNode) != null && seen.Add(disc.Id))
+                    {
+                        unisolated.Add(disc.Id);
+                    }
+                }
+            }
+
+            // 3. LV backfeed breakers on any transformer whose primary is hvBusNodeId (e.g., 52-T1 or 52-T2)
+            foreach (TransformerDevice xfmr in engine.Transformers.Values)
+            {
+                if (!string.Equals(xfmr.PrimaryNodeId, hvBusNodeId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                foreach (SwitchDevice lvBreaker in engine.Switches.Values)
+                {
+                    if (lvBreaker.DeviceType == SwitchDeviceType.CircuitBreaker
+                        && lvBreaker.IsClosed
+                        && lvBreaker.GetOtherNodeId(xfmr.SecondaryNodeId) != null
+                        && seen.Add(lvBreaker.Id))
+                    {
+                        unisolated.Add(lvBreaker.Id);
+                    }
+                }
+            }
+
+            return unisolated;
         }
 
         private static SwitchDevice FindClosedSeriesBreaker(SubstationEngine engine, SwitchDevice disconnector)
         {
-            if (engine.TryGetSwitch("52-L1", out SwitchDevice lineBreaker)
-                && lineBreaker.IsClosed
-                && SharesNode(disconnector, lineBreaker))
-            {
-                return lineBreaker;
-            }
-
             foreach (SwitchDevice candidate in engine.Switches.Values)
             {
                 if (candidate.DeviceType == SwitchDeviceType.CircuitBreaker
@@ -223,14 +423,6 @@ namespace SELab.Sim
             }
 
             return earthingSwitch.ToNodeId;
-        }
-
-        private static void CheckMustBeOpen(SubstationEngine engine, string switchId, List<string> unisolatedSwitches)
-        {
-            if (engine.TryGetSwitch(switchId, out SwitchDevice sw) && sw.IsClosed)
-            {
-                unisolatedSwitches.Add(sw.Id);
-            }
         }
     }
 }

@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace SELab.Sim
 {
     /// <summary>
-    /// Pure C# electrical substation simulation engine: topology graph, interlocks, radial load flow, and fault handling.
+    /// Pure C# electrical substation simulation engine: topology graph, interlocks,
+    /// multi-bus radial &amp; parallel transformer load flow, circulating current, and fault handling.
     /// </summary>
     public sealed class SubstationEngine
     {
@@ -27,6 +28,10 @@ namespace SELab.Sim
 
         public bool InterlocksEnabled { get; set; } = true;
         public InterlockEngine InterlockEngine { get; }
+
+        public bool IsDcControlPowerAvailable => !TryGetSwitch("DC-MAIN", out SwitchDevice dcMain) || dcMain.IsClosed;
+        public bool IsBatteryChargerEnergized => !TryGetNode("NODE_F4_AUX", out BusNode aux) || aux.State == EnergizationState.Energized13kV;
+        public double CirculatingCurrentAmps { get; private set; }
 
         public event Action<SubstationEngine> OnGridUpdated;
         public event Action<InterlockResult> OnOperationBlocked;
@@ -173,7 +178,7 @@ namespace SELab.Sim
 
             if (!check.IsAllowed)
             {
-                if (InterlocksEnabled)
+                if (InterlocksEnabled || !check.IsBypassable)
                 {
                     OnOperationBlocked?.Invoke(check);
                     return false;
@@ -267,7 +272,7 @@ namespace SELab.Sim
                 {
                     device.State = SwitchState.Closed;
                     faultNodeId = ResolveNonGroundNodeId(device);
-                    TripUpstreamFeeders(trippedBreakers);
+                    TripFaultFeedingBreakers(faultNodeId, trippedBreakers);
                 }
                 else
                 {
@@ -319,7 +324,7 @@ namespace SELab.Sim
             }
 
             List<string> trippedBreakers = new List<string>();
-            TripUpstreamFeeders(trippedBreakers);
+            TripFaultFeedingBreakers(faultNodeId, trippedBreakers);
 
             faultEvent = new FaultEvent(
                 FaultType.BoltedGroundFault,
@@ -342,7 +347,7 @@ namespace SELab.Sim
 
             foreach (BusNode node in _nodes.Values)
             {
-                if (node.IsSource)
+                if (node.IsSource && !node.IsDc)
                 {
                     visited.Add(node.Id);
                     queue.Enqueue(node.Id);
@@ -362,7 +367,7 @@ namespace SELab.Sim
 
                 foreach (SwitchDevice sw in _switchesByNode[currentId])
                 {
-                    if (!sw.IsClosed)
+                    if (!sw.IsClosed || sw.DeviceType == SwitchDeviceType.DcBreaker)
                     {
                         continue;
                     }
@@ -381,13 +386,6 @@ namespace SELab.Sim
 
         private void TripSeriesBreaker(SwitchDevice disconnector, List<string> trippedBreakers)
         {
-            if (_switches.TryGetValue("52-L1", out SwitchDevice lineBreaker) && lineBreaker.IsClosed)
-            {
-                lineBreaker.State = SwitchState.Open;
-                trippedBreakers.Add(lineBreaker.Id);
-                return;
-            }
-
             foreach (SwitchDevice candidate in _switches.Values)
             {
                 if (candidate.DeviceType == SwitchDeviceType.CircuitBreaker
@@ -403,18 +401,42 @@ namespace SELab.Sim
             }
         }
 
-        private void TripUpstreamFeeders(List<string> trippedBreakers)
+        private void TripFaultFeedingBreakers(string faultNodeId, List<string> trippedBreakers)
         {
-            if (_switches.TryGetValue("52-L1", out SwitchDevice hvBreaker) && hvBreaker.IsClosed)
+            HashSet<string> trippedSet = new HashSet<string>(StringComparer.Ordinal);
+
+            // Trip any closed circuit breaker directly attached to the faulted node
+            if (_switchesByNode.TryGetValue(faultNodeId, out List<SwitchDevice> directSwitches))
             {
-                hvBreaker.State = SwitchState.Open;
-                trippedBreakers.Add(hvBreaker.Id);
+                foreach (SwitchDevice sw in directSwitches)
+                {
+                    if (sw.DeviceType == SwitchDeviceType.CircuitBreaker && sw.IsClosed && trippedSet.Add(sw.Id))
+                    {
+                        sw.State = SwitchState.Open;
+                        trippedBreakers.Add(sw.Id);
+                    }
+                }
             }
 
-            if (_switches.TryGetValue("52-T1", out SwitchDevice lvBreaker) && lvBreaker.IsClosed)
+            // Trip secondary breakers on any transformer whose primary is the faulted node
+            if (_transformersByNode.TryGetValue(faultNodeId, out List<TransformerDevice> xfmrs))
             {
-                lvBreaker.State = SwitchState.Open;
-                trippedBreakers.Add(lvBreaker.Id);
+                foreach (TransformerDevice xfmr in xfmrs)
+                {
+                    if (!string.Equals(xfmr.PrimaryNodeId, faultNodeId, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    foreach (SwitchDevice secSw in _switchesByNode[xfmr.SecondaryNodeId])
+                    {
+                        if (secSw.DeviceType == SwitchDeviceType.CircuitBreaker && secSw.IsClosed && trippedSet.Add(secSw.Id))
+                        {
+                            secSw.State = SwitchState.Open;
+                            trippedBreakers.Add(secSw.Id);
+                        }
+                    }
+                }
             }
 
             if (trippedBreakers.Count > 0)
@@ -422,12 +444,36 @@ namespace SELab.Sim
                 return;
             }
 
-            foreach (SwitchDevice sw in _switches.Values)
+            // Fallback: BFS from fault node across closed switches to trip nearest closed breakers
+            HashSet<string> visited = new HashSet<string>(StringComparer.Ordinal) { faultNodeId };
+            Queue<string> queue = new Queue<string>();
+            queue.Enqueue(faultNodeId);
+
+            while (queue.Count > 0)
             {
-                if (sw.DeviceType == SwitchDeviceType.CircuitBreaker && sw.IsClosed)
+                string currentId = queue.Dequeue();
+                foreach (SwitchDevice sw in _switchesByNode[currentId])
                 {
-                    sw.State = SwitchState.Open;
-                    trippedBreakers.Add(sw.Id);
+                    if (!sw.IsClosed)
+                    {
+                        continue;
+                    }
+
+                    if (sw.DeviceType == SwitchDeviceType.CircuitBreaker)
+                    {
+                        if (trippedSet.Add(sw.Id))
+                        {
+                            sw.State = SwitchState.Open;
+                            trippedBreakers.Add(sw.Id);
+                        }
+                        continue;
+                    }
+
+                    string nextId = sw.GetOtherNodeId(currentId);
+                    if (nextId != null && visited.Add(nextId))
+                    {
+                        queue.Enqueue(nextId);
+                    }
                 }
             }
         }
@@ -461,6 +507,8 @@ namespace SELab.Sim
 
         private void RecalculateGrid()
         {
+            CirculatingCurrentAmps = 0.0;
+
             foreach (BusNode node in _nodes.Values)
             {
                 node.ResetComputedState();
@@ -478,7 +526,7 @@ namespace SELab.Sim
 
             PropagateGroundState();
             PropagateEnergizationState();
-            SolveTransformerRadialLoads();
+            SolveMvIslandsAndTransformers();
             AccumulateHvBranchCurrents();
         }
 
@@ -501,13 +549,13 @@ namespace SELab.Sim
 
                 foreach (SwitchDevice sw in _switchesByNode[currentId])
                 {
-                    if (!sw.IsClosed)
+                    if (!sw.IsClosed || sw.DeviceType == SwitchDeviceType.DcBreaker)
                     {
                         continue;
                     }
 
                     string nextId = sw.GetOtherNodeId(currentId);
-                    if (nextId != null && _nodes[nextId].State != EnergizationState.Grounded)
+                    if (nextId != null && !_nodes[nextId].IsDc && _nodes[nextId].State != EnergizationState.Grounded)
                     {
                         _nodes[nextId].State = EnergizationState.Grounded;
                         queue.Enqueue(nextId);
@@ -521,9 +569,12 @@ namespace SELab.Sim
             HashSet<string> visited = new HashSet<string>(StringComparer.Ordinal);
             Queue<string> queue = new Queue<string>();
 
+            // Propagate 125V DC auxiliary bus separately from AC energization states
+            PropagateDcState();
+
             foreach (BusNode node in _nodes.Values)
             {
-                if (node.IsSource && node.State != EnergizationState.Grounded)
+                if (node.IsSource && !node.IsDc && node.State != EnergizationState.Grounded)
                 {
                     SetNodeEnergized(node, node.SourceVoltagePu);
                     visited.Add(node.Id);
@@ -538,7 +589,7 @@ namespace SELab.Sim
 
                 foreach (SwitchDevice sw in _switchesByNode[currentId])
                 {
-                    if (!sw.IsClosed)
+                    if (!sw.IsClosed || sw.DeviceType == SwitchDeviceType.DcBreaker)
                     {
                         continue;
                     }
@@ -550,7 +601,7 @@ namespace SELab.Sim
                     }
 
                     BusNode nextNode = _nodes[nextId];
-                    if (nextNode.State == EnergizationState.Grounded || !visited.Add(nextId))
+                    if (nextNode.IsDc || nextNode.State == EnergizationState.Grounded || !visited.Add(nextId))
                     {
                         continue;
                     }
@@ -584,174 +635,18 @@ namespace SELab.Sim
             }
         }
 
-        private static void SetNodeEnergized(BusNode node, double voltagePu)
+        private void PropagateDcState()
         {
-            node.State = node.NominalVoltageKv >= HvThresholdKv
-                ? EnergizationState.Energized69kV
-                : EnergizationState.Energized13kV;
-            node.VoltagePu = voltagePu;
-            node.VoltageKv = voltagePu * node.NominalVoltageKv;
-        }
-
-        private void SolveTransformerRadialLoads()
-        {
-            foreach (TransformerDevice xfmr in _transformers.Values)
-            {
-                if (!xfmr.IsEnergized)
-                {
-                    continue;
-                }
-
-                BusNode primaryNode = _nodes[xfmr.PrimaryNodeId];
-                BusNode secondaryRoot = _nodes[xfmr.SecondaryNodeId];
-
-                if (primaryNode.State == EnergizationState.DeEnergized || primaryNode.State == EnergizationState.Grounded)
-                {
-                    continue;
-                }
-
-                // BFS across closed switches from the transformer secondary terminal to form the radial LV island.
-                List<string> islandOrder = new List<string>();
-                HashSet<string> islandSet = new HashSet<string>(StringComparer.Ordinal);
-                Dictionary<string, string> parentNode = new Dictionary<string, string>(StringComparer.Ordinal);
-                Dictionary<string, SwitchDevice> parentSwitch = new Dictionary<string, SwitchDevice>(StringComparer.Ordinal);
-                Queue<string> queue = new Queue<string>();
-
-                islandSet.Add(secondaryRoot.Id);
-                islandOrder.Add(secondaryRoot.Id);
-                queue.Enqueue(secondaryRoot.Id);
-
-                double totalP = 0.0;
-                double totalQ = 0.0;
-
-                while (queue.Count > 0)
-                {
-                    string currentId = queue.Dequeue();
-                    BusNode current = _nodes[currentId];
-
-                    if (current.LoadActivePowerMw > 0.0)
-                    {
-                        double p = current.LoadActivePowerMw;
-                        double q = p * Math.Tan(Math.Acos(current.LoadPowerFactor));
-                        totalP += p;
-                        totalQ += q;
-                    }
-
-                    foreach (SwitchDevice sw in _switchesByNode[currentId])
-                    {
-                        if (!sw.IsClosed)
-                        {
-                            continue;
-                        }
-
-                        string nextId = sw.GetOtherNodeId(currentId);
-                        if (nextId == null || _nodes[nextId].State == EnergizationState.Grounded)
-                        {
-                            continue;
-                        }
-
-                        if (islandSet.Add(nextId))
-                        {
-                            parentNode[nextId] = currentId;
-                            parentSwitch[nextId] = sw;
-                            islandOrder.Add(nextId);
-                            queue.Enqueue(nextId);
-                        }
-                    }
-                }
-
-                double ePu = primaryNode.VoltagePu * xfmr.SecondaryBoostFactor;
-                double sBaseMva = xfmr.RatedPowerMva;
-                double pPu = totalP / sBaseMva;
-                double qPu = totalQ / sBaseMva;
-                double rPu = xfmr.ResistancePu;
-                double xPu = xfmr.ReactancePu;
-
-                double vPu = ePu;
-                if (totalP > 0.0 || totalQ > 0.0)
-                {
-                    for (int i = 0; i < LoadFlowIterations; i++)
-                    {
-                        double safeV = Math.Max(0.1, vPu);
-                        double dvReal = ((pPu * rPu) + (qPu * xPu)) / safeV;
-                        double dvImag = ((pPu * xPu) - (qPu * rPu)) / safeV;
-                        double radicand = Math.Max(0.01, (ePu * ePu) - (dvImag * dvImag));
-                        vPu = Math.Max(0.05, Math.Sqrt(radicand) - dvReal);
-                    }
-                }
-
-                foreach (string nodeId in islandOrder)
-                {
-                    BusNode node = _nodes[nodeId];
-                    node.VoltagePu = vPu;
-                    node.VoltageKv = vPu * node.NominalVoltageKv;
-
-                    if (node.LoadActivePowerMw > 0.0)
-                    {
-                        node.ActivePowerMw = node.LoadActivePowerMw;
-                        node.ReactivePowerMvar = node.LoadActivePowerMw * Math.Tan(Math.Acos(node.LoadPowerFactor));
-                    }
-                }
-
-                double totalSMva = Math.Sqrt((totalP * totalP) + (totalQ * totalQ));
-                double lvVoltageKv = Math.Max(0.001, vPu * xfmr.NominalSecondaryKv);
-                double secondaryAmps = totalSMva > 0.0
-                    ? (totalSMva * 1000.0) / (Sqrt3 * lvVoltageKv)
-                    : 0.0;
-                double primaryAmps = secondaryAmps / xfmr.EffectiveTurnsRatio;
-
-                xfmr.ActivePowerMw = totalP;
-                xfmr.ReactivePowerMvar = totalQ;
-                xfmr.LoadingMva = totalSMva;
-                xfmr.LoadingPercent = (totalSMva / sBaseMva) * 100.0;
-                xfmr.SecondaryCurrentAmps = secondaryAmps;
-                xfmr.PrimaryCurrentAmps = primaryAmps;
-
-                // Accumulate downstream complex power from leaves back to the transformer secondary terminal.
-                Dictionary<string, double> subtreeP = new Dictionary<string, double>(StringComparer.Ordinal);
-                Dictionary<string, double> subtreeQ = new Dictionary<string, double>(StringComparer.Ordinal);
-
-                foreach (string nodeId in islandOrder)
-                {
-                    BusNode node = _nodes[nodeId];
-                    subtreeP[nodeId] = node.ActivePowerMw;
-                    subtreeQ[nodeId] = node.ReactivePowerMvar;
-                }
-
-                for (int i = islandOrder.Count - 1; i >= 1; i--)
-                {
-                    string nodeId = islandOrder[i];
-                    string parentId = parentNode[nodeId];
-                    SwitchDevice sw = parentSwitch[nodeId];
-
-                    double pBranch = subtreeP[nodeId];
-                    double qBranch = subtreeQ[nodeId];
-                    double sBranchMva = Math.Sqrt((pBranch * pBranch) + (qBranch * qBranch));
-
-                    sw.CurrentAmps = sBranchMva > 0.0
-                        ? (sBranchMva * 1000.0) / (Sqrt3 * lvVoltageKv)
-                        : 0.0;
-
-                    subtreeP[parentId] += pBranch;
-                    subtreeQ[parentId] += qBranch;
-                }
-            }
-        }
-
-        private void AccumulateHvBranchCurrents()
-        {
-            List<string> hvOrder = new List<string>();
             HashSet<string> visited = new HashSet<string>(StringComparer.Ordinal);
-            Dictionary<string, string> parentNode = new Dictionary<string, string>(StringComparer.Ordinal);
-            Dictionary<string, SwitchDevice> parentSwitch = new Dictionary<string, SwitchDevice>(StringComparer.Ordinal);
             Queue<string> queue = new Queue<string>();
 
             foreach (BusNode node in _nodes.Values)
             {
-                if (node.IsSource && node.State != EnergizationState.Grounded)
+                if (node.IsDc && node.IsSource)
                 {
+                    node.VoltagePu = node.SourceVoltagePu;
+                    node.VoltageKv = node.SourceVoltagePu * node.NominalVoltageKv;
                     visited.Add(node.Id);
-                    hvOrder.Add(node.Id);
                     queue.Enqueue(node.Id);
                 }
             }
@@ -759,6 +654,7 @@ namespace SELab.Sim
             while (queue.Count > 0)
             {
                 string currentId = queue.Dequeue();
+                BusNode currentNode = _nodes[currentId];
 
                 foreach (SwitchDevice sw in _switchesByNode[currentId])
                 {
@@ -768,7 +664,494 @@ namespace SELab.Sim
                     }
 
                     string nextId = sw.GetOtherNodeId(currentId);
-                    if (nextId == null || _nodes[nextId].State == EnergizationState.Grounded)
+                    if (nextId != null && _nodes[nextId].IsDc && visited.Add(nextId))
+                    {
+                        _nodes[nextId].VoltagePu = currentNode.VoltagePu;
+                        _nodes[nextId].VoltageKv = currentNode.VoltagePu * _nodes[nextId].NominalVoltageKv;
+                        queue.Enqueue(nextId);
+                    }
+                }
+            }
+        }
+
+        private static void SetNodeEnergized(BusNode node, double voltagePu)
+        {
+            node.State = node.NominalVoltageKv >= HvThresholdKv
+                ? EnergizationState.Energized69kV
+                : EnergizationState.Energized13kV;
+            node.VoltagePu = voltagePu;
+            node.VoltageKv = voltagePu * node.NominalVoltageKv;
+        }
+
+        private void SolveMvIslandsAndTransformers()
+        {
+            HashSet<string> visitedMvNodes = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (BusNode seed in _nodes.Values)
+            {
+                if (seed.State != EnergizationState.Energized13kV || !visitedMvNodes.Add(seed.Id))
+                {
+                    continue;
+                }
+
+                // Collect the entire connected MV galvanic island across closed AC switches
+                List<string> islandOrder = new List<string> { seed.Id };
+                HashSet<string> islandSet = new HashSet<string>(StringComparer.Ordinal) { seed.Id };
+                Queue<string> queue = new Queue<string>();
+                queue.Enqueue(seed.Id);
+
+                while (queue.Count > 0)
+                {
+                    string currentId = queue.Dequeue();
+
+                    foreach (SwitchDevice sw in _switchesByNode[currentId])
+                    {
+                        if (!sw.IsClosed || sw.DeviceType == SwitchDeviceType.DcBreaker)
+                        {
+                            continue;
+                        }
+
+                        string nextId = sw.GetOtherNodeId(currentId);
+                        if (nextId == null)
+                        {
+                            continue;
+                        }
+
+                        BusNode nextNode = _nodes[nextId];
+                        if (nextNode.State == EnergizationState.Energized13kV && islandSet.Add(nextId))
+                        {
+                            visitedMvNodes.Add(nextId);
+                            islandOrder.Add(nextId);
+                            queue.Enqueue(nextId);
+                        }
+                    }
+                }
+
+                // Identify all energized transformers feeding this MV island
+                List<TransformerDevice> activeTransformers = new List<TransformerDevice>();
+                foreach (TransformerDevice xfmr in _transformers.Values)
+                {
+                    if (!xfmr.IsEnergized)
+                    {
+                        continue;
+                    }
+
+                    BusNode primaryNode = _nodes[xfmr.PrimaryNodeId];
+                    if (primaryNode.State == EnergizationState.Energized69kV && islandSet.Contains(xfmr.SecondaryNodeId))
+                    {
+                        activeTransformers.Add(xfmr);
+                    }
+                }
+
+                if (activeTransformers.Count == 0)
+                {
+                    continue;
+                }
+
+                double totalP = 0.0;
+                double totalQ = 0.0;
+                foreach (string nodeId in islandOrder)
+                {
+                    BusNode node = _nodes[nodeId];
+                    if (node.HasReactiveOrActiveLoad)
+                    {
+                        totalP += node.LoadActivePowerMw;
+                        totalQ += node.GetNominalReactivePowerMvar();
+                    }
+                }
+
+                if (activeTransformers.Count == 1)
+                {
+                    SolveSingleTransformerIsland(activeTransformers[0], islandOrder, totalP, totalQ);
+                }
+                else
+                {
+                    SolveParallelTransformerIsland(activeTransformers, islandOrder, islandSet, totalP, totalQ);
+                }
+            }
+        }
+
+        private void SolveSingleTransformerIsland(
+            TransformerDevice xfmr,
+            List<string> islandOrder,
+            double totalP,
+            double totalQ)
+        {
+            BusNode primaryNode = _nodes[xfmr.PrimaryNodeId];
+            double ePu = primaryNode.VoltagePu * xfmr.SecondaryBoostFactor;
+            double sBaseMva = xfmr.RatedPowerMva;
+
+            double vPu = SolveBusVoltagePu(ePu, xfmr.ResistancePu, xfmr.ReactancePu, totalP, totalQ, sBaseMva);
+            ApplyIslandVoltagesAndLoads(islandOrder, vPu);
+
+            double totalSMva = Math.Sqrt((totalP * totalP) + (totalQ * totalQ));
+            double lvVoltageKv = Math.Max(0.001, vPu * xfmr.NominalSecondaryKv);
+            double secondaryAmps = totalSMva > 0.0
+                ? (totalSMva * 1000.0) / (Sqrt3 * lvVoltageKv)
+                : 0.0;
+            double primaryAmps = secondaryAmps / xfmr.EffectiveTurnsRatio;
+
+            xfmr.ActivePowerMw = totalP;
+            xfmr.ReactivePowerMvar = totalQ;
+            xfmr.LoadingMva = totalSMva;
+            xfmr.LoadingPercent = (totalSMva / sBaseMva) * 100.0;
+            xfmr.SecondaryCurrentAmps = secondaryAmps;
+            xfmr.PrimaryCurrentAmps = primaryAmps;
+            xfmr.CirculatingCurrentAmps = 0.0;
+            xfmr.CirculatingReactivePowerMvar = 0.0;
+
+            // Build BFS spanning tree from xfmr.SecondaryNodeId to accumulate branch currents cleanly
+            List<string> treeOrder = new List<string> { xfmr.SecondaryNodeId };
+            HashSet<string> visited = new HashSet<string>(StringComparer.Ordinal) { xfmr.SecondaryNodeId };
+            Dictionary<string, string> parentNode = new Dictionary<string, string>(StringComparer.Ordinal);
+            Dictionary<string, SwitchDevice> parentSwitch = new Dictionary<string, SwitchDevice>(StringComparer.Ordinal);
+            Queue<string> queue = new Queue<string>();
+            queue.Enqueue(xfmr.SecondaryNodeId);
+
+            while (queue.Count > 0)
+            {
+                string currentId = queue.Dequeue();
+                foreach (SwitchDevice sw in _switchesByNode[currentId])
+                {
+                    if (!sw.IsClosed || sw.DeviceType == SwitchDeviceType.DcBreaker)
+                    {
+                        continue;
+                    }
+
+                    string nextId = sw.GetOtherNodeId(currentId);
+                    if (nextId != null && _nodes[nextId].State == EnergizationState.Energized13kV && visited.Add(nextId))
+                    {
+                        parentNode[nextId] = currentId;
+                        parentSwitch[nextId] = sw;
+                        treeOrder.Add(nextId);
+                        queue.Enqueue(nextId);
+                    }
+                }
+            }
+
+            Dictionary<string, double> subtreeP = new Dictionary<string, double>(StringComparer.Ordinal);
+            Dictionary<string, double> subtreeQ = new Dictionary<string, double>(StringComparer.Ordinal);
+
+            foreach (string nodeId in treeOrder)
+            {
+                BusNode node = _nodes[nodeId];
+                subtreeP[nodeId] = node.ActivePowerMw;
+                subtreeQ[nodeId] = node.ReactivePowerMvar;
+            }
+
+            for (int i = treeOrder.Count - 1; i >= 1; i--)
+            {
+                string nodeId = treeOrder[i];
+                string parentId = parentNode[nodeId];
+                SwitchDevice sw = parentSwitch[nodeId];
+
+                double pBranch = subtreeP[nodeId];
+                double qBranch = subtreeQ[nodeId];
+                double sBranchMva = Math.Sqrt((pBranch * pBranch) + (qBranch * qBranch));
+
+                sw.CurrentAmps = sBranchMva > 0.0
+                    ? (sBranchMva * 1000.0) / (Sqrt3 * lvVoltageKv)
+                    : 0.0;
+
+                subtreeP[parentId] += pBranch;
+                subtreeQ[parentId] += qBranch;
+            }
+        }
+
+        private void SolveParallelTransformerIsland(
+            List<TransformerDevice> activeTransformers,
+            List<string> islandOrder,
+            HashSet<string> islandSet,
+            double totalP,
+            double totalQ)
+        {
+            int count = activeTransformers.Count;
+            double sBaseMva = activeTransformers[0].RatedPowerMva;
+
+            double sumE = 0.0;
+            double sumR = 0.0;
+            double sumX = 0.0;
+            double[] ePuList = new double[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                TransformerDevice xfmr = activeTransformers[i];
+                double ePu = _nodes[xfmr.PrimaryNodeId].VoltagePu * xfmr.SecondaryBoostFactor;
+                ePuList[i] = ePu;
+                sumE += ePu;
+                sumR += xfmr.ResistancePu;
+                sumX += xfmr.ReactancePu;
+            }
+
+            double eEq = sumE / count;
+            double rEq = (sumR / count) / count;
+            double xEq = (sumX / count) / count;
+
+            double vPu = SolveBusVoltagePu(eEq, rEq, xEq, totalP, totalQ, sBaseMva);
+            ApplyIslandVoltagesAndLoads(islandOrder, vPu);
+
+            double lvVoltageKv = Math.Max(0.001, vPu * activeTransformers[0].NominalSecondaryKv);
+            double iBaseLvAmps = (sBaseMva * 1000.0) / (Sqrt3 * activeTransformers[0].NominalSecondaryKv);
+            double maxCircAmps = 0.0;
+
+            Dictionary<string, double> xfmrPBySecondary = new Dictionary<string, double>(StringComparer.Ordinal);
+            Dictionary<string, double> xfmrQBySecondary = new Dictionary<string, double>(StringComparer.Ordinal);
+
+            for (int i = 0; i < count; i++)
+            {
+                TransformerDevice xfmr = activeTransformers[i];
+                double deltaE = ePuList[i] - eEq;
+                double circAmps = (Math.Abs(deltaE) / xfmr.ImpedancePu) * iBaseLvAmps;
+                double qCircMvar = (deltaE / xfmr.ImpedancePu) * vPu * sBaseMva;
+
+                double pXfmr = totalP / count;
+                double qXfmr = (totalQ / count) + qCircMvar;
+                double sXfmr = Math.Sqrt((pXfmr * pXfmr) + (qXfmr * qXfmr));
+
+                double secAmps = sXfmr > 0.0 ? (sXfmr * 1000.0) / (Sqrt3 * lvVoltageKv) : 0.0;
+                double priAmps = secAmps / xfmr.EffectiveTurnsRatio;
+
+                xfmr.ActivePowerMw = pXfmr;
+                xfmr.ReactivePowerMvar = qXfmr;
+                xfmr.LoadingMva = sXfmr;
+                xfmr.LoadingPercent = (sXfmr / xfmr.RatedPowerMva) * 100.0;
+                xfmr.SecondaryCurrentAmps = secAmps;
+                xfmr.PrimaryCurrentAmps = priAmps;
+                xfmr.CirculatingCurrentAmps = circAmps;
+                xfmr.CirculatingReactivePowerMvar = qCircMvar;
+
+                if (circAmps > maxCircAmps)
+                {
+                    maxCircAmps = circAmps;
+                }
+
+                xfmrPBySecondary[xfmr.SecondaryNodeId] = pXfmr;
+                xfmrQBySecondary[xfmr.SecondaryNodeId] = qXfmr;
+            }
+
+            CirculatingCurrentAmps = Math.Max(CirculatingCurrentAmps, maxCircAmps);
+
+            // Set closed switch currents inside the parallel MV island
+            foreach (string nodeId in islandOrder)
+            {
+                foreach (SwitchDevice sw in _switchesByNode[nodeId])
+                {
+                    if (!sw.IsClosed || sw.DeviceType == SwitchDeviceType.DcBreaker)
+                    {
+                        continue;
+                    }
+
+                    // Process each switch once
+                    if (!string.Equals(sw.FromNodeId, nodeId, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    BusNode fromNode = _nodes[sw.FromNodeId];
+                    BusNode toNode = _nodes[sw.ToNodeId];
+
+                    if (!islandSet.Contains(fromNode.Id) || !islandSet.Contains(toNode.Id))
+                    {
+                        continue;
+                    }
+
+                    // Transformer secondary breaker (NODE_TR*_LV <-> BUS_*_13KV)
+                    if (xfmrPBySecondary.ContainsKey(fromNode.Id) || xfmrPBySecondary.ContainsKey(toNode.Id))
+                    {
+                        string secId = xfmrPBySecondary.ContainsKey(fromNode.Id) ? fromNode.Id : toNode.Id;
+                        double pSec = xfmrPBySecondary[secId];
+                        double qSec = xfmrQBySecondary[secId];
+                        double sSec = Math.Sqrt((pSec * pSec) + (qSec * qSec));
+                        sw.CurrentAmps = sSec > 0.0 ? (sSec * 1000.0) / (Sqrt3 * lvVoltageKv) : 0.0;
+                        continue;
+                    }
+
+                    // Feeder breaker (BUS_*_13KV <-> NODE_F*)
+                    if (fromNode.HasReactiveOrActiveLoad || toNode.HasReactiveOrActiveLoad)
+                    {
+                        BusNode loadNode = toNode.HasReactiveOrActiveLoad ? toNode : fromNode;
+                        double sLoad = Math.Sqrt((loadNode.ActivePowerMw * loadNode.ActivePowerMw)
+                                                 + (loadNode.ReactivePowerMvar * loadNode.ReactivePowerMvar));
+                        sw.CurrentAmps = sLoad > 0.0 ? (sLoad * 1000.0) / (Sqrt3 * lvVoltageKv) : 0.0;
+                        continue;
+                    }
+
+                    // Bus-tie breaker (e.g., 52-T connecting BUS_A_13KV <-> BUS_B_13KV):
+                    // Compute net complex power flowing from FromNodeId side to ToNodeId side
+                    ComputeBusTieFlow(sw, lvVoltageKv);
+                }
+            }
+        }
+
+        private void ComputeBusTieFlow(SwitchDevice busTie, double lvVoltageKv)
+        {
+            // BFS from busTie.FromNodeId without crossing busTie itself
+            HashSet<string> sideNodes = new HashSet<string>(StringComparer.Ordinal) { busTie.FromNodeId };
+            Queue<string> queue = new Queue<string>();
+            queue.Enqueue(busTie.FromNodeId);
+
+            while (queue.Count > 0)
+            {
+                string currentId = queue.Dequeue();
+                foreach (SwitchDevice sw in _switchesByNode[currentId])
+                {
+                    if (!sw.IsClosed || ReferenceEquals(sw, busTie) || sw.DeviceType == SwitchDeviceType.DcBreaker)
+                    {
+                        continue;
+                    }
+
+                    string nextId = sw.GetOtherNodeId(currentId);
+                    if (nextId != null && _nodes[nextId].State == EnergizationState.Energized13kV && sideNodes.Add(nextId))
+                    {
+                        queue.Enqueue(nextId);
+                    }
+                }
+            }
+
+            double netP = 0.0;
+            double netQ = 0.0;
+
+            foreach (TransformerDevice xfmr in _transformers.Values)
+            {
+                if (xfmr.IsEnergized && sideNodes.Contains(xfmr.SecondaryNodeId))
+                {
+                    netP += xfmr.ActivePowerMw;
+                    netQ += xfmr.ReactivePowerMvar;
+                }
+            }
+
+            foreach (string nodeId in sideNodes)
+            {
+                BusNode node = _nodes[nodeId];
+                netP -= node.ActivePowerMw;
+                netQ -= node.ReactivePowerMvar;
+            }
+
+            double sTieMva = Math.Sqrt((netP * netP) + (netQ * netQ));
+            busTie.CurrentAmps = sTieMva > 0.0 ? (sTieMva * 1000.0) / (Sqrt3 * lvVoltageKv) : 0.0;
+        }
+
+        private void ApplyIslandVoltagesAndLoads(List<string> islandOrder, double vPu)
+        {
+            foreach (string nodeId in islandOrder)
+            {
+                BusNode node = _nodes[nodeId];
+                node.VoltagePu = vPu;
+                node.VoltageKv = vPu * node.NominalVoltageKv;
+
+                if (node.HasReactiveOrActiveLoad)
+                {
+                    node.ActivePowerMw = node.LoadActivePowerMw;
+                    node.ReactivePowerMvar = node.GetNominalReactivePowerMvar();
+                }
+            }
+        }
+
+        private static double SolveBusVoltagePu(
+            double ePu,
+            double rPu,
+            double xPu,
+            double totalP,
+            double totalQ,
+            double sBaseMva)
+        {
+            double vPu = ePu;
+            if (Math.Abs(totalP) <= 1e-9 && Math.Abs(totalQ) <= 1e-9)
+            {
+                return vPu;
+            }
+
+            double pPu = totalP / sBaseMva;
+            double qPu = totalQ / sBaseMva;
+
+            for (int i = 0; i < LoadFlowIterations; i++)
+            {
+                double safeV = Math.Max(0.1, vPu);
+                double dvReal = ((pPu * rPu) + (qPu * xPu)) / safeV;
+                double dvImag = ((pPu * xPu) - (qPu * rPu)) / safeV;
+                double radicand = Math.Max(0.01, (ePu * ePu) - (dvImag * dvImag));
+                vPu = Math.Max(0.05, Math.Sqrt(radicand) - dvReal);
+            }
+
+            return vPu;
+        }
+
+        private void AccumulateHvBranchCurrents()
+        {
+            HashSet<string> visitedHvNodes = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (BusNode seed in _nodes.Values)
+            {
+                if (seed.State != EnergizationState.Energized69kV || !visitedHvNodes.Add(seed.Id))
+                {
+                    continue;
+                }
+
+                List<string> islandOrder = new List<string> { seed.Id };
+                HashSet<string> islandSet = new HashSet<string>(StringComparer.Ordinal) { seed.Id };
+                List<BusNode> sources = new List<BusNode>();
+                Queue<string> queue = new Queue<string>();
+                queue.Enqueue(seed.Id);
+
+                while (queue.Count > 0)
+                {
+                    string currentId = queue.Dequeue();
+                    BusNode currentNode = _nodes[currentId];
+                    if (currentNode.IsSource)
+                    {
+                        sources.Add(currentNode);
+                    }
+
+                    foreach (SwitchDevice sw in _switchesByNode[currentId])
+                    {
+                        if (!sw.IsClosed || sw.DeviceType == SwitchDeviceType.DcBreaker)
+                        {
+                            continue;
+                        }
+
+                        string nextId = sw.GetOtherNodeId(currentId);
+                        if (nextId != null && _nodes[nextId].State == EnergizationState.Energized69kV && islandSet.Add(nextId))
+                        {
+                            visitedHvNodes.Add(nextId);
+                            islandOrder.Add(nextId);
+                            queue.Enqueue(nextId);
+                        }
+                    }
+                }
+
+                if (sources.Count == 1)
+                {
+                    AccumulateSingleSourceHvIsland(sources[0].Id);
+                }
+                else if (sources.Count > 1)
+                {
+                    AccumulateDualSourceHvIsland(islandOrder, islandSet, sources);
+                }
+            }
+        }
+
+        private void AccumulateSingleSourceHvIsland(string sourceNodeId)
+        {
+            List<string> hvOrder = new List<string> { sourceNodeId };
+            HashSet<string> visited = new HashSet<string>(StringComparer.Ordinal) { sourceNodeId };
+            Dictionary<string, string> parentNode = new Dictionary<string, string>(StringComparer.Ordinal);
+            Dictionary<string, SwitchDevice> parentSwitch = new Dictionary<string, SwitchDevice>(StringComparer.Ordinal);
+            Queue<string> queue = new Queue<string>();
+            queue.Enqueue(sourceNodeId);
+
+            while (queue.Count > 0)
+            {
+                string currentId = queue.Dequeue();
+
+                foreach (SwitchDevice sw in _switchesByNode[currentId])
+                {
+                    if (!sw.IsClosed || sw.DeviceType == SwitchDeviceType.DcBreaker)
+                    {
+                        continue;
+                    }
+
+                    string nextId = sw.GetOtherNodeId(currentId);
+                    if (nextId == null || _nodes[nextId].State != EnergizationState.Energized69kV)
                     {
                         continue;
                     }
@@ -810,6 +1193,80 @@ namespace SELab.Sim
                 sw.CurrentAmps = branchAmps;
                 subtreeCurrentAmps[parentId] += branchAmps;
             }
+        }
+
+        private void AccumulateDualSourceHvIsland(
+            List<string> islandOrder,
+            HashSet<string> islandSet,
+            List<BusNode> sources)
+        {
+            double totalHvAmps = 0.0;
+            Dictionary<string, double> xfmrPrimaryAmps = new Dictionary<string, double>(StringComparer.Ordinal);
+
+            foreach (TransformerDevice xfmr in _transformers.Values)
+            {
+                if (xfmr.IsEnergized && islandSet.Contains(xfmr.PrimaryNodeId))
+                {
+                    totalHvAmps += xfmr.PrimaryCurrentAmps;
+                    xfmrPrimaryAmps[xfmr.PrimaryNodeId] = xfmr.PrimaryCurrentAmps;
+                }
+            }
+
+            double perSourceAmps = totalHvAmps / sources.Count;
+
+            foreach (string nodeId in islandOrder)
+            {
+                foreach (SwitchDevice sw in _switchesByNode[nodeId])
+                {
+                    if (!sw.IsClosed || !string.Equals(sw.FromNodeId, nodeId, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    BusNode fromNode = _nodes[sw.FromNodeId];
+                    BusNode toNode = _nodes[sw.ToNodeId];
+                    if (!islandSet.Contains(fromNode.Id) || !islandSet.Contains(toNode.Id))
+                    {
+                        continue;
+                    }
+
+                    if (fromNode.IsSource || toNode.IsSource)
+                    {
+                        sw.CurrentAmps = perSourceAmps;
+                    }
+                    else if (xfmrPrimaryAmps.ContainsKey(fromNode.Id) || xfmrPrimaryAmps.ContainsKey(toNode.Id))
+                    {
+                        string priId = xfmrPrimaryAmps.ContainsKey(fromNode.Id) ? fromNode.Id : toNode.Id;
+                        sw.CurrentAmps = xfmrPrimaryAmps[priId];
+                    }
+                    else
+                    {
+                        // Bus sectionalizer (89-S): carries imbalance between source supply and local bay transformer
+                        double fromBayLoad = SumAttachedBreakerPrimaryAmps(fromNode.Id, xfmrPrimaryAmps);
+                        sw.CurrentAmps = Math.Abs(perSourceAmps - fromBayLoad);
+                    }
+                }
+            }
+        }
+
+        private double SumAttachedBreakerPrimaryAmps(string hvLineNodeId, Dictionary<string, double> xfmrPrimaryAmps)
+        {
+            double sum = 0.0;
+            foreach (SwitchDevice sw in _switchesByNode[hvLineNodeId])
+            {
+                if (!sw.IsClosed || sw.DeviceType != SwitchDeviceType.CircuitBreaker)
+                {
+                    continue;
+                }
+
+                string other = sw.GetOtherNodeId(hvLineNodeId);
+                if (other != null && xfmrPrimaryAmps.TryGetValue(other, out double amps))
+                {
+                    sum += amps;
+                }
+            }
+
+            return sum;
         }
 
         private void ValidateNodeExists(string nodeId, string deviceId)

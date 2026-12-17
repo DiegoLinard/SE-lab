@@ -15,6 +15,10 @@ namespace SELab.Sim
         public bool IsGround { get; }
         public double LoadActivePowerMw { get; }
         public double LoadPowerFactor { get; }
+        public double FixedReactivePowerMvar { get; }
+        public bool IsDc { get; }
+
+        public bool HasReactiveOrActiveLoad => LoadActivePowerMw > 0.0 || Math.Abs(FixedReactivePowerMvar) > 1e-9;
 
         public EnergizationState State { get; internal set; }
         public double VoltageKv { get; internal set; }
@@ -30,7 +34,9 @@ namespace SELab.Sim
             double sourceVoltagePu = 1.0,
             bool isGround = false,
             double loadActivePowerMw = 0.0,
-            double loadPowerFactor = 1.0)
+            double loadPowerFactor = 1.0,
+            double fixedReactivePowerMvar = 0.0,
+            bool isDc = false)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -45,8 +51,18 @@ namespace SELab.Sim
             IsGround = isGround;
             LoadActivePowerMw = Math.Max(0.0, loadActivePowerMw);
             LoadPowerFactor = Math.Max(0.01, Math.Min(1.0, loadPowerFactor));
+            FixedReactivePowerMvar = fixedReactivePowerMvar;
+            IsDc = isDc;
 
             ResetComputedState();
+        }
+
+        internal double GetNominalReactivePowerMvar()
+        {
+            double inductiveQ = LoadActivePowerMw > 0.0
+                ? LoadActivePowerMw * Math.Tan(Math.Acos(LoadPowerFactor))
+                : 0.0;
+            return inductiveQ + FixedReactivePowerMvar;
         }
 
         internal void ResetComputedState()

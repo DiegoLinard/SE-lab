@@ -55,3 +55,33 @@ Simulation supports a toggleable **`InterlocksEnabled`** mode (default `true`; s
 2. Player can execute a full safe isolation sequence for `TR-1` (Open `52-F1` / `52-T1` -> Open `52-L1` -> Open `89-L1` -> Verify dead with Voltage Detector -> Close `89G-HV`).
 3. Adjusting `TR-1` OLTC tap on the control panel visibly updates `BUS_A_13KV` voltage in real time.
 4. Toggling `InterlocksEnabled = false` and opening `89-L1` under load triggers a visible/logged Arc Flash fault report explaining why disconnectors cannot break load current.
+
+---
+
+## Slice 2 — Full Dual-Transformer Substation (69/13.8 kV)
+Slice 2 expands the station from the single-bay MVP to the full reference 69/13.8 kV dual-transformer substation while keeping `SubstationFactory.CreateSlice1Station()` intact for Slice 1 compatibility.
+
+### Slice 2 Electrical Topology (`SubstationFactory.CreateSlice2Station()`)
+- **69 kV HV Side:**
+  - Incoming grid sources: `SRC_69KV_1` and `SRC_69KV_2` (1.00 pu, 69.0 kV nominal)
+  - Incoming line disconnectors: `89-L1` (`SRC_69KV_1` <-> `NODE_HV_LINE_1`), `89-L2` (`SRC_69KV_2` <-> `NODE_HV_LINE_2`)
+  - 69 kV bus sectionalizer disconnector: `89-S` (`NODE_HV_LINE_1` <-> `NODE_HV_LINE_2`, default `Open`)
+  - 69 kV SF6 circuit breakers: `52-L1` (`NODE_HV_LINE_1` <-> `NODE_TR1_HV`), `52-L2` (`NODE_HV_LINE_2` <-> `NODE_TR2_HV`)
+  - 69 kV earthing switches: `89G-HV1` (`NODE_TR1_HV` <-> `GND`), `89G-HV2` (`NODE_TR2_HV` <-> `GND`)
+- **Transformers:**
+  - `TR-1` and `TR-2`: Each 10 MVA, 69/13.8 kV, Dyn1, Z = 7.5%, X/R = 10, OLTC taps `-8` to `+8` at `1.25%/step`
+- **13.8 kV MV Side & Four Feeders:**
+  - `52-T1` (`NODE_TR1_LV` <-> `BUS_A_13KV`), `52-T2` (`NODE_TR2_LV` <-> `BUS_B_13KV`), Bus-Tie Breaker `52-T` (`BUS_A_13KV` <-> `BUS_B_13KV`, default `Open`)
+  - `52-F1` (`BUS_A_13KV` <-> `NODE_F1_LOAD`): Urban Load (4.5 MW, 0.90 PF lagging)
+  - `52-F2` (`BUS_B_13KV` <-> `NODE_F2_LOAD`): Industrial Load (5.5 MW, 0.78 PF lagging)
+  - `52-F3` (`BUS_B_13KV` <-> `NODE_F3_CAP`): Switched Capacitor Bank (-2.4 Mvar capacitive compensation, default `Open`)
+  - `52-F4` (`BUS_A_13KV` <-> `NODE_F4_AUX`): Auxiliary Services (0.15 MW, 0.95 PF lagging)
+- **125 V DC Control Bus:**
+  - `DC-MAIN` (`SRC_DC_125V` <-> `BUS_DC_125V`, default `Closed`): When `Open`, `IsDcControlPowerAvailable` becomes `false` and all electrical `52-*` circuit breaker operations are blocked (even if `InterlocksEnabled` is `false`), while manual air-break disconnectors (`89-*`, `89G-*`) remain locally operable.
+
+### Slice 2 Physics & Interlock Rules
+1. **Independent Dual-Bus Mode (`52-T` Open):** `BUS_A_13KV` and `BUS_B_13KV` solve independently via radial impedance voltage drop.
+2. **$N-1$ Single-Transformer Transfer (`52-T` Closed, one transformer offline):** The remaining transformer carries the combined load of all closed feeders, reporting >100% overload if `F1 + F2` exceed 10 MVA without reactive compensation.
+3. **Parallel Transformer Mode (`52-T` Closed, both `TR-1` and `TR-2` online):** Active and reactive loads split equally between `TR-1` and `TR-2`, and any OLTC tap mismatch computes circulating reactive current $I_{\text{circ}}$ based on $\Delta V_{\text{tap}} / (Z_1 + Z_2)$.
+4. **Capacitor Bank (`52-F3`):** Closing `52-F3` subtracts 2.4 Mvar from net reactive demand on its bus (or unified bus), improving power factor, boosting bus voltage, and reducing transformer current/loading.
+5. **Symmetrical Interlocks & `89-S`:** All Bay 1 rules (`89-L1`, `52-L1`, `89G-HV1`) apply symmetrically to Bay 2 (`89-L2`, `52-L2`, `89G-HV2`), and `89-S` is blocked if operating it would break or make significant load current (> 0.5 A).

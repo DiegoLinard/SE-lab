@@ -29,6 +29,9 @@ namespace SELab.Sim
         public double ReactivePowerMvar { get; internal set; }
         public double LoadingMva { get; internal set; }
         public double LoadingPercent { get; internal set; }
+        public double CirculatingCurrentAmps { get; internal set; }
+        public double CirculatingReactivePowerMvar { get; internal set; }
+        public bool IsOverloaded => LoadingPercent > 100.0;
 
         /// <summary>
         /// Secondary voltage boost factor from the OLTC (-10% at tap -8 to +10% at tap +8).
@@ -96,6 +99,8 @@ namespace SELab.Sim
             ReactivePowerMvar = 0.0;
             LoadingMva = 0.0;
             LoadingPercent = 0.0;
+            CirculatingCurrentAmps = 0.0;
+            CirculatingReactivePowerMvar = 0.0;
         }
 
         internal bool TrySetTap(int newTap)

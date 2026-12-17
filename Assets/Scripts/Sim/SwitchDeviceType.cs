@@ -4,6 +4,7 @@ namespace SELab.Sim
     {
         CircuitBreaker = 0,
         Disconnector = 1,
-        EarthingSwitch = 2
+        EarthingSwitch = 2,
+        DcBreaker = 3
     }
 }
