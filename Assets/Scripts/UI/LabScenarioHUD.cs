@@ -38,6 +38,9 @@ namespace SELab.UI
         private bool _isMenuOpen;
         private int _openedFrame = -1;
 
+        public bool IsSelectorOpen => _isMenuOpen;
+        public int LastClosedFrame { get; private set; } = -1;
+
         private void Awake()
         {
             if (substationController == null) substationController = FindFirstObjectByType<SubstationController>();
@@ -177,6 +180,7 @@ namespace SELab.UI
             }
 
             _isMenuOpen = false;
+            LastClosedFrame = Time.frameCount;
             if (selectorModalRoot != null)
             {
                 selectorModalRoot.SetActive(false);
@@ -220,6 +224,11 @@ namespace SELab.UI
             }
             else
             {
+                if (toolManager != null && !toolManager.InputEnabled)
+                {
+                    return;
+                }
+
                 OpenSelector();
             }
         }

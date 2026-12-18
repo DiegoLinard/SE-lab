@@ -27,6 +27,9 @@ namespace SELab.UI
 
         private bool _isOpen;
 
+        public bool IsOpen => _isOpen;
+        public int LastClosedFrame { get; private set; } = -1;
+
         private void Awake()
         {
             if (substationController == null)
@@ -183,6 +186,7 @@ namespace SELab.UI
             }
 
             _isOpen = false;
+            LastClosedFrame = Time.frameCount;
             if (modalRoot != null)
             {
                 modalRoot.SetActive(false);

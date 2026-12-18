@@ -26,6 +26,9 @@ namespace SELab.UI
         private bool _isOpen;
         private int _openedFrame = -1;
 
+        public bool IsOpen => _isOpen;
+        public int LastClosedFrame { get; private set; } = -1;
+
         private void Awake()
         {
             if (playerInteractor == null)
@@ -174,6 +177,7 @@ namespace SELab.UI
             }
 
             _isOpen = false;
+            LastClosedFrame = Time.frameCount;
 
             if (modalRoot != null)
             {

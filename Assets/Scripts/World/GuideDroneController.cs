@@ -247,11 +247,21 @@ namespace SELab.World
                 pointerBeam.enabled = false;
             }
 
-            if (parkAnchor != null)
+            if (State == GuideDroneState.Dismissed && parkAnchor != null)
             {
                 transform.position = parkAnchor.position;
             }
 
+            EmitDialogue();
+        }
+
+        public void StartGuidedTour()
+        {
+            State = GuideDroneState.GuidedTour;
+            CurrentTourIndex = 0;
+            _alertTimer = 0f;
+            ApplyMoodVisuals(VisorMood.NormalCyan);
+            PlayChirp(_chirpNextClip);
             EmitDialogue();
         }
 

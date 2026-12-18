@@ -42,6 +42,10 @@ namespace SELab.Editor
             public Material DroneChassis;
             public Material DroneVisor;
             public Material DroneBeam;
+            public Material SafetyStripe;
+            public Material ControlFloor;
+            public Material LedStrip;
+            public Material OilPitGravel;
         }
 
         [MenuItem("Tools/SE-Lab/Build Slice 2 Greybox")]
@@ -72,7 +76,7 @@ namespace SELab.Editor
             thermalVision.Configure(substationController, toolManager);
 
             GameObject yardRoot = new GameObject("SubstationYard_Slice2");
-            BuildEnvironment(yardRoot.transform, mats);
+            BuildEnvironment(yardRoot.transform, mats, uiFont);
 
             // HV 69 kV Zone (Bay 1 at X = -9.5, Bay 2 at X = +9.5, Sectionalizer 89-S at X = 0)
             BuildIncomingGantry(yardRoot.transform, "SRC_69KV_1", "69 kV INCOMER 1", new Vector3(-9.5f, 0f, 20.0f), substationController, toolManager, mats, uiFont);
@@ -142,13 +146,45 @@ namespace SELab.Editor
             GameObject sunGo = new GameObject("Directional Light");
             Light sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1.0f, 0.96f, 0.90f, 1f);
-            sun.intensity = 1.25f;
+            sun.color = new Color(1.0f, 0.95f, 0.87f, 1f);
+            sun.intensity = 1.35f;
             sun.shadows = LightShadows.Soft;
-            sunGo.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            sun.shadowStrength = 0.72f;
+            sunGo.transform.rotation = Quaternion.Euler(44f, -36f, 0f);
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.34f, 0.38f, 0.44f, 1f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.50f, 0.62f, 0.76f, 1f);
+            RenderSettings.ambientEquatorColor = new Color(0.46f, 0.48f, 0.48f, 1f);
+            RenderSettings.ambientGroundColor = new Color(0.28f, 0.27f, 0.24f, 1f);
+
+            Shader skyShader = Shader.Find("Skybox/Procedural");
+            if (skyShader != null)
+            {
+                string skyPath = $"{MaterialsFolder}/M_DaylightSky.mat";
+                Material skyMat = AssetDatabase.LoadAssetAtPath<Material>(skyPath);
+                if (skyMat == null)
+                {
+                    skyMat = new Material(skyShader);
+                    AssetDatabase.CreateAsset(skyMat, skyPath);
+                }
+                else if (skyMat.shader != skyShader)
+                {
+                    skyMat.shader = skyShader;
+                }
+
+                skyMat.SetFloat("_SunSize", 0.04f);
+                skyMat.SetFloat("_AtmosphereThickness", 0.85f);
+                skyMat.SetFloat("_Exposure", 1.15f);
+                skyMat.SetColor("_SkyTint", new Color(0.45f, 0.56f, 0.72f, 1f));
+                skyMat.SetColor("_GroundColor", new Color(0.34f, 0.33f, 0.30f, 1f));
+                EditorUtility.SetDirty(skyMat);
+                RenderSettings.skybox = skyMat;
+            }
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.004f;
+            RenderSettings.fogColor = new Color(0.76f, 0.82f, 0.88f, 1f);
         }
 
         private static void BuildPlayer(
@@ -192,7 +228,7 @@ namespace SELab.Editor
             interactor.Configure(mainCamera, toolManager, focusCam);
         }
 
-        private static void BuildEnvironment(Transform parent, MaterialSet mats)
+        private static void BuildEnvironment(Transform parent, MaterialSet mats, Font font)
         {
             GameObject env = new GameObject("Environment");
             env.transform.SetParent(parent, false);
@@ -206,10 +242,26 @@ namespace SELab.Editor
             float centerZ = (minZ + maxZ) * 0.5f;
             float depth = maxZ - minZ;
 
+            // Perimeter concrete curb + chain-link/steel fence lines
+            CreateBox("Curb_North", env.transform, new Vector3(0f, 0.10f, maxZ), new Vector3(53.4f, 0.20f, 0.35f), mats.Concrete);
+            CreateBox("Curb_South", env.transform, new Vector3(0f, 0.10f, minZ), new Vector3(53.4f, 0.20f, 0.35f), mats.Concrete);
+            CreateBox("Curb_West", env.transform, new Vector3(-halfW, 0.10f, centerZ), new Vector3(0.35f, 0.20f, depth + 0.3f), mats.Concrete);
+            CreateBox("Curb_East", env.transform, new Vector3(halfW, 0.10f, centerZ), new Vector3(0.35f, 0.20f, depth + 0.3f), mats.Concrete);
+
             CreateBox("Fence_North", env.transform, new Vector3(0f, 1.1f, maxZ), new Vector3(53f, 2.2f, 0.14f), mats.Steel);
             CreateBox("Fence_South", env.transform, new Vector3(0f, 1.1f, minZ), new Vector3(53f, 2.2f, 0.14f), mats.Steel);
             CreateBox("Fence_West", env.transform, new Vector3(-halfW, 1.1f, centerZ), new Vector3(0.14f, 2.2f, depth), mats.Steel);
             CreateBox("Fence_East", env.transform, new Vector3(halfW, 1.1f, centerZ), new Vector3(0.14f, 2.2f, depth), mats.Steel);
+
+            // High-voltage zone safety signage
+            CreateWarningSign(env.transform, "DANGER — 69,000 VOLTS", "HIGH VOLTAGE YARD\nAUTHORIZED PERSONNEL ONLY",
+                new Color(0.78f, 0.12f, 0.10f, 1f), new Vector3(-13.2f, 0f, 12.5f), 25f, mats.Steel, font);
+            CreateWarningSign(env.transform, "DANGER — 69,000 VOLTS", "HIGH VOLTAGE YARD\nVERIFY DEAD BEFORE GROUNDING",
+                new Color(0.78f, 0.12f, 0.10f, 1f), new Vector3(13.2f, 0f, 12.5f), -25f, mats.Steel, font);
+            CreateWarningSign(env.transform, "CAUTION — 13.8 kV", "MEDIUM VOLTAGE BUS A\nWEAR ARC-RATED PPE",
+                new Color(0.86f, 0.56f, 0.08f, 1f), new Vector3(-11.2f, 0f, -8.8f), 15f, mats.Steel, font);
+            CreateWarningSign(env.transform, "CAUTION — 13.8 kV", "MEDIUM VOLTAGE BUS B\nCAPACITOR BANK & FEEDERS",
+                new Color(0.86f, 0.56f, 0.08f, 1f), new Vector3(11.2f, 0f, -8.8f), -15f, mats.Steel, font);
         }
 
         private static void BuildIncomingGantry(
@@ -230,12 +282,14 @@ namespace SELab.Editor
             CreateBox("Leg_W", root.transform, new Vector3(-1.9f, 2.6f, 0f), new Vector3(0.35f, 5.2f, 0.35f), mats.Steel);
             CreateBox("Leg_E", root.transform, new Vector3(1.9f, 2.6f, 0f), new Vector3(0.35f, 5.2f, 0.35f), mats.Steel);
             CreateBox("Crossbeam", root.transform, new Vector3(0f, 5.0f, 0f), new Vector3(4.4f, 0.35f, 0.4f), mats.Steel);
+            AddGantryLatticeBracingX(root.transform, -1.75f, 1.75f, 1.4f, 4.7f, 0f, mats.Steel);
 
             List<Renderer> busRenderers = new List<Renderer>();
             for (int p = -1; p <= 1; p++)
             {
                 float x = p * 1.25f;
-                busRenderers.Add(CreateCylinder($"Insulator_{p}", root.transform, new Vector3(x, 4.4f, 0f), new Vector3(0.22f, 0.45f, 0.22f), mats.Porcelain).GetComponent<Renderer>());
+                CreateStackedPorcelainInsulator($"Insulator_{p}", root.transform, new Vector3(x, 4.4f, 0f), 0.14f, 0.90f, 5, mats.Porcelain);
+                busRenderers.Add(CreateCylinder($"DropJumper_{p}", root.transform, new Vector3(x, 3.72f, -0.15f), new Vector3(0.06f, 0.35f, 0.06f), mats.Aluminum).GetComponent<Renderer>());
             }
             busRenderers.Add(CreateCylinder("TestStub", root.transform, new Vector3(-1.25f, 2.7f, -0.8f), new Vector3(0.08f, 1.0f, 0.08f), mats.Aluminum).GetComponent<Renderer>());
 
@@ -272,8 +326,8 @@ namespace SELab.Editor
             for (int p = -1; p <= 1; p++)
             {
                 float x = p * 1.25f;
-                CreateCylinder($"PostN_{p}", root.transform, new Vector3(x, 2.75f, 0.55f), new Vector3(0.18f, 0.45f, 0.18f), mats.Porcelain);
-                CreateCylinder($"PostS_{p}", root.transform, new Vector3(x, 2.75f, -0.55f), new Vector3(0.18f, 0.45f, 0.18f), mats.Porcelain);
+                CreateStackedPorcelainInsulator($"PostN_{p}", root.transform, new Vector3(x, 2.75f, 0.55f), 0.12f, 0.90f, 4, mats.Porcelain);
+                CreateStackedPorcelainInsulator($"PostS_{p}", root.transform, new Vector3(x, 2.75f, -0.55f), 0.12f, 0.90f, 4, mats.Porcelain);
 
                 GameObject pivot = new GameObject($"BladePivot_{p}");
                 pivot.transform.SetParent(root.transform, false);
@@ -316,8 +370,8 @@ namespace SELab.Editor
             for (int p = -1; p <= 1; p++)
             {
                 float z = p * 1.15f;
-                CreateCylinder($"PostW_{p}", root.transform, new Vector3(-0.55f, 2.75f, z), new Vector3(0.18f, 0.45f, 0.18f), mats.Porcelain);
-                CreateCylinder($"PostE_{p}", root.transform, new Vector3(0.55f, 2.75f, z), new Vector3(0.18f, 0.45f, 0.18f), mats.Porcelain);
+                CreateStackedPorcelainInsulator($"PostW_{p}", root.transform, new Vector3(-0.55f, 2.75f, z), 0.12f, 0.90f, 4, mats.Porcelain);
+                CreateStackedPorcelainInsulator($"PostE_{p}", root.transform, new Vector3(0.55f, 2.75f, z), 0.12f, 0.90f, 4, mats.Porcelain);
 
                 GameObject pivot = new GameObject($"BladePivot_{p}");
                 pivot.transform.SetParent(root.transform, false);
@@ -354,6 +408,7 @@ namespace SELab.Editor
 
             List<Renderer> highlights = new List<Renderer>();
             highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(4.6f, 0.2f, 2.2f), mats.Concrete).GetComponent<Renderer>());
+            CreateSafetyPerimeterBorder(root.transform, 4.7f, 2.3f, mats.SafetyStripe);
             highlights.Add(CreateBox("SF6Tank", root.transform, new Vector3(0f, 1.3f, 0f), new Vector3(4.0f, 1.6f, 1.35f), mats.Steel).GetComponent<Renderer>());
             highlights.Add(CreateBox("Cabinet", root.transform, new Vector3(-2.15f, 1.2f, 0f), new Vector3(0.45f, 1.1f, 0.65f), mats.CabinetDark).GetComponent<Renderer>());
 
@@ -365,8 +420,8 @@ namespace SELab.Editor
             for (int p = -1; p <= 1; p++)
             {
                 float x = p * 1.25f;
-                highlights.Add(CreateCylinder($"PoleN_{p}", root.transform, new Vector3(x, 2.7f, 0.32f), new Vector3(0.20f, 0.65f, 0.20f), mats.Porcelain).GetComponent<Renderer>());
-                highlights.Add(CreateCylinder($"PoleS_{p}", root.transform, new Vector3(x, 2.7f, -0.32f), new Vector3(0.20f, 0.65f, 0.20f), mats.Porcelain).GetComponent<Renderer>());
+                highlights.Add(CreateStackedPorcelainInsulator($"PoleN_{p}", root.transform, new Vector3(x, 2.7f, 0.32f), 0.14f, 1.30f, 5, mats.Porcelain));
+                highlights.Add(CreateStackedPorcelainInsulator($"PoleS_{p}", root.transform, new Vector3(x, 2.7f, -0.32f), 0.14f, 1.30f, 5, mats.Porcelain));
             }
 
             SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
@@ -449,11 +504,39 @@ namespace SELab.Editor
             root.transform.position = worldPos;
 
             List<Renderer> highlights = new List<Renderer>();
-            highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.12f, 0f), new Vector3(4.8f, 0.24f, 4.0f), mats.Concrete).GetComponent<Renderer>());
-            highlights.Add(CreateBox("MainTank", root.transform, new Vector3(0f, 1.55f, 0f), new Vector3(3.4f, 2.6f, 2.5f), mats.TransformerTank).GetComponent<Renderer>());
-            highlights.Add(CreateCylinder("Conservator", root.transform, new Vector3(0f, 3.25f, 0.55f), new Vector3(0.55f, 1.4f, 0.55f), mats.TransformerTank, Quaternion.Euler(0f, 0f, 90f)).GetComponent<Renderer>());
-            highlights.Add(CreateBox("Radiator_W", root.transform, new Vector3(-1.95f, 1.5f, 0f), new Vector3(0.45f, 2.0f, 1.7f), mats.Steel).GetComponent<Renderer>());
-            highlights.Add(CreateBox("Radiator_E", root.transform, new Vector3(1.95f, 1.5f, 0f), new Vector3(0.45f, 2.0f, 1.7f), mats.Steel).GetComponent<Renderer>());
+            // Oil containment gravel pit + concrete curbing + safety border
+            highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.10f, 0f), new Vector3(4.9f, 0.20f, 4.1f), mats.Concrete).GetComponent<Renderer>());
+            CreateBox("OilPit_Bed", root.transform, new Vector3(0f, 0.21f, 0f), new Vector3(4.5f, 0.04f, 3.7f), mats.OilPitGravel);
+            CreateBox("OilCurb_N", root.transform, new Vector3(0f, 0.26f, 1.95f), new Vector3(4.9f, 0.14f, 0.18f), mats.Concrete);
+            CreateBox("OilCurb_S", root.transform, new Vector3(0f, 0.26f, -1.95f), new Vector3(4.9f, 0.14f, 0.18f), mats.Concrete);
+            CreateBox("OilCurb_W", root.transform, new Vector3(-2.36f, 0.26f, 0f), new Vector3(0.18f, 0.14f, 3.72f), mats.Concrete);
+            CreateBox("OilCurb_E", root.transform, new Vector3(2.36f, 0.26f, 0f), new Vector3(0.18f, 0.14f, 3.72f), mats.Concrete);
+            CreateSafetyPerimeterBorder(root.transform, 5.15f, 4.35f, mats.SafetyStripe);
+
+            highlights.Add(CreateBox("MainTank", root.transform, new Vector3(0f, 1.55f, 0f), new Vector3(3.4f, 2.5f, 2.5f), mats.TransformerTank).GetComponent<Renderer>());
+            CreateBox("TankCoverLip", root.transform, new Vector3(0f, 2.84f, 0f), new Vector3(3.52f, 0.09f, 2.62f), mats.CabinetDark);
+            highlights.Add(CreateCylinder("Conservator", root.transform, new Vector3(0f, 3.45f, 0.55f), new Vector3(0.56f, 1.35f, 0.56f), mats.TransformerTank, Quaternion.Euler(0f, 0f, 90f)).GetComponent<Renderer>());
+            CreateBox("ConservatorBracket_W", root.transform, new Vector3(-0.95f, 3.10f, 0.55f), new Vector3(0.10f, 0.50f, 0.12f), mats.Steel);
+            CreateBox("ConservatorBracket_E", root.transform, new Vector3(0.95f, 3.10f, 0.55f), new Vector3(0.10f, 0.50f, 0.12f), mats.Steel);
+            CreateCylinder("BuchholzPipe", root.transform, new Vector3(0.45f, 3.12f, 0.28f), new Vector3(0.08f, 0.42f, 0.08f), mats.Steel, Quaternion.Euler(35f, 0f, 0f));
+            CreateBox("BuchholzRelay", root.transform, new Vector3(0.45f, 3.12f, 0.28f), new Vector3(0.22f, 0.18f, 0.24f), mats.CabinetDark);
+
+            // Side radiator cooling fin arrays + header manifolds
+            for (int f = 0; f < 6; f++)
+            {
+                float zFin = -0.75f + (f * 0.30f);
+                Renderer finW = CreateBox($"RadiatorFinW_{f}", root.transform, new Vector3(-1.95f, 1.55f, zFin), new Vector3(0.48f, 1.85f, 0.08f), mats.Steel).GetComponent<Renderer>();
+                Renderer finE = CreateBox($"RadiatorFinE_{f}", root.transform, new Vector3(1.95f, 1.55f, zFin), new Vector3(0.48f, 1.85f, 0.08f), mats.Steel).GetComponent<Renderer>();
+                if (f == 0 || f == 5)
+                {
+                    highlights.Add(finW);
+                    highlights.Add(finE);
+                }
+            }
+            CreateCylinder("RadHeaderW_Top", root.transform, new Vector3(-1.95f, 2.38f, 0f), new Vector3(0.10f, 0.90f, 0.10f), mats.Steel, Quaternion.Euler(90f, 0f, 0f));
+            CreateCylinder("RadHeaderW_Bot", root.transform, new Vector3(-1.95f, 0.72f, 0f), new Vector3(0.10f, 0.90f, 0.10f), mats.Steel, Quaternion.Euler(90f, 0f, 0f));
+            CreateCylinder("RadHeaderE_Top", root.transform, new Vector3(1.95f, 2.38f, 0f), new Vector3(0.10f, 0.90f, 0.10f), mats.Steel, Quaternion.Euler(90f, 0f, 0f));
+            CreateCylinder("RadHeaderE_Bot", root.transform, new Vector3(1.95f, 0.72f, 0f), new Vector3(0.10f, 0.90f, 0.10f), mats.Steel, Quaternion.Euler(90f, 0f, 0f));
 
             Renderer overloadLamp = CreateSphere("OverloadBeacon", root.transform, new Vector3(0f, 3.15f, -1.35f), 0.28f, mats.LampInitial).GetComponent<Renderer>();
 
@@ -464,8 +547,8 @@ namespace SELab.Editor
             for (int p = -1; p <= 1; p++)
             {
                 float x = p * 1.05f;
-                CreateCylinder($"HV_Porcelain_{p}", hvBushingsGo.transform, new Vector3(x, 3.2f, 0.9f), new Vector3(0.22f, 0.5f, 0.22f), mats.Porcelain);
-                hvRenderers.Add(CreateCylinder($"HV_Terminal_{p}", hvBushingsGo.transform, new Vector3(x, 3.75f, 0.9f), new Vector3(0.10f, 0.16f, 0.10f), mats.Aluminum).GetComponent<Renderer>());
+                CreateStackedPorcelainInsulator($"HV_Porcelain_{p}", hvBushingsGo.transform, new Vector3(x, 3.25f, 0.9f), 0.14f, 0.95f, 5, mats.Porcelain);
+                hvRenderers.Add(CreateCylinder($"HV_Terminal_{p}", hvBushingsGo.transform, new Vector3(x, 3.82f, 0.9f), new Vector3(0.10f, 0.16f, 0.10f), mats.Aluminum).GetComponent<Renderer>());
             }
             ConductorBus3D hvBus = hvBushingsGo.AddComponent<ConductorBus3D>();
             hvBus.Configure(controller, toolManager, hvNodeId, hvRenderers.ToArray(),
@@ -478,8 +561,8 @@ namespace SELab.Editor
             for (int p = -1; p <= 1; p++)
             {
                 float x = p * 0.95f;
-                CreateCylinder($"LV_Porcelain_{p}", lvBushingsGo.transform, new Vector3(x, 3.0f, -0.9f), new Vector3(0.18f, 0.32f, 0.18f), mats.Porcelain);
-                lvRenderers.Add(CreateCylinder($"LV_Terminal_{p}", lvBushingsGo.transform, new Vector3(x, 3.38f, -0.9f), new Vector3(0.09f, 0.14f, 0.09f), mats.Aluminum).GetComponent<Renderer>());
+                CreateStackedPorcelainInsulator($"LV_Porcelain_{p}", lvBushingsGo.transform, new Vector3(x, 3.05f, -0.9f), 0.12f, 0.65f, 3, mats.Porcelain);
+                lvRenderers.Add(CreateCylinder($"LV_Terminal_{p}", lvBushingsGo.transform, new Vector3(x, 3.45f, -0.9f), new Vector3(0.09f, 0.14f, 0.09f), mats.Aluminum).GetComponent<Renderer>());
             }
             ConductorBus3D lvBus = lvBushingsGo.AddComponent<ConductorBus3D>();
             lvBus.Configure(controller, toolManager, lvNodeId, lvRenderers.ToArray(),
@@ -508,6 +591,7 @@ namespace SELab.Editor
 
             List<Renderer> highlights = new List<Renderer>();
             highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(2.8f, 0.2f, 2.0f), mats.Concrete).GetComponent<Renderer>());
+            CreateSafetyPerimeterBorder(root.transform, 2.95f, 2.15f, mats.SafetyStripe);
             highlights.Add(CreateBox("Cabinet", root.transform, new Vector3(0f, 1.2f, 0f), new Vector3(2.2f, 2.0f, 1.35f), mats.CabinetDark).GetComponent<Renderer>());
 
             Renderer lamp = CreateSphere("StatusLamp", root.transform, new Vector3(0f, 2.38f, -0.62f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
@@ -518,7 +602,7 @@ namespace SELab.Editor
             for (int p = -1; p <= 1; p++)
             {
                 float x = p * 0.72f;
-                highlights.Add(CreateCylinder($"Bushing_{p}", root.transform, new Vector3(x, 2.48f, 0f), new Vector3(0.16f, 0.32f, 0.16f), mats.Porcelain).GetComponent<Renderer>());
+                highlights.Add(CreateStackedPorcelainInsulator($"Bushing_{p}", root.transform, new Vector3(x, 2.48f, 0f), 0.11f, 0.64f, 3, mats.Porcelain));
             }
 
             SwitchEquipment3D sw = root.AddComponent<SwitchEquipment3D>();
@@ -552,8 +636,8 @@ namespace SELab.Editor
             for (int p = -1; p <= 1; p++)
             {
                 float z = p * 0.75f;
-                CreateCylinder($"PostL_{p}", root.transform, new Vector3(-busLengthX * 0.32f, 2.45f, z), new Vector3(0.15f, 0.28f, 0.15f), mats.Porcelain);
-                CreateCylinder($"PostR_{p}", root.transform, new Vector3(busLengthX * 0.32f, 2.45f, z), new Vector3(0.15f, 0.28f, 0.15f), mats.Porcelain);
+                CreateStackedPorcelainInsulator($"PostL_{p}", root.transform, new Vector3(-busLengthX * 0.32f, 2.45f, z), 0.10f, 0.56f, 3, mats.Porcelain);
+                CreateStackedPorcelainInsulator($"PostR_{p}", root.transform, new Vector3(busLengthX * 0.32f, 2.45f, z), 0.10f, 0.56f, 3, mats.Porcelain);
                 busRenderers.Add(CreateBox($"Busbar_{p}", root.transform, new Vector3(0f, 2.80f, z), new Vector3(busLengthX, 0.10f, 0.10f), mats.Aluminum).GetComponent<Renderer>());
             }
 
@@ -584,12 +668,14 @@ namespace SELab.Editor
             CreateBox("Leg_S", root.transform, new Vector3(0f, 2.1f, -1.4f), new Vector3(0.28f, 4.2f, 0.28f), mats.Steel);
             CreateBox("Leg_N", root.transform, new Vector3(0f, 2.1f, 1.4f), new Vector3(0.28f, 4.2f, 0.28f), mats.Steel);
             CreateBox("Crossbeam", root.transform, new Vector3(0f, 4.0f, 0f), new Vector3(0.32f, 0.28f, 3.3f), mats.Steel);
+            AddGantryLatticeBracingZ(root.transform, -1.28f, 1.28f, 1.1f, 3.8f, 0f, mats.Steel);
 
             List<Renderer> busRenderers = new List<Renderer>();
             for (int p = -1; p <= 1; p++)
             {
                 float z = p * 0.85f;
-                busRenderers.Add(CreateCylinder($"Insulator_{p}", root.transform, new Vector3(0f, 3.55f, z), new Vector3(0.16f, 0.30f, 0.16f), mats.Porcelain).GetComponent<Renderer>());
+                CreateStackedPorcelainInsulator($"Insulator_{p}", root.transform, new Vector3(0f, 3.55f, z), 0.11f, 0.60f, 3, mats.Porcelain);
+                busRenderers.Add(CreateCylinder($"DropJumper_{p}", root.transform, new Vector3(-0.14f, 3.12f, z), new Vector3(0.05f, 0.25f, 0.05f), mats.Aluminum).GetComponent<Renderer>());
             }
             busRenderers.Add(CreateCylinder("TestStub", root.transform, new Vector3(0f, 2.3f, -1.1f), new Vector3(0.07f, 0.9f, 0.07f), mats.Aluminum).GetComponent<Renderer>());
 
@@ -787,8 +873,12 @@ namespace SELab.Editor
             house.transform.SetParent(parent, false);
 
             // Floor & roof: X in [-8.6, +8.6], Z in [-18.5, -11.5]
-            CreateBox("Floor", house.transform, new Vector3(0f, 0.05f, -15.0f), new Vector3(17.4f, 0.1f, 7.2f), mats.Concrete);
+            CreateBox("Floor", house.transform, new Vector3(0f, 0.05f, -15.0f), new Vector3(17.4f, 0.1f, 7.2f), mats.ControlFloor);
             CreateBox("Roof", house.transform, new Vector3(0f, 3.85f, -15.0f), new Vector3(17.6f, 0.25f, 7.4f), mats.Concrete);
+            CreateBox("RoofFascia_N", house.transform, new Vector3(0f, 3.85f, -11.24f), new Vector3(17.8f, 0.30f, 0.14f), mats.CabinetDark);
+            CreateBox("RoofFascia_S", house.transform, new Vector3(0f, 3.85f, -18.76f), new Vector3(17.8f, 0.30f, 0.14f), mats.CabinetDark);
+            CreateBox("RoofFascia_W", house.transform, new Vector3(-8.84f, 3.85f, -15.0f), new Vector3(0.14f, 0.30f, 7.64f), mats.CabinetDark);
+            CreateBox("RoofFascia_E", house.transform, new Vector3(8.84f, 3.85f, -15.0f), new Vector3(0.14f, 0.30f, 7.64f), mats.CabinetDark);
 
             CreateBox("Wall_South", house.transform, new Vector3(0f, 1.95f, -18.5f), new Vector3(17.2f, 3.7f, 0.2f), mats.ControlHouseWall);
             CreateBox("Wall_West", house.transform, new Vector3(-8.6f, 1.95f, -15.0f), new Vector3(0.2f, 3.7f, 7.0f), mats.ControlHouseWall);
@@ -796,15 +886,27 @@ namespace SELab.Editor
 
             // North wall (Z = -11.5): open doorway at X = [-8.2, -6.2], wide observation window X = [-5.6, +7.8]
             CreateBox("Wall_North_DoorLintel", house.transform, new Vector3(-7.2f, 3.20f, -11.5f), new Vector3(2.8f, 1.2f, 0.2f), mats.ControlHouseWall);
+            CreateBox("DoorFrame_W", house.transform, new Vector3(-8.45f, 1.32f, -11.5f), new Vector3(0.12f, 2.64f, 0.26f), mats.CabinetDark);
+            CreateBox("DoorFrame_E", house.transform, new Vector3(-6.22f, 1.32f, -11.5f), new Vector3(0.12f, 2.64f, 0.26f), mats.CabinetDark);
+            CreateBox("DoorFrame_Top", house.transform, new Vector3(-7.33f, 2.60f, -11.5f), new Vector3(2.35f, 0.12f, 0.26f), mats.CabinetDark);
             CreateBox("Wall_North_Pillar", house.transform, new Vector3(-5.9f, 1.95f, -11.5f), new Vector3(0.6f, 3.7f, 0.2f), mats.ControlHouseWall);
             CreateBox("Wall_North_WindowSill", house.transform, new Vector3(1.1f, 0.72f, -11.5f), new Vector3(13.6f, 1.45f, 0.2f), mats.ControlHouseWall);
             CreateBox("Wall_North_WindowHeader", house.transform, new Vector3(1.1f, 3.52f, -11.5f), new Vector3(13.6f, 0.56f, 0.2f), mats.ControlHouseWall);
             CreateBox("Wall_North_EastPier", house.transform, new Vector3(8.2f, 1.95f, -11.5f), new Vector3(0.8f, 3.7f, 0.2f), mats.ControlHouseWall);
             CreateBox("ObservationWindow_Glass", house.transform, new Vector3(1.1f, 2.34f, -11.5f), new Vector3(13.4f, 1.78f, 0.05f), mats.Glass);
 
-            // Interior ceiling lights
+            for (int m = 0; m < 4; m++)
+            {
+                float mullionX = -2.2f + (m * 2.6f);
+                CreateBox($"WindowMullion_{m}", house.transform, new Vector3(mullionX, 2.34f, -11.5f), new Vector3(0.08f, 1.78f, 0.14f), mats.CabinetDark);
+            }
+
+            // Interior ceiling LED light strips & point lights
             CreateCeilingLight(house.transform, "Light_West", new Vector3(-4.0f, 3.4f, -14.8f));
             CreateCeilingLight(house.transform, "Light_East", new Vector3(4.0f, 3.4f, -14.8f));
+            CreateBox("LedStrip_West", house.transform, new Vector3(-4.5f, 3.68f, -14.8f), new Vector3(3.2f, 0.05f, 0.28f), mats.LedStrip);
+            CreateBox("LedStrip_Center", house.transform, new Vector3(0.0f, 3.68f, -14.8f), new Vector3(3.2f, 0.05f, 0.28f), mats.LedStrip);
+            CreateBox("LedStrip_East", house.transform, new Vector3(4.5f, 3.68f, -14.8f), new Vector3(3.2f, 0.05f, 0.28f), mats.LedStrip);
 
             CreateWorldLabel(house.transform, "CONTROL HOUSE (DUAL BAY)", new Vector3(-7.2f, 3.45f, -11.3f), font);
 
@@ -1580,6 +1682,45 @@ namespace SELab.Editor
             droneHud.Configure(guideDrone, toolManager, droneCard, droneCard.GetComponent<RectTransform>(),
                 droneAccent, droneModeBadge, droneTitle, droneBody, droneFooter);
 
+            // Pause & Settings Menu [Esc]
+            GameObject pauseRoot = CreatePanel("PauseMenuModal", canvasGo.transform, new Color(0.05f, 0.07f, 0.11f, 0.96f),
+                new Vector2(0.32f, 0.18f), new Vector2(0.68f, 0.82f));
+            CreateUiText("PauseTitle", pauseRoot.transform, font, "PAUSED — SETTINGS & SESSION",
+                22, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.86f), new Vector2(0.95f, 0.96f));
+
+            Button pauseResume = CreateUiButton("BtnPauseResume", pauseRoot.transform, font, "RESUME [Esc]",
+                new Color(0.16f, 0.50f, 0.28f, 1f), new Vector2(0.12f, 0.72f), new Vector2(0.88f, 0.82f));
+
+            CreateUiText("SensLabel", pauseRoot.transform, font, "Mouse Sensitivity",
+                15, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.12f, 0.61f), new Vector2(0.68f, 0.68f));
+            Text sensValTxt = CreateUiText("SensValue", pauseRoot.transform, font, "0.15",
+                15, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
+                new Vector2(0.70f, 0.61f), new Vector2(0.88f, 0.68f));
+            Slider sensSlider = CreateUiSlider("SensSlider", pauseRoot.transform, new Vector2(0.12f, 0.55f), new Vector2(0.88f, 0.60f));
+
+            CreateUiText("VolLabel", pauseRoot.transform, font, "Master Volume",
+                15, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.12f, 0.45f), new Vector2(0.68f, 0.52f));
+            Text volValTxt = CreateUiText("VolValue", pauseRoot.transform, font, "85%",
+                15, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
+                new Vector2(0.70f, 0.45f), new Vector2(0.88f, 0.52f));
+            Slider volSlider = CreateUiSlider("VolSlider", pauseRoot.transform, new Vector2(0.12f, 0.39f), new Vector2(0.88f, 0.44f));
+
+            Button pauseReset = CreateUiButton("BtnPauseReset", pauseRoot.transform, font, "RESET STATION",
+                new Color(0.22f, 0.36f, 0.52f, 1f), new Vector2(0.12f, 0.25f), new Vector2(0.88f, 0.34f));
+            Button pauseMainMenu = CreateUiButton("BtnPauseMainMenu", pauseRoot.transform, font, "RETURN TO MAIN MENU",
+                new Color(0.28f, 0.30f, 0.42f, 1f), new Vector2(0.12f, 0.14f), new Vector2(0.88f, 0.23f));
+            Button pauseQuit = CreateUiButton("BtnPauseQuit", pauseRoot.transform, font, "QUIT",
+                new Color(0.50f, 0.18f, 0.18f, 1f), new Vector2(0.12f, 0.03f), new Vector2(0.88f, 0.12f));
+
+            PauseMenuUI pauseMenu = canvasGo.AddComponent<PauseMenuUI>();
+            pauseMenu.Configure(controller, fps, focusCam, interactor, toolManager,
+                tabletSld, npModal, labHud, frModal,
+                pauseRoot, pauseResume, sensSlider, sensValTxt, volSlider, volValTxt,
+                pauseReset, pauseMainMenu, pauseQuit);
+
             controller.ConfigureDiagnostics(interactor, thermalHud);
         }
 
@@ -1589,6 +1730,163 @@ namespace SELab.Editor
             esGo.AddComponent<EventSystem>();
             InputSystemUIInputModule inputModule = esGo.AddComponent<InputSystemUIInputModule>();
             inputModule.AssignDefaultActions();
+        }
+
+        private static Renderer CreateStackedPorcelainInsulator(
+            string name, Transform parent, Vector3 centerPos, float coreRadius, float totalHeight, int shedCount, Material porcelainMat)
+        {
+            GameObject group = new GameObject(name);
+            group.transform.SetParent(parent, false);
+            group.transform.localPosition = centerPos;
+
+            Renderer coreR = CreateCylinder("Core", group.transform, Vector3.zero,
+                new Vector3(coreRadius * 2f, totalHeight * 0.5f, coreRadius * 2f), porcelainMat).GetComponent<Renderer>();
+
+            int count = Mathf.Max(2, shedCount);
+            float span = totalHeight * 0.80f;
+            float shedDiam = coreRadius * 3.1f;
+            float shedH = Mathf.Min(0.032f, totalHeight / (count * 3.2f));
+            for (int i = 0; i < count; i++)
+            {
+                float u = (float)i / (count - 1);
+                float y = -span * 0.5f + (u * span);
+                CreateCylinder($"Shed_{i}", group.transform, new Vector3(0f, y, 0f),
+                    new Vector3(shedDiam, shedH, shedDiam), porcelainMat);
+            }
+
+            return coreR;
+        }
+
+        private static void CreateSafetyPerimeterBorder(Transform parent, float widthX, float depthZ, Material stripeMat)
+        {
+            float t = 0.14f;
+            float y = 0.025f;
+            float hx = widthX * 0.5f;
+            float hz = depthZ * 0.5f;
+            CreateBox("SafetyStripe_N", parent, new Vector3(0f, y, hz), new Vector3(widthX + t, 0.02f, t), stripeMat);
+            CreateBox("SafetyStripe_S", parent, new Vector3(0f, y, -hz), new Vector3(widthX + t, 0.02f, t), stripeMat);
+            CreateBox("SafetyStripe_W", parent, new Vector3(-hx, y, 0f), new Vector3(t, 0.02f, depthZ), stripeMat);
+            CreateBox("SafetyStripe_E", parent, new Vector3(hx, y, 0f), new Vector3(t, 0.02f, depthZ), stripeMat);
+        }
+
+        private static void AddGantryLatticeBracingX(
+            Transform parent, float minX, float maxX, float minY, float maxY, float z, Material steelMat)
+        {
+            Vector3 p00 = new Vector3(minX, minY, z);
+            Vector3 p11 = new Vector3(maxX, maxY, z);
+            Vector3 p10 = new Vector3(maxX, minY, z);
+            Vector3 p01 = new Vector3(minX, maxY, z);
+            CreateStrut("Brace_A", parent, p00, p11, 0.08f, steelMat);
+            CreateStrut("Brace_B", parent, p10, p01, 0.08f, steelMat);
+        }
+
+        private static void AddGantryLatticeBracingZ(
+            Transform parent, float minZ, float maxZ, float minY, float maxY, float x, Material steelMat)
+        {
+            Vector3 p00 = new Vector3(x, minY, minZ);
+            Vector3 p11 = new Vector3(x, maxY, maxZ);
+            Vector3 p10 = new Vector3(x, minY, maxZ);
+            Vector3 p01 = new Vector3(x, maxY, minZ);
+            CreateStrut("Brace_A", parent, p00, p11, 0.07f, steelMat);
+            CreateStrut("Brace_B", parent, p10, p01, 0.07f, steelMat);
+        }
+
+        private static void CreateStrut(string name, Transform parent, Vector3 a, Vector3 b, float thickness, Material mat)
+        {
+            Vector3 diff = b - a;
+            float len = diff.magnitude;
+            if (len < 0.05f) return;
+
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = (a + b) * 0.5f;
+            go.transform.localRotation = Quaternion.LookRotation(diff.normalized, Vector3.up);
+            go.transform.localScale = new Vector3(thickness, thickness, len);
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        private static void CreateWarningSign(
+            Transform parent, string header, string body, Color bannerColor,
+            Vector3 worldPos, float yawDeg, Material steelMat, Font font)
+        {
+            GameObject signRoot = new GameObject($"Sign_{header}");
+            signRoot.transform.SetParent(parent, false);
+            signRoot.transform.position = worldPos;
+            signRoot.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+
+            CreateCylinder("Post", signRoot.transform, new Vector3(0f, 1.0f, 0f), new Vector3(0.10f, 1.0f, 0.10f), steelMat);
+            CreateBox("BackingPlate", signRoot.transform, new Vector3(0f, 1.75f, 0f), new Vector3(1.55f, 0.85f, 0.06f), steelMat);
+
+            GameObject canvasGo = new GameObject("SignCanvas");
+            canvasGo.transform.SetParent(signRoot.transform, false);
+            canvasGo.transform.localPosition = new Vector3(0f, 1.75f, -0.04f);
+            canvasGo.transform.localScale = Vector3.one * 0.0055f;
+
+            Canvas c = canvasGo.AddComponent<Canvas>();
+            c.renderMode = RenderMode.WorldSpace;
+            RectTransform rt = canvasGo.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(270f, 145f);
+
+            Image bg = canvasGo.AddComponent<Image>();
+            bg.color = new Color(0.94f, 0.94f, 0.92f, 1f);
+            bg.raycastTarget = false;
+
+            GameObject hdrPanel = CreatePanel("Hdr", canvasGo.transform, bannerColor, new Vector2(0.03f, 0.62f), new Vector2(0.97f, 0.95f));
+            hdrPanel.GetComponent<Image>().raycastTarget = false;
+            CreateUiText("HdrTxt", hdrPanel.transform, font, header, 18, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one);
+            CreateUiText("BodyTxt", canvasGo.transform, font, body, 15, FontStyle.Bold, new Color(0.10f, 0.10f, 0.12f, 1f),
+                TextAnchor.MiddleCenter, new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.58f));
+        }
+
+        private static Slider CreateUiSlider(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            RectTransform rootRt = root.AddComponent<RectTransform>();
+            rootRt.anchorMin = anchorMin;
+            rootRt.anchorMax = anchorMax;
+            rootRt.offsetMin = Vector2.zero;
+            rootRt.offsetMax = Vector2.zero;
+
+            GameObject bg = CreatePanel("Background", root.transform, new Color(0.14f, 0.18f, 0.24f, 1f),
+                new Vector2(0f, 0.25f), new Vector2(1f, 0.75f));
+
+            GameObject fillArea = new GameObject("Fill Area");
+            fillArea.transform.SetParent(root.transform, false);
+            RectTransform fillAreaRt = fillArea.AddComponent<RectTransform>();
+            fillAreaRt.anchorMin = new Vector2(0f, 0.25f);
+            fillAreaRt.anchorMax = new Vector2(1f, 0.75f);
+            fillAreaRt.offsetMin = Vector2.zero;
+            fillAreaRt.offsetMax = Vector2.zero;
+
+            GameObject fill = CreatePanel("Fill", fillArea.transform, new Color(0.18f, 0.68f, 0.88f, 1f),
+                Vector2.zero, Vector2.one);
+
+            GameObject handleArea = new GameObject("Handle Slide Area");
+            handleArea.transform.SetParent(root.transform, false);
+            RectTransform handleAreaRt = handleArea.AddComponent<RectTransform>();
+            handleAreaRt.anchorMin = Vector2.zero;
+            handleAreaRt.anchorMax = Vector2.one;
+            handleAreaRt.offsetMin = new Vector2(8f, 0f);
+            handleAreaRt.offsetMax = new Vector2(-8f, 0f);
+
+            GameObject handle = new GameObject("Handle");
+            handle.transform.SetParent(handleArea.transform, false);
+            RectTransform handleRt = handle.AddComponent<RectTransform>();
+            handleRt.sizeDelta = new Vector2(18f, 0f);
+            handleRt.anchorMin = new Vector2(0f, 0f);
+            handleRt.anchorMax = new Vector2(0f, 1f);
+            Image handleImg = handle.AddComponent<Image>();
+            handleImg.color = new Color(0.95f, 0.96f, 0.98f, 1f);
+
+            Slider slider = root.AddComponent<Slider>();
+            slider.fillRect = fill.GetComponent<RectTransform>();
+            slider.handleRect = handleRt;
+            slider.targetGraphic = handleImg;
+            slider.direction = Slider.Direction.LeftToRight;
+            return slider;
         }
 
         private static void CreateCeilingLight(Transform parent, string name, Vector3 localPos)
@@ -1735,17 +2033,23 @@ namespace SELab.Editor
 
         private static MaterialSet CreateOrLoadMaterials()
         {
+            Texture2D gravelTex = SubstationArtAssets.GetOrCreateGravelTexture();
+            Texture2D concreteTex = SubstationArtAssets.GetOrCreateConcreteTexture();
+            Texture2D steelTex = SubstationArtAssets.GetOrCreateGalvanizedSteelTexture();
+            Texture2D stripeTex = SubstationArtAssets.GetOrCreateSafetyStripeTexture();
+            Texture2D floorTex = SubstationArtAssets.GetOrCreateControlFloorTexture();
+
             return new MaterialSet
             {
-                Gravel = CreateOrUpdateMaterial("M_Gravel", new Color(0.32f, 0.31f, 0.29f, 1f), 0f, 0.15f),
-                Concrete = CreateOrUpdateMaterial("M_Concrete", new Color(0.55f, 0.56f, 0.57f, 1f), 0f, 0.25f),
-                Steel = CreateOrUpdateMaterial("M_Steel", new Color(0.45f, 0.49f, 0.53f, 1f), 0.7f, 0.5f),
+                Gravel = CreateOrUpdateMaterial("M_Gravel", new Color(0.45f, 0.44f, 0.42f, 1f), 0f, 0.15f, null, gravelTex, new Vector2(24f, 24f)),
+                Concrete = CreateOrUpdateMaterial("M_Concrete", new Color(0.68f, 0.69f, 0.70f, 1f), 0f, 0.25f, null, concreteTex, new Vector2(2f, 2f)),
+                Steel = CreateOrUpdateMaterial("M_Steel", new Color(0.56f, 0.60f, 0.64f, 1f), 0.72f, 0.52f, null, steelTex, new Vector2(2f, 2f)),
                 Porcelain = CreateOrUpdateMaterial("M_Porcelain", new Color(0.52f, 0.32f, 0.24f, 1f), 0.1f, 0.75f),
                 Copper = CreateOrUpdateMaterial("M_Copper", new Color(0.82f, 0.48f, 0.25f, 1f), 0.85f, 0.65f),
                 Aluminum = CreateOrUpdateMaterial("M_Aluminum", new Color(0.76f, 0.79f, 0.82f, 1f), 0.85f, 0.7f),
                 TransformerTank = CreateOrUpdateMaterial("M_TransformerTank", new Color(0.24f, 0.34f, 0.28f, 1f), 0.3f, 0.45f),
                 CabinetDark = CreateOrUpdateMaterial("M_CabinetDark", new Color(0.18f, 0.21f, 0.25f, 1f), 0.35f, 0.4f),
-                ControlHouseWall = CreateOrUpdateMaterial("M_ControlHouseWall", new Color(0.74f, 0.73f, 0.70f, 1f), 0f, 0.2f),
+                ControlHouseWall = CreateOrUpdateMaterial("M_ControlHouseWall", new Color(0.78f, 0.77f, 0.74f, 1f), 0f, 0.2f, null, concreteTex, new Vector2(3f, 2f)),
                 Glass = CreateGlassMaterial("M_Glass"),
                 GroundGreen = CreateOrUpdateMaterial("M_GroundGreen", new Color(0.14f, 0.62f, 0.24f, 1f), 0.2f, 0.5f),
                 CapacitorCan = CreateOrUpdateMaterial("M_CapacitorCan", new Color(0.32f, 0.44f, 0.56f, 1f), 0.6f, 0.6f),
@@ -1759,12 +2063,17 @@ namespace SELab.Editor
                 ModeLamp = CreateOrUpdateMaterial("M_ModeLamp", new Color(0.15f, 0.78f, 0.95f, 1f), 0f, 0.8f, new Color(0.15f, 0.78f, 0.95f, 1f)),
                 DroneChassis = CreateOrUpdateMaterial("M_DroneChassis", new Color(0.84f, 0.88f, 0.92f, 1f), 0.35f, 0.72f),
                 DroneVisor = CreateOrUpdateMaterial("M_DroneVisor", new Color(0.10f, 0.88f, 1.0f, 1f), 0f, 0.85f, new Color(0.10f, 0.88f, 1.0f, 1f) * 1.4f),
-                DroneBeam = CreateOrUpdateMaterial("M_DroneBeam", new Color(0.15f, 0.92f, 1.0f, 1f), 0f, 0.8f, new Color(0.15f, 0.92f, 1.0f, 1f) * 1.6f)
+                DroneBeam = CreateOrUpdateMaterial("M_DroneBeam", new Color(0.15f, 0.92f, 1.0f, 1f), 0f, 0.8f, new Color(0.15f, 0.92f, 1.0f, 1f) * 1.6f),
+                SafetyStripe = CreateOrUpdateMaterial("M_SafetyStripe", Color.white, 0f, 0.35f, null, stripeTex, new Vector2(8f, 1f)),
+                ControlFloor = CreateOrUpdateMaterial("M_ControlFloor", Color.white, 0.25f, 0.55f, null, floorTex, new Vector2(8f, 4f)),
+                LedStrip = CreateOrUpdateMaterial("M_LedStrip", new Color(0.95f, 0.98f, 1f, 1f), 0f, 0.8f, new Color(0.95f, 0.98f, 1f, 1f) * 1.8f),
+                OilPitGravel = CreateOrUpdateMaterial("M_OilPitGravel", new Color(0.24f, 0.24f, 0.26f, 1f), 0f, 0.12f, null, gravelTex, new Vector2(4f, 4f))
             };
         }
 
         private static Material CreateOrUpdateMaterial(
-            string assetName, Color baseColor, float metallic, float smoothness, Color? emission = null)
+            string assetName, Color baseColor, float metallic, float smoothness,
+            Color? emission = null, Texture2D albedoTex = null, Vector2? tiling = null)
         {
             string path = $"{MaterialsFolder}/{assetName}.mat";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -1784,6 +2093,11 @@ namespace SELab.Editor
             mat.color = baseColor;
             mat.SetFloat("_Metallic", metallic);
             mat.SetFloat("_Smoothness", smoothness);
+            mat.SetTexture("_BaseMap", albedoTex);
+            mat.mainTexture = albedoTex;
+            Vector2 scale = tiling ?? Vector2.one;
+            mat.SetTextureScale("_BaseMap", scale);
+            mat.mainTextureScale = scale;
 
             if (emission.HasValue)
             {

@@ -116,3 +116,15 @@ Slice 2 expands the station from the single-bay MVP to the full reference 69/13.
   - Procedural flying drone with hover bob, mood-reactive visor (Cyan/Amber/Red), holographic pointer beam, and `AudioClip.Create` hover hum + robotic chirps.
   - Controls (`UnityEngine.InputSystem`, modal-guarded): `[T]` Summon/Dismiss, `[G]` Toggle 11-stop power-flow Guided Tour / Proctor Follow, `[N]` Next Tour Stop, `[R]` Repeat / Hint.
   - Subscribes to `LabScenarioEngine`, `InterlockEngine`, `FaultEvent`, and `AlarmAnnunciator` to point out lab objectives and explain interlock blocks, faults, and relay trips in plain EE terms.
+
+---
+
+## Slice 5A — Visual & Lighting Polish, Main Menu, Pause/Settings & Build Setup
+- **Procedural PBR Textures (`SubstationArtAssets`):** Generates tileable `.png` textures under `Assets/Textures/` (`T_SwitchyardGravel`, `T_WeatheredConcrete`, `T_GalvanizedSteel`, `T_SafetyStripe`, `T_ControlFloor`) bound to URP Lit materials.
+- **3D Substation Visuals & Daylight Lighting (`GreyboxSubstationSlice2Builder`):**
+  - Transformers (`TR-1`, `TR-2`): oil containment gravel pit curbing + safety apron, conservator expansion tank + Buchholz relay pipe/housing, 6-fin side radiator arrays, stacked-shed porcelain HV/LV bushings.
+  - Switchgear & Gantries: stacked porcelain insulator sheds, gantry diagonal lattice bracing, yellow/black breaker bay safety striping, `69 kV DANGER` / `13.8 kV CAUTION` warning signs, perimeter concrete curb, Control House roof fascia, window mullions, and ceiling LED strips.
+  - Warm daylight directional light + `AmbientMode.Trilight` + lightweight `Skybox/Procedural` + subtle exponential fog.
+- **Front-End Main Menu & Pause/Settings (`SessionLaunchConfig`, `MainMenuUI`, `PauseMenuUI`, `MainMenuSceneBuilder`):**
+  - `Assets/Scenes/MainMenu.unity` (Build index 0) with **Start Guided Tour**, **Structured EE Labs (1–4)**, **Free Sandbox Mode**, **Controls & Safety Reference**, and **Quit**; `Assets/Scenes/Substation_Slice2.unity` (Build index 1).
+  - `[Esc]` Pause & Settings Menu with live `Mouse Sensitivity` and `Master Volume` sliders persisted in `PlayerPrefs`, `Reset Station`, `Return to Main Menu`, and `Quit` — prioritized cleanly after Focus Mode and all blocking modals.

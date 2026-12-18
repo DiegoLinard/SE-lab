@@ -33,6 +33,7 @@ namespace SELab.Player
         public bool IsFocused { get; private set; }
         public bool IsTransitioning => _state == FocusState.Focusing || _state == FocusState.Returning;
         public Transform CurrentFocusAnchor => _activeFocusAnchor;
+        public int LastExitedFrame { get; private set; } = -1;
 
         public event Action<bool> OnFocusModeChanged;
 
@@ -191,6 +192,7 @@ namespace SELab.Player
             _activeFocusAnchor = null;
             _tweenElapsed = 0f;
             _state = FocusState.Returning;
+            LastExitedFrame = Time.frameCount;
         }
 
         private void CompleteReturn()

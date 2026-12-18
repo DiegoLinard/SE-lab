@@ -63,6 +63,40 @@ namespace SELab.World
             {
                 thermalCameraHud.OnThermalTargetScanned += NotifyThermalScanned;
             }
+
+            if (SessionLaunchConfig.TryConsumePendingLaunch(out SessionEntryMode entryMode))
+            {
+                ApplySessionEntryMode(entryMode);
+            }
+        }
+
+        private void ApplySessionEntryMode(SessionEntryMode entryMode)
+        {
+            switch (entryMode)
+            {
+                case SessionEntryMode.GuidedTour:
+                    GuideDroneController drone = FindFirstObjectByType<GuideDroneController>();
+                    if (drone != null)
+                    {
+                        drone.StartGuidedTour();
+                    }
+                    break;
+                case SessionEntryMode.Lab1:
+                    StartLabScenario(LabScenarioId.Lab1SafeIsolationN1);
+                    break;
+                case SessionEntryMode.Lab2:
+                    StartLabScenario(LabScenarioId.Lab2VoltageAndPowerFactor);
+                    break;
+                case SessionEntryMode.Lab3:
+                    StartLabScenario(LabScenarioId.Lab3ThermalAndProtection);
+                    break;
+                case SessionEntryMode.Lab4:
+                    StartLabScenario(LabScenarioId.Lab4ParallelSynchrocheck);
+                    break;
+                case SessionEntryMode.Sandbox:
+                default:
+                    break;
+            }
         }
 
         private void Update()

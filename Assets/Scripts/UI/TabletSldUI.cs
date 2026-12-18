@@ -73,6 +73,9 @@ namespace SELab.UI
         private string _selectedTargetId = "TR-1";
         private bool _diagramBuilt;
 
+        public bool IsOpen => _isOpen;
+        public int LastClosedFrame { get; private set; } = -1;
+
         private void Awake()
         {
             if (substationController == null) substationController = FindFirstObjectByType<SubstationController>();
@@ -210,6 +213,7 @@ namespace SELab.UI
             }
 
             _isOpen = false;
+            LastClosedFrame = Time.frameCount;
             if (tabletRoot != null)
             {
                 tabletRoot.SetActive(false);
@@ -238,6 +242,11 @@ namespace SELab.UI
             }
             else
             {
+                if (toolManager != null && !toolManager.InputEnabled)
+                {
+                    return;
+                }
+
                 Open();
             }
         }

@@ -32,6 +32,11 @@ namespace SELab.Player
 
         public Transform CameraPivot => cameraPivot;
         public bool IsMovementEnabled { get; private set; } = true;
+        public float MouseSensitivity
+        {
+            get => mouseSensitivity;
+            set => mouseSensitivity = Mathf.Clamp(value, 0.04f, 0.50f);
+        }
 
         private void Awake()
         {
