@@ -69,6 +69,16 @@ namespace SELab.World
         [SerializeField] private Text warningBannerText;
         [SerializeField] private Button btnResetStation;
 
+        [Header("Slice 2 Panel 4 (Protection & Annunciator)")]
+        [SerializeField] private Image[] annunciatorTileImages;
+        [SerializeField] private Text[] annunciatorTileTexts;
+        [SerializeField] private Text synchrocheckText;
+        [SerializeField] private Button btnAckAlarms;
+        [SerializeField] private Button btnResetTargets;
+        [SerializeField] private Button btnInject50F2;
+        [SerializeField] private Button btnInject87Tr1;
+        [SerializeField] private Button btnClearFaults;
+
         private readonly List<Material> _highlightMaterials = new List<Material>();
 
         private void Awake()
@@ -91,6 +101,7 @@ namespace SELab.World
                 substationController.OnGridUpdated += HandleGridUpdated;
                 substationController.OnInterlocksChanged += HandleInterlocksChanged;
                 substationController.OnStationReset += HandleGridUpdated;
+                substationController.OnAlarmsUpdated += HandleAlarmsUpdated;
             }
         }
 
@@ -101,7 +112,18 @@ namespace SELab.World
                 substationController.OnGridUpdated -= HandleGridUpdated;
                 substationController.OnInterlocksChanged -= HandleInterlocksChanged;
                 substationController.OnStationReset -= HandleGridUpdated;
+                substationController.OnAlarmsUpdated -= HandleAlarmsUpdated;
             }
+        }
+
+        private void Update()
+        {
+            if (panelMode != ControlPanelMode.ProtectionAndAnnunciator || substationController == null)
+            {
+                return;
+            }
+
+            UpdateAnnunciatorTiles(substationController.Engine.Annunciator);
         }
 
         private void Start()
@@ -253,6 +275,39 @@ namespace SELab.World
             btnResetStation = resetBtn;
         }
 
+        public void ConfigureProtectionPanel(
+            SubstationController controller,
+            FocusCameraController focusController,
+            Transform anchor,
+            Canvas canvas,
+            Renderer[] highlights,
+            string displayName,
+            Text syncText,
+            Image[] tileImages,
+            Text[] tileTexts,
+            Button ackBtn,
+            Button resetTargetsBtn,
+            Button inject50Btn,
+            Button inject87Btn,
+            Button clearFaultsBtn)
+        {
+            panelMode = ControlPanelMode.ProtectionAndAnnunciator;
+            panelDisplayName = displayName;
+            substationController = controller;
+            focusCameraController = focusController;
+            focusAnchor = anchor;
+            worldCanvas = canvas;
+            highlightRenderers = highlights;
+            synchrocheckText = syncText;
+            annunciatorTileImages = tileImages;
+            annunciatorTileTexts = tileTexts;
+            btnAckAlarms = ackBtn;
+            btnResetTargets = resetTargetsBtn;
+            btnInject50F2 = inject50Btn;
+            btnInject87Tr1 = inject87Btn;
+            btnClearFaults = clearFaultsBtn;
+        }
+
         public string GetInteractionPrompt(ToolType activeTool)
         {
             return $"[LMB / E] Operate {panelDisplayName} (Focus Mode)";
@@ -337,6 +392,25 @@ namespace SELab.World
                     btnResetStation.onClick.AddListener(() => substationController?.ResetStation());
                 }
             }
+            else if (panelMode == ControlPanelMode.ProtectionAndAnnunciator)
+            {
+                BindSimpleButton(btnAckAlarms, () => substationController?.AcknowledgeAllAlarms());
+                BindSimpleButton(btnResetTargets, () => substationController?.ResetClearedAlarms());
+                BindSimpleButton(btnInject50F2, () => substationController?.InjectFeederOvercurrentFault("52-F2"));
+                BindSimpleButton(btnInject87Tr1, () => substationController?.InjectTransformerInternalFault("TR-1"));
+                BindSimpleButton(btnClearFaults, () => substationController?.ClearInjectedFaults());
+            }
+        }
+
+        private static void BindSimpleButton(Button button, System.Action action)
+        {
+            if (button == null || action == null)
+            {
+                return;
+            }
+
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(() => action());
         }
 
         private void BindTapButtons(string xfmrId)
@@ -397,6 +471,11 @@ namespace SELab.World
             RefreshDisplay();
         }
 
+        private void HandleAlarmsUpdated(AlarmAnnunciator annunciator)
+        {
+            RefreshDisplay();
+        }
+
         private void RefreshDisplay()
         {
             if (substationController == null)
@@ -417,6 +496,9 @@ namespace SELab.World
                     break;
                 case ControlPanelMode.StationTieAndDc:
                     RefreshStationTiePanel(engine);
+                    break;
+                case ControlPanelMode.ProtectionAndAnnunciator:
+                    RefreshProtectionPanel(engine);
                     break;
             }
         }
@@ -523,6 +605,69 @@ namespace SELab.World
 
             RefreshRowSwitches(engine);
             UpdateInterlocksVisual(engine.InterlocksEnabled);
+        }
+
+        private void RefreshProtectionPanel(SubstationEngine engine)
+        {
+            if (synchrocheckText != null)
+            {
+                bool inSync = engine.ProtectionRelays.EvaluateSynchrocheck(engine, out _, out double deltaPct);
+                string syncStatus = inSync ? "IN SYNC (52-T PERMITTED)" : "OUT OF SYNC (52-T BLOCKED)";
+                synchrocheckText.text = $"ANSI 25 SYNCHROCHECK (BUS A vs B): ΔV = {deltaPct:F2}%  —  {syncStatus}";
+                synchrocheckText.color = inSync ? new Color(0.50f, 0.95f, 0.60f, 1f) : new Color(1.0f, 0.45f, 0.35f, 1f);
+            }
+
+            UpdateAnnunciatorTiles(engine.Annunciator);
+        }
+
+        private void UpdateAnnunciatorTiles(AlarmAnnunciator annunciator)
+        {
+            if (annunciator == null || annunciatorTileImages == null || annunciatorTileTexts == null)
+            {
+                return;
+            }
+
+            bool flashOn = Mathf.Sin(Time.unscaledTime * 8f) >= 0f;
+            IReadOnlyList<AlarmTile> tiles = annunciator.Tiles;
+            int count = Mathf.Min(tiles.Count, Mathf.Min(annunciatorTileImages.Length, annunciatorTileTexts.Length));
+
+            for (int i = 0; i < count; i++)
+            {
+                AlarmTile tile = tiles[i];
+                Image img = annunciatorTileImages[i];
+                Text txt = annunciatorTileTexts[i];
+
+                if (txt != null)
+                {
+                    txt.text = $"[{tile.AnsiCode}]\n{tile.Label}";
+                }
+
+                if (img == null)
+                {
+                    continue;
+                }
+
+                Color baseLit = tile.IsTripCritical
+                    ? new Color(0.86f, 0.16f, 0.14f, 1f)
+                    : new Color(0.92f, 0.58f, 0.10f, 1f);
+
+                switch (tile.State)
+                {
+                    case AlarmState.ActiveUnacked:
+                        img.color = flashOn ? baseLit : new Color(0.24f, 0.10f, 0.10f, 1f);
+                        break;
+                    case AlarmState.ActiveAcked:
+                        img.color = baseLit;
+                        break;
+                    case AlarmState.Cleared:
+                        img.color = new Color(0.16f, 0.38f, 0.44f, 1f);
+                        break;
+                    case AlarmState.Normal:
+                    default:
+                        img.color = new Color(0.12f, 0.15f, 0.20f, 1f);
+                        break;
+                }
+            }
         }
 
         private void RefreshRowSwitches(SubstationEngine engine)

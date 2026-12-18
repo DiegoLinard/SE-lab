@@ -33,6 +33,7 @@ namespace SELab.Sim
         public double CirculatingReactivePowerMvar { get; internal set; }
         public double TopOilTemperatureC { get; internal set; } = ThermalModel.AmbientTemperatureC;
         public double HotSpotTemperatureC { get; internal set; } = ThermalModel.AmbientTemperatureC;
+        public bool HasInternalFault { get; internal set; }
         public double TemperatureC => HotSpotTemperatureC;
         public bool IsThermalWarning => HotSpotTemperatureC >= ThermalModel.TransformerWarningTempC;
         public bool IsOverloaded => LoadingPercent > 100.0;

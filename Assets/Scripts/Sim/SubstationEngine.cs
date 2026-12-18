@@ -28,6 +28,8 @@ namespace SELab.Sim
 
         public bool InterlocksEnabled { get; set; } = true;
         public InterlockEngine InterlockEngine { get; }
+        public AlarmAnnunciator Annunciator { get; }
+        public ProtectionRelayEngine ProtectionRelays { get; }
 
         public bool IsDcControlPowerAvailable => !TryGetSwitch("DC-MAIN", out SwitchDevice dcMain) || dcMain.IsClosed;
         public bool IsBatteryChargerEnergized => !TryGetNode("NODE_F4_AUX", out BusNode aux) || aux.State == EnergizationState.Energized13kV;
@@ -59,6 +61,8 @@ namespace SELab.Sim
             }
 
             InterlockEngine = interlockEngine ?? new InterlockEngine();
+            Annunciator = new AlarmAnnunciator();
+            ProtectionRelays = new ProtectionRelayEngine();
 
             foreach (BusNode node in nodes)
             {
@@ -345,6 +349,111 @@ namespace SELab.Sim
                     node.BusCurrentAmps, node.RatedCurrentAmps, node.HasLooseClampFault);
                 node.TemperatureC = ThermalModel.Approach(
                     node.TemperatureC, targetTemp, dt, ThermalModel.ConductorTimeConstantSec);
+            }
+
+            ProtectionRelays.EvaluateThermalProtection(this);
+        }
+
+        public FaultEvent InjectFeederOvercurrentFault(string breakerId)
+        {
+            SwitchDevice breaker = GetSwitch(breakerId);
+            List<string> tripped = new List<string>();
+            if (breaker.IsClosed)
+            {
+                breaker.State = SwitchState.Open;
+                tripped.Add(breaker.Id);
+            }
+
+            string faultNode = !string.IsNullOrEmpty(breaker.ToNodeId) ? breaker.ToNodeId : breaker.FromNodeId;
+            double faultKa = breaker.DeviceType == SwitchDeviceType.CircuitBreaker ? 6.80 : 4.20;
+
+            RecalculateGrid();
+            Annunciator.LatchTripAlarm("ALM_50_51", $"50/51 Instantaneous Overcurrent Trip on {breaker.Id} ({faultKa:F2} kA).");
+
+            FaultEvent fault = new FaultEvent(
+                FaultType.OvercurrentTrip50_51,
+                breaker.Id,
+                SwitchState.Open,
+                faultNode,
+                faultKa,
+                tripped,
+                $"ANSI 50/51 OVERCURRENT TRIP: '{breaker.Id}' cleared a {faultKa:F2} kA fault at '{faultNode}'.",
+                $"An external phase fault on '{faultNode}' exceeded the 50/51 instantaneous pickup threshold. " +
+                $"Protective relay 50/51 tripped '{breaker.Id}' to isolate the faulted section while keeping healthy buses energized.");
+
+            OnFaultTriggered?.Invoke(fault);
+            OnGridUpdated?.Invoke(this);
+            return fault;
+        }
+
+        public FaultEvent InjectTransformerInternalFault(string transformerId)
+        {
+            TransformerDevice xfmr = GetTransformer(transformerId);
+            xfmr.HasInternalFault = true;
+
+            List<string> tripped = new List<string>();
+            TripAttachedBreakers(xfmr.PrimaryNodeId, tripped);
+            TripAttachedBreakers(xfmr.SecondaryNodeId, tripped);
+
+            double faultKa = 9.20;
+            string diffTile = string.Equals(xfmr.Id, "TR-2", StringComparison.Ordinal) ? "ALM_87T_TR2" : "ALM_87T_TR1";
+            string gasTile = string.Equals(xfmr.Id, "TR-2", StringComparison.Ordinal) ? "ALM_63_TR2" : "ALM_63_TR1";
+
+            RecalculateGrid();
+            Annunciator.LatchTripAlarm(diffTile, $"87T Differential Trip on {xfmr.Id} ({faultKa:F2} kA).");
+            Annunciator.LatchTripAlarm(gasTile, $"63 Buchholz Sudden Pressure Trip on {xfmr.Id}.");
+
+            FaultEvent fault = new FaultEvent(
+                FaultType.TransformerDifferential87T,
+                xfmr.Id,
+                SwitchState.Open,
+                xfmr.PrimaryNodeId,
+                faultKa,
+                tripped,
+                $"ANSI 87T + 63 TRIP: '{xfmr.Id}' internal winding/gas fault ({faultKa:F2} kA).",
+                $"Differential current ($I_1 \\neq I_2$ on 87T) and sudden oil/gas pressure (63 Buchholz) detected an internal fault inside '{xfmr.Id}'. " +
+                $"Lockout relay 86T tripped both HV and LV breakers ({FormatBreakerList(tripped)}). Acknowledge alarms, isolate '{xfmr.Id}' via 89-L*, and transfer load via 52-T.");
+
+            OnFaultTriggered?.Invoke(fault);
+            OnGridUpdated?.Invoke(this);
+            return fault;
+        }
+
+        public void ClearInjectedFaults()
+        {
+            foreach (TransformerDevice xfmr in _transformers.Values)
+            {
+                xfmr.HasInternalFault = false;
+            }
+
+            Annunciator.SetCondition("ALM_50_51", false);
+            Annunciator.SetCondition("ALM_87T_TR1", false);
+            Annunciator.SetCondition("ALM_87T_TR2", false);
+            Annunciator.SetCondition("ALM_63_TR1", false);
+            Annunciator.SetCondition("ALM_63_TR2", false);
+
+            RecalculateGrid();
+            OnGridUpdated?.Invoke(this);
+        }
+
+        private void TripAttachedBreakers(string nodeId, List<string> tripped)
+        {
+            if (!_switchesByNode.TryGetValue(nodeId, out List<SwitchDevice> switches))
+            {
+                return;
+            }
+
+            for (int i = 0; i < switches.Count; i++)
+            {
+                SwitchDevice sw = switches[i];
+                if (sw.DeviceType == SwitchDeviceType.CircuitBreaker && sw.IsClosed)
+                {
+                    sw.State = SwitchState.Open;
+                    if (!tripped.Contains(sw.Id))
+                    {
+                        tripped.Add(sw.Id);
+                    }
+                }
             }
         }
 
@@ -648,6 +757,7 @@ namespace SELab.Sim
             SolveMvIslandsAndTransformers();
             AccumulateHvBranchCurrents();
             ComputePhasorTelemetry();
+            ProtectionRelays?.EvaluateGridProtection(this);
         }
 
         private void PropagateGroundState()

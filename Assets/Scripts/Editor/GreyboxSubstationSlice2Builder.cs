@@ -778,42 +778,45 @@ namespace SELab.Editor
             GameObject house = new GameObject("ControlHouse");
             house.transform.SetParent(parent, false);
 
-            // Floor & roof: X in [-7, +7], Z in [-18.5, -11.5]
-            CreateBox("Floor", house.transform, new Vector3(0f, 0.05f, -15.0f), new Vector3(14.2f, 0.1f, 7.2f), mats.Concrete);
-            CreateBox("Roof", house.transform, new Vector3(0f, 3.85f, -15.0f), new Vector3(14.4f, 0.25f, 7.4f), mats.Concrete);
+            // Floor & roof: X in [-8.6, +8.6], Z in [-18.5, -11.5]
+            CreateBox("Floor", house.transform, new Vector3(0f, 0.05f, -15.0f), new Vector3(17.4f, 0.1f, 7.2f), mats.Concrete);
+            CreateBox("Roof", house.transform, new Vector3(0f, 3.85f, -15.0f), new Vector3(17.6f, 0.25f, 7.4f), mats.Concrete);
 
-            CreateBox("Wall_South", house.transform, new Vector3(0f, 1.95f, -18.5f), new Vector3(14.0f, 3.7f, 0.2f), mats.ControlHouseWall);
-            CreateBox("Wall_West", house.transform, new Vector3(-7.0f, 1.95f, -15.0f), new Vector3(0.2f, 3.7f, 7.0f), mats.ControlHouseWall);
-            CreateBox("Wall_East", house.transform, new Vector3(7.0f, 1.95f, -15.0f), new Vector3(0.2f, 3.7f, 7.0f), mats.ControlHouseWall);
+            CreateBox("Wall_South", house.transform, new Vector3(0f, 1.95f, -18.5f), new Vector3(17.2f, 3.7f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_West", house.transform, new Vector3(-8.6f, 1.95f, -15.0f), new Vector3(0.2f, 3.7f, 7.0f), mats.ControlHouseWall);
+            CreateBox("Wall_East", house.transform, new Vector3(8.6f, 1.95f, -15.0f), new Vector3(0.2f, 3.7f, 7.0f), mats.ControlHouseWall);
 
-            // North wall (Z = -11.5): open doorway at X = [-6.6, -4.8], wide observation window X = [-4.4, +6.2]
-            CreateBox("Wall_North_DoorLintel", house.transform, new Vector3(-5.7f, 3.20f, -11.5f), new Vector3(2.4f, 1.2f, 0.2f), mats.ControlHouseWall);
-            CreateBox("Wall_North_Pillar", house.transform, new Vector3(-4.5f, 1.95f, -11.5f), new Vector3(0.5f, 3.7f, 0.2f), mats.ControlHouseWall);
-            CreateBox("Wall_North_WindowSill", house.transform, new Vector3(1.1f, 0.72f, -11.5f), new Vector3(10.8f, 1.45f, 0.2f), mats.ControlHouseWall);
-            CreateBox("Wall_North_WindowHeader", house.transform, new Vector3(1.1f, 3.52f, -11.5f), new Vector3(10.8f, 0.56f, 0.2f), mats.ControlHouseWall);
-            CreateBox("Wall_North_EastPier", house.transform, new Vector3(6.6f, 1.95f, -11.5f), new Vector3(0.8f, 3.7f, 0.2f), mats.ControlHouseWall);
-            CreateBox("ObservationWindow_Glass", house.transform, new Vector3(1.1f, 2.34f, -11.5f), new Vector3(10.6f, 1.78f, 0.05f), mats.Glass);
+            // North wall (Z = -11.5): open doorway at X = [-8.2, -6.2], wide observation window X = [-5.6, +7.8]
+            CreateBox("Wall_North_DoorLintel", house.transform, new Vector3(-7.2f, 3.20f, -11.5f), new Vector3(2.8f, 1.2f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_North_Pillar", house.transform, new Vector3(-5.9f, 1.95f, -11.5f), new Vector3(0.6f, 3.7f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_North_WindowSill", house.transform, new Vector3(1.1f, 0.72f, -11.5f), new Vector3(13.6f, 1.45f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_North_WindowHeader", house.transform, new Vector3(1.1f, 3.52f, -11.5f), new Vector3(13.6f, 0.56f, 0.2f), mats.ControlHouseWall);
+            CreateBox("Wall_North_EastPier", house.transform, new Vector3(8.2f, 1.95f, -11.5f), new Vector3(0.8f, 3.7f, 0.2f), mats.ControlHouseWall);
+            CreateBox("ObservationWindow_Glass", house.transform, new Vector3(1.1f, 2.34f, -11.5f), new Vector3(13.4f, 1.78f, 0.05f), mats.Glass);
 
             // Interior ceiling lights
-            CreateCeilingLight(house.transform, "Light_West", new Vector3(-3.2f, 3.4f, -14.8f));
-            CreateCeilingLight(house.transform, "Light_East", new Vector3(3.2f, 3.4f, -14.8f));
+            CreateCeilingLight(house.transform, "Light_West", new Vector3(-4.0f, 3.4f, -14.8f));
+            CreateCeilingLight(house.transform, "Light_East", new Vector3(4.0f, 3.4f, -14.8f));
 
-            CreateWorldLabel(house.transform, "CONTROL HOUSE (DUAL BAY)", new Vector3(-5.7f, 3.45f, -11.3f), font);
+            CreateWorldLabel(house.transform, "CONTROL HOUSE (DUAL BAY)", new Vector3(-7.2f, 3.45f, -11.3f), font);
 
-            // Three side-by-side panels
+            // Four side-by-side panels
             BuildBayControlPanel(house.transform, "ControlPanel_1_Bay1", "Panel 1 (Bay 1 & Bus A)",
                 ControlPanelMode.Bay1BusA, "BUS_A_13KV", "TR-1",
                 new[] { "52-L1", "52-T1", "52-F1", "52-F4" },
                 new[] { "52-L1 (69kV)", "52-T1 (TR-1)", "52-F1 (Urban)", "52-F4 (Aux)" },
-                new Vector3(-3.4f, 0f, -12.6f), controller, focusCam, mainCamera, mats, font);
+                new Vector3(-4.55f, 0f, -12.6f), controller, focusCam, mainCamera, mats, font);
 
             BuildBayControlPanel(house.transform, "ControlPanel_2_Bay2", "Panel 2 (Bay 2 & Bus B)",
                 ControlPanelMode.Bay2BusB, "BUS_B_13KV", "TR-2",
                 new[] { "52-L2", "52-T2", "52-F2", "52-F3" },
                 new[] { "52-L2 (69kV)", "52-T2 (TR-2)", "52-F2 (Ind.)", "52-F3 (CapBank)" },
-                new Vector3(0.0f, 0f, -12.6f), controller, focusCam, mainCamera, mats, font);
+                new Vector3(-1.50f, 0f, -12.6f), controller, focusCam, mainCamera, mats, font);
 
-            BuildStationTieControlPanel(house.transform, new Vector3(3.4f, 0f, -12.6f),
+            BuildStationTieControlPanel(house.transform, new Vector3(1.55f, 0f, -12.6f),
+                controller, focusCam, mainCamera, mats, font);
+
+            BuildProtectionControlPanel(house.transform, new Vector3(4.60f, 0f, -12.6f),
                 controller, focusCam, mainCamera, mats, font);
 
             // 125 V DC Battery Rack & physical DC-MAIN switch cabinet on East wall
@@ -944,6 +947,66 @@ namespace SELab.Editor
                 interlocksBtn, interlocksTxt, interlocksImg, resetBtn, modeBtns, modeTxts);
         }
 
+        private static void BuildProtectionControlPanel(
+            Transform parent,
+            Vector3 localPos,
+            SubstationController controller,
+            FocusCameraController focusCam,
+            Camera mainCamera,
+            MaterialSet mats,
+            Font font)
+        {
+            CreatePanelCabinetFrame(parent, "ControlPanel_4_Protection", localPos, mainCamera, mats,
+                out GameObject panelGo, out Transform focusAnchor, out Canvas canvas, out Renderer[] highlights);
+
+            Text header = CreateUiText("Header", canvas.transform, font, "PANEL 4 — ANSI PROTECTION & ANNUNCIATOR",
+                19, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.88f), new Vector2(0.98f, 0.97f));
+            header.raycastTarget = false;
+
+            Text syncTxt = CreateUiText("SynchrocheckText", canvas.transform, font, "ANSI 25 SYNCHROCHECK: IN SYNC",
+                14, FontStyle.Bold, new Color(0.50f, 0.95f, 0.60f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.03f, 0.78f), new Vector2(0.97f, 0.87f));
+
+            // 10-tile Annunciator Grid (2 rows x 5 cols)
+            Image[] tileImgs = new Image[10];
+            Text[] tileTxts = new Text[10];
+            for (int i = 0; i < 10; i++)
+            {
+                int row = i / 5;
+                int col = i % 5;
+                float xMin = 0.03f + (col * 0.19f);
+                float xMax = xMin + 0.178f;
+                float yMax = row == 0 ? 0.75f : 0.56f;
+                float yMin = yMax - 0.17f;
+
+                GameObject tileGo = CreatePanel($"Tile_{i}", canvas.transform, new Color(0.12f, 0.15f, 0.20f, 1f),
+                    new Vector2(xMin, yMin), new Vector2(xMax, yMax));
+                tileImgs[i] = tileGo.GetComponent<Image>();
+                tileTxts[i] = CreateUiText("Lbl", tileGo.transform, font, $"TILE {i}",
+                    11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
+                    new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f));
+            }
+
+            Button ackBtn = CreateUiButton("BtnAckAlarms", canvas.transform, font, "ACK ALARMS",
+                new Color(0.75f, 0.45f, 0.10f, 1f), new Vector2(0.03f, 0.23f), new Vector2(0.49f, 0.36f));
+            Button resetTargetsBtn = CreateUiButton("BtnResetTargets", canvas.transform, font, "RESET TARGETS",
+                new Color(0.20f, 0.36f, 0.52f, 1f), new Vector2(0.51f, 0.23f), new Vector2(0.97f, 0.36f));
+
+            Button inj50Btn = CreateUiButton("BtnTest50F2", canvas.transform, font, "TEST 50/51 (52-F2)",
+                new Color(0.58f, 0.18f, 0.16f, 1f), new Vector2(0.03f, 0.08f), new Vector2(0.34f, 0.20f));
+            Button inj87Btn = CreateUiButton("BtnTest87TR1", canvas.transform, font, "TEST 87T (TR-1)",
+                new Color(0.58f, 0.18f, 0.16f, 1f), new Vector2(0.36f, 0.08f), new Vector2(0.67f, 0.20f));
+            Button clearBtn = CreateUiButton("BtnClearFaults", canvas.transform, font, "CLEAR FAULTS",
+                new Color(0.16f, 0.50f, 0.28f, 1f), new Vector2(0.69f, 0.08f), new Vector2(0.97f, 0.20f));
+
+            ControlPanel3D panel3D = panelGo.AddComponent<ControlPanel3D>();
+            panel3D.ConfigureProtectionPanel(
+                controller, focusCam, focusAnchor, canvas, highlights,
+                "Panel 4 (Protection & Annunciator)",
+                syncTxt, tileImgs, tileTxts, ackBtn, resetTargetsBtn, inj50Btn, inj87Btn, clearBtn);
+        }
+
         private static void CreatePanelCabinetFrame(
             Transform parent,
             string goName,
@@ -1054,7 +1117,7 @@ namespace SELab.Editor
         {
             GameObject rackGo = new GameObject("BatteryRack_125VDC");
             rackGo.transform.SetParent(parent, false);
-            rackGo.transform.localPosition = new Vector3(6.1f, 0f, -15.8f);
+            rackGo.transform.localPosition = new Vector3(7.7f, 0f, -15.8f);
 
             CreateBox("RackFrame", rackGo.transform, new Vector3(0f, 0.95f, 0f), new Vector3(0.95f, 1.9f, 2.8f), mats.Steel);
             for (int tier = 0; tier < 2; tier++)
@@ -1071,7 +1134,7 @@ namespace SELab.Editor
             // Physical DC-MAIN Switch Cabinet
             GameObject dcSwGo = new GameObject("Switch_DC-MAIN");
             dcSwGo.transform.SetParent(parent, false);
-            dcSwGo.transform.localPosition = new Vector3(6.2f, 0f, -13.5f);
+            dcSwGo.transform.localPosition = new Vector3(7.8f, 0f, -13.5f);
 
             List<Renderer> highlights = new List<Renderer>();
             highlights.Add(CreateBox("Cabinet", dcSwGo.transform, new Vector3(0f, 1.15f, 0f), new Vector3(0.55f, 1.9f, 0.9f), mats.CabinetDark).GetComponent<Renderer>());
@@ -1278,9 +1341,9 @@ namespace SELab.Editor
             thermalHud.Configure(controller, toolManager, focusCam, mainCamera,
                 irRoot, spotText, hotspotBox, hotspotBg, hotspotTxt, scaleRaw);
 
-            // Clamp Meter / 3-Phase Phasor Probe Panel (Right-hand non-blocking)
+            // Clamp Meter / 3-Phase Phasor Probe Panel (Right-hand non-blocking, below Lab Checklist)
             GameObject probeRoot = CreatePanel("PhasorProbePanel", canvasGo.transform, new Color(0.05f, 0.08f, 0.12f, 0.92f),
-                new Vector2(0.67f, 0.14f), new Vector2(0.985f, 0.87f));
+                new Vector2(0.67f, 0.12f), new Vector2(0.985f, 0.74f));
             probeRoot.GetComponent<Image>().raycastTarget = false;
 
             Text probeHeader = CreateUiText("ProbeHeader", probeRoot.transform, font, "3-PHASE PHASOR PROBE [LIVE]",
@@ -1315,6 +1378,45 @@ namespace SELab.Editor
             PhasorProbeHUD phasorHud = canvasGo.AddComponent<PhasorProbeHUD>();
             phasorHud.Configure(controller, toolManager, focusCam, interactor, mainCamera,
                 probeRoot, probeHeader, waveRaw, polarRaw, probeReadout);
+
+            // Lab Objective Checklist (Top-Right) & Lab Selector Modal [F1]
+            GameObject checklistBox = CreatePanel("LabChecklistPanel", canvasGo.transform, new Color(0.06f, 0.09f, 0.13f, 0.88f),
+                new Vector2(0.67f, 0.755f), new Vector2(0.985f, 0.985f));
+            checklistBox.GetComponent<Image>().raycastTarget = false;
+            Text checklistHdr = CreateUiText("ChecklistHeader", checklistBox.transform, font, "EE LAB",
+                14, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.84f), new Vector2(0.96f, 0.97f));
+            Text checklistBody = CreateUiText("ChecklistBody", checklistBox.transform, font, string.Empty,
+                12, FontStyle.Normal, Color.white, TextAnchor.UpperLeft,
+                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.82f));
+            checklistBody.lineSpacing = 1.15f;
+            checklistBox.SetActive(false);
+
+            GameObject labModal = CreatePanel("LabSelectorModal", canvasGo.transform, new Color(0.06f, 0.08f, 0.12f, 0.96f),
+                new Vector2(0.24f, 0.16f), new Vector2(0.76f, 0.84f));
+            CreateUiText("LabModalTitle", labModal.transform, font, "SELECT EE LABORATORY SCENARIO [F1]",
+                22, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.86f), new Vector2(0.95f, 0.96f));
+
+            Button btnSandbox = CreateUiButton("BtnSandbox", labModal.transform, font, "SANDBOX MODE — Free Substation Operation",
+                new Color(0.20f, 0.34f, 0.48f, 1f), new Vector2(0.08f, 0.72f), new Vector2(0.92f, 0.82f));
+            Button btnLab1 = CreateUiButton("BtnLab1", labModal.transform, font, "LAB 1 — Safe N-1 Isolation & Grounding (TR-1)",
+                new Color(0.18f, 0.44f, 0.28f, 1f), new Vector2(0.08f, 0.58f), new Vector2(0.92f, 0.68f));
+            Button btnLab2 = CreateUiButton("BtnLab2", labModal.transform, font, "LAB 2 — Peak Voltage & Power Factor Regulation",
+                new Color(0.18f, 0.44f, 0.28f, 1f), new Vector2(0.08f, 0.44f), new Vector2(0.92f, 0.54f));
+            Button btnLab3 = CreateUiButton("BtnLab3", labModal.transform, font, "LAB 3 — Thermal & Protection Fault Hunting",
+                new Color(0.18f, 0.44f, 0.28f, 1f), new Vector2(0.08f, 0.30f), new Vector2(0.92f, 0.40f));
+            Button btnLab4 = CreateUiButton("BtnLab4", labModal.transform, font, "LAB 4 — Parallel Operation & Synchrocheck (ANSI 25)",
+                new Color(0.18f, 0.44f, 0.28f, 1f), new Vector2(0.08f, 0.16f), new Vector2(0.92f, 0.26f));
+            Button btnLabClose = CreateUiButton("BtnCloseLabModal", labModal.transform, font, "CLOSE [F1 / Esc]",
+                new Color(0.36f, 0.22f, 0.22f, 1f), new Vector2(0.35f, 0.04f), new Vector2(0.65f, 0.12f));
+
+            LabScenarioHUD labHud = canvasGo.AddComponent<LabScenarioHUD>();
+            labHud.Configure(controller, fps, focusCam, interactor, toolManager,
+                checklistBox, checklistHdr, checklistBody, labModal,
+                btnSandbox, btnLab1, btnLab2, btnLab3, btnLab4, btnLabClose);
+
+            controller.ConfigureDiagnostics(interactor, thermalHud);
         }
 
         private static void BuildEventSystem()

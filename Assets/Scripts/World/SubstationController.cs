@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using SELab.Player;
 using SELab.Sim;
+using SELab.Sim.Labs;
+using SELab.UI;
 using UnityEngine;
 
 namespace SELab.World
@@ -11,12 +14,16 @@ namespace SELab.World
     public sealed class SubstationController : MonoBehaviour
     {
         [SerializeField] private StationPreset stationPreset = StationPreset.Slice1SingleBay;
+        [SerializeField] private PlayerInteractor playerInteractor;
+        [SerializeField] private ThermalCameraHUD thermalCameraHud;
 
         private SubstationEngine _engine;
+        private readonly LabScenarioEngine _labEngine = new LabScenarioEngine();
         private readonly Dictionary<string, Transform> _equipmentAnchors = new Dictionary<string, Transform>(StringComparer.Ordinal);
         private float _thermalBroadcastTimer;
 
         public StationPreset Preset => stationPreset;
+        public LabScenarioEngine LabEngine => _labEngine;
 
         public SubstationEngine Engine
         {
@@ -33,10 +40,29 @@ namespace SELab.World
         public event Action<FaultEvent> OnFaultTriggered;
         public event Action<bool> OnInterlocksChanged;
         public event Action<SubstationEngine> OnStationReset;
+        public event Action<AlarmAnnunciator> OnAlarmsUpdated;
+        public event Action<LabScenarioEngine> OnLabStateUpdated;
 
         private void Awake()
         {
             EnsureInitialized();
+            _labEngine.OnLabStateUpdated += HandleLabStateUpdated;
+        }
+
+        private void Start()
+        {
+            if (playerInteractor == null) playerInteractor = FindFirstObjectByType<PlayerInteractor>();
+            if (thermalCameraHud == null) thermalCameraHud = FindFirstObjectByType<ThermalCameraHUD>();
+
+            if (playerInteractor != null)
+            {
+                playerInteractor.OnVoltageTested += NotifyVoltageTested;
+            }
+
+            if (thermalCameraHud != null)
+            {
+                thermalCameraHud.OnThermalTargetScanned += NotifyThermalScanned;
+            }
         }
 
         private void Update()
@@ -58,6 +84,23 @@ namespace SELab.World
         private void OnDestroy()
         {
             UnsubscribeEngine(_engine);
+            _labEngine.OnLabStateUpdated -= HandleLabStateUpdated;
+
+            if (playerInteractor != null)
+            {
+                playerInteractor.OnVoltageTested -= NotifyVoltageTested;
+            }
+
+            if (thermalCameraHud != null)
+            {
+                thermalCameraHud.OnThermalTargetScanned -= NotifyThermalScanned;
+            }
+        }
+
+        public void ConfigureDiagnostics(PlayerInteractor interactor, ThermalCameraHUD thermalHud)
+        {
+            playerInteractor = interactor;
+            thermalCameraHud = thermalHud;
         }
 
         public bool RequestSwitchState(
@@ -114,13 +157,64 @@ namespace SELab.World
 
         public void ResetStation()
         {
+            LabScenarioId activeLab = _labEngine.ActiveScenario;
             UnsubscribeEngine(_engine);
             _engine = CreateEngineForPreset();
             SubscribeEngine(_engine);
+            _labEngine.StartScenario(activeLab, _engine);
 
             OnStationReset?.Invoke(_engine);
             OnInterlocksChanged?.Invoke(_engine.InterlocksEnabled);
+            OnAlarmsUpdated?.Invoke(_engine.Annunciator);
             OnGridUpdated?.Invoke(_engine);
+        }
+
+        public void StartLabScenario(LabScenarioId scenarioId)
+        {
+            UnsubscribeEngine(_engine);
+            _engine = CreateEngineForPreset();
+            SubscribeEngine(_engine);
+            _labEngine.StartScenario(scenarioId, _engine);
+
+            OnStationReset?.Invoke(_engine);
+            OnInterlocksChanged?.Invoke(_engine.InterlocksEnabled);
+            OnAlarmsUpdated?.Invoke(_engine.Annunciator);
+            OnGridUpdated?.Invoke(_engine);
+        }
+
+        public void AcknowledgeAllAlarms()
+        {
+            Engine.Annunciator.AcknowledgeAll();
+        }
+
+        public void ResetClearedAlarms()
+        {
+            Engine.Annunciator.ResetClearedAlarms();
+        }
+
+        public void InjectFeederOvercurrentFault(string breakerId)
+        {
+            Engine.InjectFeederOvercurrentFault(breakerId);
+        }
+
+        public void InjectTransformerInternalFault(string transformerId)
+        {
+            Engine.InjectTransformerInternalFault(transformerId);
+        }
+
+        public void ClearInjectedFaults()
+        {
+            Engine.ClearInjectedFaults();
+        }
+
+        public void NotifyVoltageTested(string nodeId, EnergizationState state)
+        {
+            _labEngine.NotifyVoltageTested(nodeId, state);
+        }
+
+        public void NotifyThermalScanned(string deviceId, double tempC)
+        {
+            _labEngine.NotifyThermalScanned(deviceId, tempC);
         }
 
         public void RegisterEquipmentTransform(string deviceId, Transform anchor)
@@ -175,6 +269,7 @@ namespace SELab.World
             engine.OnGridUpdated += HandleGridUpdated;
             engine.OnOperationBlocked += HandleOperationBlocked;
             engine.OnFaultTriggered += HandleFaultTriggered;
+            engine.Annunciator.OnAlarmsUpdated += HandleAlarmsUpdated;
         }
 
         private void UnsubscribeEngine(SubstationEngine engine)
@@ -187,6 +282,17 @@ namespace SELab.World
             engine.OnGridUpdated -= HandleGridUpdated;
             engine.OnOperationBlocked -= HandleOperationBlocked;
             engine.OnFaultTriggered -= HandleFaultTriggered;
+            engine.Annunciator.OnAlarmsUpdated -= HandleAlarmsUpdated;
+        }
+
+        private void HandleAlarmsUpdated(AlarmAnnunciator annunciator)
+        {
+            OnAlarmsUpdated?.Invoke(annunciator);
+        }
+
+        private void HandleLabStateUpdated(LabScenarioEngine labEngine)
+        {
+            OnLabStateUpdated?.Invoke(labEngine);
         }
 
         private void HandleGridUpdated(SubstationEngine engine)

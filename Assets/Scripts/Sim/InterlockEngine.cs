@@ -237,6 +237,46 @@ namespace SELab.Sim
                 return InterlockResult.Allow(device.Id, targetState);
             }
 
+            // ANSI 86T Lockout: cannot re-close onto a transformer with an active internal 87T/63 fault
+            foreach (TransformerDevice xfmr in engine.Transformers.Values)
+            {
+                if (!xfmr.HasInternalFault)
+                {
+                    continue;
+                }
+
+                if (string.Equals(device.FromNodeId, xfmr.PrimaryNodeId, StringComparison.Ordinal)
+                    || string.Equals(device.ToNodeId, xfmr.PrimaryNodeId, StringComparison.Ordinal)
+                    || string.Equals(device.FromNodeId, xfmr.SecondaryNodeId, StringComparison.Ordinal)
+                    || string.Equals(device.ToNodeId, xfmr.SecondaryNodeId, StringComparison.Ordinal))
+                {
+                    return InterlockResult.Block(
+                        device.Id,
+                        targetState,
+                        FaultType.TransformerDifferential87T,
+                        $"Blocked: '{device.Id}' locked out by ANSI 86T ({xfmr.Id} has active 87T/63 internal fault).",
+                        $"A transformer differential (87T) or Buchholz (63) trip latches lockout relay 86T until the fault is cleared on Panel 4. Clear injected faults before re-energizing '{xfmr.Id}'.",
+                        isBypassable: false);
+                }
+            }
+
+            // ANSI 25 Synchrocheck on Bus-Tie Breaker 52-T when paralleling two live buses
+            if (string.Equals(device.Id, "52-T", StringComparison.Ordinal)
+                && !engine.ProtectionRelays.EvaluateSynchrocheck(engine, out double deltaPu, out double deltaPct))
+            {
+                string detail = $"Bus A vs Bus B ΔV = {deltaPct:F2}% (> 3.5% limit)";
+                engine.Annunciator.LatchTripAlarm("ALM_25_SYNC", detail);
+
+                return InterlockResult.Block(
+                    device.Id,
+                    targetState,
+                    null,
+                    $"Blocked (ANSI 25 Synchrocheck): Cannot close '52-T' — Bus A/B voltage mismatch is {deltaPct:F2}% (> 3.5%).",
+                    "ANSI 25 Synchrocheck prevents paralleling two live buses with > 3.5% voltage difference (> 2 OLTC tap steps). " +
+                    "Match TR-1 and TR-2 OLTC tap positions before closing 52-T to prevent excessive circulating reactive current.",
+                    isBypassable: true);
+            }
+
             bool fromGrounded = IsNodeGroundedOrEarthed(engine, device.FromNodeId);
             bool toGrounded = IsNodeGroundedOrEarthed(engine, device.ToNodeId);
 

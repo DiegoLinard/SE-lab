@@ -96,3 +96,19 @@ Slice 2 expands the station from the single-bay MVP to the full reference 69/13.
 - **Live 2D Field Tablet SLD (`Tab` or `3`):** Opens a read-only uGUI Single-Line Diagram showing live energization colors, switch open/closed states, yellow LOTO badges, `LOC/REM` tags, and a clickable right-side Live Telemetry Inspector (kV/pu, A, MW/Mvar, PF, °C, Dyn1 phasor angles, and nameplate).
 - **Tool 4 — Thermal IR Camera (`4` key):** RenderGraph-safe Ironbow false-color material override driven by live component temperatures (`ThermalVisionController` + `ThermalCameraHUD`), highlighting `89-L2` loose-clamp hotspots and overloaded transformers (`HOTSPOT DETECTED >= 70 °C`).
 - **Tool 5 — Clamp Meter / 3-Phase Phasor Probe (`5` key):** Non-blocking right-hand oscilloscope & polar phasor diagram (`PhasorProbeHUD`) plotting live 60 Hz A/B/C waveforms, voltage/current vectors (`Dyn1` `-30°` shift, lagging vs. leading PF angle), and pin/unpin (`LMB`/`E`).
+
+---
+
+## Slice 4 — ANSI Protection Relays, Alarm Annunciator & Structured EE Labs
+- **ANSI Protection Relays (`ProtectionRelayEngine`, `AlarmAnnunciator`):**
+  - `50/51` (Instantaneous/Time Overcurrent): Trips `52-F1`, `52-F2`, `52-L1`, or `52-L2` on injected overcurrent faults.
+  - `87T` (Transformer Differential): Trips both HV and LV breakers (`52-L1+52-T1` or `52-L2+52-T2`) and locks out the transformer on injected internal winding faults.
+  - `27/59` (Under/Overvoltage): Alarms `< 0.92 pu` or `> 1.06 pu` on energized 13.8 kV buses (critical trip `< 0.85 pu`).
+  - `25` (Synchrocheck on `52-T`): Blocks closing `52-T` to parallel two live buses if $|\Delta V| > 3.5\%$ (> 2 OLTC tap steps).
+  - `63` (Buchholz Gas/Pressure): Alarms at transformer hot-spot `>= 95 °C` and trips on heavy internal gas/winding faults.
+- **Control House Panel 4 (`ProtectionAndAnnunciator`):** 10-tile backlit Alarm Annunciator grid (`ActiveUnacked` flashing, `ActiveAcked` steady, `Cleared`, `Normal`), `ACK ALARMS`, `RESET TARGETS`, live ANSI 25 $\Delta V\%$ readout, and Sandbox Fault Injection buttons.
+- **Structured EE Labs (`LabScenarioEngine`, `F1` Lab Selector & Top-Right Checklist):**
+  1. **Lab 1 — Safe N-1 Isolation & Grounding (TR-1)**
+  2. **Lab 2 — Peak Voltage & Power Factor Regulation**
+  3. **Lab 3 — Thermal & Protection Fault Hunting**
+  4. **Lab 4 — Parallel Operation & Synchrocheck (ANSI 25)**

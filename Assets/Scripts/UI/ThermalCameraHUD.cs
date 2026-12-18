@@ -1,3 +1,4 @@
+using System;
 using SELab.Player;
 using SELab.Sim;
 using SELab.World;
@@ -28,6 +29,10 @@ namespace SELab.UI
         [SerializeField] private RawImage ironbowScaleImage;
 
         private Texture2D _scaleTexture;
+        private string _lastScannedId = string.Empty;
+        private float _scanNotifyTimer;
+
+        public event Action<string, double> OnThermalTargetScanned;
 
         private void Awake()
         {
@@ -72,6 +77,7 @@ namespace SELab.UI
 
             Ray ray = targetCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             string targetLabel = "AMBIENT SURFACE";
+            string rawId = string.Empty;
             double spotTempC = ThermalModel.AmbientTemperatureC;
 
             if (Physics.Raycast(ray, out RaycastHit hit, RaycastRange, ~0, QueryTriggerInteraction.Ignore))
@@ -84,18 +90,36 @@ namespace SELab.UI
                 if (bus != null && engine.TryGetNode(bus.NodeId, out BusNode node))
                 {
                     targetLabel = node.Id;
+                    rawId = node.Id;
                     spotTempC = node.TemperatureC;
                 }
                 else if (swEq != null && engine.TryGetSwitch(swEq.DeviceId, out SwitchDevice sw))
                 {
                     targetLabel = sw.Id;
+                    rawId = sw.Id;
                     spotTempC = sw.TemperatureC;
                 }
                 else if (xfmrEq != null && engine.TryGetTransformer(xfmrEq.TransformerId, out TransformerDevice xfmr))
                 {
                     targetLabel = $"{xfmr.Id} (Hot-Spot)";
+                    rawId = xfmr.Id;
                     spotTempC = xfmr.HotSpotTemperatureC;
                 }
+            }
+
+            if (!string.IsNullOrEmpty(rawId))
+            {
+                _scanNotifyTimer += Time.deltaTime;
+                if (!string.Equals(rawId, _lastScannedId, StringComparison.Ordinal) || _scanNotifyTimer >= 0.5f)
+                {
+                    _lastScannedId = rawId;
+                    _scanNotifyTimer = 0f;
+                    OnThermalTargetScanned?.Invoke(rawId, spotTempC);
+                }
+            }
+            else
+            {
+                _lastScannedId = string.Empty;
             }
 
             if (spotReadoutText != null)
