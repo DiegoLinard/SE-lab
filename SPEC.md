@@ -128,3 +128,15 @@ Slice 2 expands the station from the single-bay MVP to the full reference 69/13.
 - **Front-End Main Menu & Pause/Settings (`SessionLaunchConfig`, `MainMenuUI`, `PauseMenuUI`, `MainMenuSceneBuilder`):**
   - `Assets/Scenes/MainMenu.unity` (Build index 0) with **Start Guided Tour**, **Structured EE Labs (1–4)**, **Free Sandbox Mode**, **Controls & Safety Reference**, and **Quit**; `Assets/Scenes/Substation_Slice2.unity` (Build index 1).
   - `[Esc]` Pause & Settings Menu with live `Mouse Sensitivity` and `Master Volume` sliders persisted in `PlayerPrefs`, `Reset Station`, `Return to Main Menu`, and `Quit` — prioritized cleanly after Focus Mode and all blocking modals.
+
+---
+
+## Slice 5B Pass 1 — URP ACES/Bloom, PBR Normals, Prefab Override Hook & Offline Drone Voice
+- **URP Post-Processing & PBR Normal Maps (`SubstationArtAssets`, `GreyboxSubstationSlice2Builder`):**
+  - Procedural tangent-space normal maps (`_BumpMap`, `TextureImporterType.NormalMap`) for gravel, concrete, galvanized steel, and transformer painted steel (`T_TransformerPaint`), plus glossy porcelain (`0.84`) and metallic aluminum/copper contrast.
+  - RenderGraph-safe built-in URP `VolumeProfile` (`Assets/Materials/SubstationPostProfile.asset`) with `TonemappingMode.ACES`, subtle `Bloom` (`threshold=1.15, intensity=0.28, scatter=0.65`), `ColorAdjustments` (`contrast=8, saturation=6`), and camera `renderPostProcessing = true`.
+- **Equipment Prefab Override Hook (`EquipmentPrefabRegistry`, `Assets/Prefabs/Equipment/`):**
+  - Optional hero prefab drop-in (`TR_69_13kV`, `CB_69kV`, `CB_13kV`, `DS_69kV`, `ES_69kV`, `CapBank_13kV`, `GuideDrone`) with standardized child anchor binding (`BladePivot_A/B/C`, `StatusLamp`, `LotoAnchor`, `ModeLedAnchor`, `MechFlag`, `OverloadBeacon`, `HV_Terminals`, `LV_Terminals`, `CapBus_Root`, `Visor`, `HoverGlow`, `BeamOrigin`) and seamless procedural fallback.
+- **Tier 1 Offline Guide Drone Voice (`Tools/DroneVoice/`, `GuideDroneVoicePlayer`):**
+  - `drone_voice_manifest.json` + `generate_drone_voice.py` (`edge-tts` `en-US-AndrewNeural`, optional `ffmpeg` compact-speaker EQ to mono `.ogg`, `.mp3` fallback) outputting to `Assets/Resources/Audio/DroneVoice/`.
+  - `GuideDroneVoicePlayer` loads clips via `Resources.Load<AudioClip>` (failing silently if ungenerated), interrupts cleanly on rapid switching, ducks the drone hover hum to ~35% while speaking, and exposes a live `Drone Voice` slider (`0%–100%`) in `PauseMenuUI`.

@@ -22,6 +22,7 @@ namespace SELab.UI
         [SerializeField] private NameplateModal nameplateModal;
         [SerializeField] private LabScenarioHUD labScenarioHud;
         [SerializeField] private FaultReportModal faultReportModal;
+        [SerializeField] private GuideDroneVoicePlayer droneVoicePlayer;
 
         [Header("UI Elements")]
         [SerializeField] private GameObject menuRoot;
@@ -30,6 +31,8 @@ namespace SELab.UI
         [SerializeField] private Text sensitivityValueText;
         [SerializeField] private Slider volumeSlider;
         [SerializeField] private Text volumeValueText;
+        [SerializeField] private Slider droneVoiceSlider;
+        [SerializeField] private Text droneVoiceValueText;
         [SerializeField] private Button resetStationButton;
         [SerializeField] private Button mainMenuButton;
         [SerializeField] private Button quitButton;
@@ -50,6 +53,7 @@ namespace SELab.UI
             if (nameplateModal == null) nameplateModal = FindFirstObjectByType<NameplateModal>();
             if (labScenarioHud == null) labScenarioHud = FindFirstObjectByType<LabScenarioHUD>();
             if (faultReportModal == null) faultReportModal = FindFirstObjectByType<FaultReportModal>();
+            if (droneVoicePlayer == null) droneVoicePlayer = FindFirstObjectByType<GuideDroneVoicePlayer>();
 
             _escapeAction = new InputAction("PauseEscape", InputActionType.Button);
             _escapeAction.AddBinding("<Keyboard>/escape");
@@ -74,11 +78,17 @@ namespace SELab.UI
         {
             float savedSens = SessionLaunchConfig.MouseSensitivity;
             float savedVol = SessionLaunchConfig.MasterVolume;
+            float savedVoice = SessionLaunchConfig.DroneVoiceVolume;
             SessionLaunchConfig.ApplyAudioSettings();
 
             if (firstPersonController != null)
             {
                 firstPersonController.MouseSensitivity = savedSens;
+            }
+
+            if (droneVoicePlayer != null)
+            {
+                droneVoicePlayer.SetVolume(savedVoice);
             }
 
             if (sensitivitySlider != null)
@@ -100,6 +110,16 @@ namespace SELab.UI
                 volumeSlider.onValueChanged.AddListener(HandleVolumeChanged);
             }
             UpdateVolumeLabel(savedVol);
+
+            if (droneVoiceSlider != null)
+            {
+                droneVoiceSlider.minValue = 0.0f;
+                droneVoiceSlider.maxValue = 1.0f;
+                droneVoiceSlider.SetValueWithoutNotify(savedVoice);
+                droneVoiceSlider.onValueChanged.RemoveAllListeners();
+                droneVoiceSlider.onValueChanged.AddListener(HandleDroneVoiceChanged);
+            }
+            UpdateDroneVoiceLabel(savedVoice);
 
             WireButton(resumeButton, Close);
             WireButton(resetStationButton, HandleResetStationClicked);
@@ -157,7 +177,10 @@ namespace SELab.UI
             Text volTxt,
             Button resetBtn,
             Button menuBtn,
-            Button quitBtn)
+            Button quitBtn,
+            GuideDroneVoicePlayer voicePlayer = null,
+            Slider voiceSlider = null,
+            Text voiceTxt = null)
         {
             substationController = controller;
             firstPersonController = fps;
@@ -177,6 +200,9 @@ namespace SELab.UI
             resetStationButton = resetBtn;
             mainMenuButton = menuBtn;
             quitButton = quitBtn;
+            droneVoicePlayer = voicePlayer;
+            droneVoiceSlider = voiceSlider;
+            droneVoiceValueText = voiceTxt;
         }
 
         public void Open()
@@ -274,6 +300,16 @@ namespace SELab.UI
             UpdateVolumeLabel(value);
         }
 
+        private void HandleDroneVoiceChanged(float value)
+        {
+            SessionLaunchConfig.DroneVoiceVolume = value;
+            if (droneVoicePlayer != null)
+            {
+                droneVoicePlayer.SetVolume(value);
+            }
+            UpdateDroneVoiceLabel(value);
+        }
+
         private void UpdateSensitivityLabel(float value)
         {
             if (sensitivityValueText != null)
@@ -287,6 +323,14 @@ namespace SELab.UI
             if (volumeValueText != null)
             {
                 volumeValueText.text = $"{Mathf.RoundToInt(value * 100f)}%";
+            }
+        }
+
+        private void UpdateDroneVoiceLabel(float value)
+        {
+            if (droneVoiceValueText != null)
+            {
+                droneVoiceValueText.text = $"{Mathf.RoundToInt(value * 100f)}%";
             }
         }
 

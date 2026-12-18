@@ -36,7 +36,27 @@ namespace SELab.Editor
 
             tex.SetPixels(pixels);
             tex.Apply();
-            return WriteAndImportTexture(path, tex);
+            return WriteAndImportTexture(path, tex, false);
+        }
+
+        public static Texture2D GetOrCreateGravelNormalMap()
+        {
+            const string path = TexturesFolder + "/T_SwitchyardGravel_N.png";
+            EnsureTexturesFolder();
+
+            float[] height = new float[TexSize * TexSize];
+            for (int y = 0; y < TexSize; y++)
+            {
+                for (int x = 0; x < TexSize; x++)
+                {
+                    float n1 = Hash2D(x / 4, y / 4, 17);
+                    float n2 = Hash2D(x / 2, y / 2, 53);
+                    float n3 = Hash2D(x, y, 97);
+                    height[(y * TexSize) + x] = (n1 * 0.50f) + (n2 * 0.30f) + (n3 * 0.20f);
+                }
+            }
+
+            return CreateNormalMapFromHeight(path, height, 3.2f);
         }
 
         public static Texture2D GetOrCreateConcreteTexture()
@@ -68,7 +88,32 @@ namespace SELab.Editor
 
             tex.SetPixels(pixels);
             tex.Apply();
-            return WriteAndImportTexture(path, tex);
+            return WriteAndImportTexture(path, tex, false);
+        }
+
+        public static Texture2D GetOrCreateConcreteNormalMap()
+        {
+            const string path = TexturesFolder + "/T_WeatheredConcrete_N.png";
+            EnsureTexturesFolder();
+
+            float[] height = new float[TexSize * TexSize];
+            for (int y = 0; y < TexSize; y++)
+            {
+                for (int x = 0; x < TexSize; x++)
+                {
+                    float coarse = Hash2D(x / 8, y / 8, 101);
+                    float fine = Hash2D(x / 2, y / 2, 211);
+                    float grain = Hash2D(x, y, 307);
+                    float h = 0.78f + ((coarse - 0.5f) * 0.14f) + ((fine - 0.5f) * 0.10f) + ((grain - 0.5f) * 0.08f);
+                    if ((x % 128) <= 1 || (y % 128) <= 1)
+                    {
+                        h *= 0.65f;
+                    }
+                    height[(y * TexSize) + x] = h;
+                }
+            }
+
+            return CreateNormalMapFromHeight(path, height, 2.2f);
         }
 
         public static Texture2D GetOrCreateGalvanizedSteelTexture()
@@ -91,7 +136,78 @@ namespace SELab.Editor
 
             tex.SetPixels(pixels);
             tex.Apply();
-            return WriteAndImportTexture(path, tex);
+            return WriteAndImportTexture(path, tex, false);
+        }
+
+        public static Texture2D GetOrCreateGalvanizedSteelNormalMap()
+        {
+            const string path = TexturesFolder + "/T_GalvanizedSteel_N.png";
+            EnsureTexturesFolder();
+
+            float[] height = new float[TexSize * TexSize];
+            for (int y = 0; y < TexSize; y++)
+            {
+                for (int x = 0; x < TexSize; x++)
+                {
+                    float spangle = Hash2D(x / 6, y / 6, 409);
+                    float brush = Hash2D(x / 16, y, 503);
+                    height[(y * TexSize) + x] = 0.5f + ((spangle - 0.5f) * 0.20f) + ((brush - 0.5f) * 0.12f);
+                }
+            }
+
+            return CreateNormalMapFromHeight(path, height, 1.4f);
+        }
+
+        public static Texture2D GetOrCreateTransformerPaintTexture()
+        {
+            const string path = TexturesFolder + "/T_TransformerPaint.png";
+            EnsureTexturesFolder();
+
+            Texture2D tex = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, false);
+            Color[] pixels = new Color[TexSize * TexSize];
+            for (int y = 0; y < TexSize; y++)
+            {
+                for (int x = 0; x < TexSize; x++)
+                {
+                    float ripple = Hash2D(x / 4, y / 4, 809);
+                    float speck = Hash2D(x, y, 907);
+                    float v = 0.86f + ((ripple - 0.5f) * 0.06f) + ((speck - 0.5f) * 0.04f);
+                    bool panelSeam = (x % 128) == 0 || (y % 128) == 0;
+                    if (panelSeam)
+                    {
+                        v *= 0.78f;
+                    }
+
+                    pixels[(y * TexSize) + x] = new Color(v * 0.94f, v, v * 0.96f, 1f);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return WriteAndImportTexture(path, tex, false);
+        }
+
+        public static Texture2D GetOrCreateTransformerPaintNormalMap()
+        {
+            const string path = TexturesFolder + "/T_TransformerPaint_N.png";
+            EnsureTexturesFolder();
+
+            float[] height = new float[TexSize * TexSize];
+            for (int y = 0; y < TexSize; y++)
+            {
+                for (int x = 0; x < TexSize; x++)
+                {
+                    float ripple = Hash2D(x / 4, y / 4, 809);
+                    float h = 0.70f + ((ripple - 0.5f) * 0.08f);
+                    if ((x % 128) <= 1 || (y % 128) <= 1)
+                    {
+                        h *= 0.62f;
+                    }
+                    height[(y * TexSize) + x] = h;
+                }
+            }
+
+            return CreateNormalMapFromHeight(path, height, 1.8f);
         }
 
         public static Texture2D GetOrCreateSafetyStripeTexture()
@@ -121,7 +237,7 @@ namespace SELab.Editor
 
             tex.SetPixels(pixels);
             tex.Apply();
-            return WriteAndImportTexture(path, tex);
+            return WriteAndImportTexture(path, tex, false);
         }
 
         public static Texture2D GetOrCreateControlFloorTexture()
@@ -153,10 +269,47 @@ namespace SELab.Editor
 
             tex.SetPixels(pixels);
             tex.Apply();
-            return WriteAndImportTexture(path, tex);
+            return WriteAndImportTexture(path, tex, false);
         }
 
-        private static Texture2D WriteAndImportTexture(string assetPath, Texture2D source)
+        private static Texture2D CreateNormalMapFromHeight(string assetPath, float[] height, float strength)
+        {
+            Texture2D tex = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, false);
+            Color[] pixels = new Color[TexSize * TexSize];
+
+            for (int y = 0; y < TexSize; y++)
+            {
+                int yPrev = (y - 1 + TexSize) % TexSize;
+                int yNext = (y + 1) % TexSize;
+
+                for (int x = 0; x < TexSize; x++)
+                {
+                    int xPrev = (x - 1 + TexSize) % TexSize;
+                    int xNext = (x + 1) % TexSize;
+
+                    float hL = height[(y * TexSize) + xPrev];
+                    float hR = height[(y * TexSize) + xNext];
+                    float hD = height[(yPrev * TexSize) + x];
+                    float hU = height[(yNext * TexSize) + x];
+
+                    float dx = (hR - hL) * strength;
+                    float dy = (hU - hD) * strength;
+                    Vector3 n = new Vector3(-dx, -dy, 1.0f).normalized;
+
+                    pixels[(y * TexSize) + x] = new Color(
+                        (n.x * 0.5f) + 0.5f,
+                        (n.y * 0.5f) + 0.5f,
+                        (n.z * 0.5f) + 0.5f,
+                        1f);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return WriteAndImportTexture(assetPath, tex, true);
+        }
+
+        private static Texture2D WriteAndImportTexture(string assetPath, Texture2D source, bool isNormalMap)
         {
             byte[] png = source.EncodeToPNG();
             Object.DestroyImmediate(source);
@@ -174,11 +327,12 @@ namespace SELab.Editor
             TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
             if (importer != null)
             {
+                importer.textureType = isNormalMap ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 importer.wrapMode = TextureWrapMode.Repeat;
                 importer.filterMode = FilterMode.Bilinear;
                 importer.mipmapEnabled = true;
                 importer.anisoLevel = 4;
-                importer.sRGBTexture = true;
+                importer.sRGBTexture = !isNormalMap;
                 importer.SaveAndReimport();
             }
 

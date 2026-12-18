@@ -7,6 +7,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -53,6 +55,7 @@ namespace SELab.Editor
         {
             EnsureFolder("Assets", "Scenes");
             EnsureFolder("Assets", "Materials");
+            EquipmentPrefabRegistry.EnsurePrefabsFolder();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             MaterialSet mats = CreateOrLoadMaterials();
@@ -60,6 +63,7 @@ namespace SELab.Editor
                           ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
 
             SetupLighting();
+            SetupPostProcessingVolume();
 
             GameObject managersGo = new GameObject("SubstationManagers");
             SubstationController substationController = managersGo.AddComponent<SubstationController>();
@@ -187,6 +191,58 @@ namespace SELab.Editor
             RenderSettings.fogColor = new Color(0.76f, 0.82f, 0.88f, 1f);
         }
 
+        private static void SetupPostProcessingVolume()
+        {
+            const string profilePath = MaterialsFolder + "/SubstationPostProfile.asset";
+            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, profilePath);
+            }
+
+            if (!profile.TryGet(out Tonemapping tonemapping))
+            {
+                tonemapping = profile.Add<Tonemapping>(true);
+                AssetDatabase.AddObjectToAsset(tonemapping, profile);
+            }
+            tonemapping.active = true;
+            tonemapping.mode.overrideState = true;
+            tonemapping.mode.value = TonemappingMode.ACES;
+
+            if (!profile.TryGet(out Bloom bloom))
+            {
+                bloom = profile.Add<Bloom>(true);
+                AssetDatabase.AddObjectToAsset(bloom, profile);
+            }
+            bloom.active = true;
+            bloom.threshold.overrideState = true;
+            bloom.threshold.value = 1.15f;
+            bloom.intensity.overrideState = true;
+            bloom.intensity.value = 0.28f;
+            bloom.scatter.overrideState = true;
+            bloom.scatter.value = 0.65f;
+
+            if (!profile.TryGet(out ColorAdjustments colorAdj))
+            {
+                colorAdj = profile.Add<ColorAdjustments>(true);
+                AssetDatabase.AddObjectToAsset(colorAdj, profile);
+            }
+            colorAdj.active = true;
+            colorAdj.contrast.overrideState = true;
+            colorAdj.contrast.value = 8f;
+            colorAdj.saturation.overrideState = true;
+            colorAdj.saturation.value = 6f;
+
+            EditorUtility.SetDirty(profile);
+
+            GameObject volGo = new GameObject("GlobalPostProcessVolume");
+            Volume volume = volGo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 1f;
+            volume.sharedProfile = profile;
+        }
+
         private static void BuildPlayer(
             out Camera mainCamera,
             out FirstPersonController fps,
@@ -215,6 +271,9 @@ namespace SELab.Editor
             mainCamera.nearClipPlane = 0.08f;
             mainCamera.farClipPlane = 260f;
             mainCamera.fieldOfView = 62f;
+            UniversalAdditionalCameraData urpCamData = mainCamera.GetUniversalAdditionalCameraData();
+            urpCamData.renderPostProcessing = true;
+            urpCamData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
             camGo.AddComponent<AudioListener>();
 
             fps = playerGo.AddComponent<FirstPersonController>();
@@ -310,6 +369,24 @@ namespace SELab.Editor
             MaterialSet mats,
             Font font)
         {
+            GameObject prefabInstance = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.Disconnector69kVPrefab, parent, worldPos, Quaternion.identity);
+            if (prefabInstance != null)
+            {
+                prefabInstance.name = $"Switch_{deviceId}";
+                Transform[] prefabBlades = CollectThreePhasePivots(prefabInstance.transform);
+                Renderer prefabLamp = FindAnchorRenderer(prefabInstance.transform, "StatusLamp")
+                    ?? CreateSphere("StatusLamp", prefabInstance.transform, new Vector3(-2.15f, 1.6f, 0f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
+                GameObject prefabPadlock = EnsureLotoAnchor(prefabInstance.transform, new Vector3(-2.15f, 1.1f, -0.30f), mats);
+                SwitchEquipment3D prefabSw = prefabInstance.AddComponent<SwitchEquipment3D>();
+                prefabSw.Configure(controller, deviceId, testNodeId, prefabBlades,
+                    Vector3.zero, new Vector3(-65f, 0f, 0f),
+                    null, Vector3.zero, Vector3.zero, prefabLamp,
+                    EquipmentPrefabRegistry.CollectHighlightRenderers(prefabInstance.transform), prefabPadlock);
+                CreateWorldLabel(prefabInstance.transform, $"{deviceId}\n{subtitle}", new Vector3(0f, 4.3f, 0f), font);
+                return;
+            }
+
             GameObject root = new GameObject($"Switch_{deviceId}");
             root.transform.SetParent(parent, false);
             root.transform.position = worldPos;
@@ -354,6 +431,25 @@ namespace SELab.Editor
             MaterialSet mats,
             Font font)
         {
+            Vector3 worldPos = new Vector3(0f, 0f, 12.5f);
+            GameObject prefabInstance = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.Disconnector69kVPrefab, parent, worldPos, Quaternion.Euler(0f, 90f, 0f));
+            if (prefabInstance != null)
+            {
+                prefabInstance.name = "Switch_89-S";
+                Transform[] prefabBlades = CollectThreePhasePivots(prefabInstance.transform);
+                Renderer prefabLamp = FindAnchorRenderer(prefabInstance.transform, "StatusLamp")
+                    ?? CreateSphere("StatusLamp", prefabInstance.transform, new Vector3(0f, 1.6f, -2.05f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
+                GameObject prefabPadlock = EnsureLotoAnchor(prefabInstance.transform, new Vector3(0f, 1.1f, -2.28f), mats);
+                SwitchEquipment3D prefabSw = prefabInstance.AddComponent<SwitchEquipment3D>();
+                prefabSw.Configure(controller, "89-S", "NODE_HV_LINE_1", prefabBlades,
+                    Vector3.zero, new Vector3(-65f, 0f, 0f),
+                    null, Vector3.zero, Vector3.zero, prefabLamp,
+                    EquipmentPrefabRegistry.CollectHighlightRenderers(prefabInstance.transform), prefabPadlock);
+                CreateWorldLabel(prefabInstance.transform, "89-S\n69 kV BUS SECTIONALIZER", new Vector3(0f, 4.3f, 0f), font);
+                return;
+            }
+
             GameObject root = new GameObject("Switch_89-S");
             root.transform.SetParent(parent, false);
             root.transform.position = new Vector3(0f, 0f, 12.5f);
@@ -402,6 +498,28 @@ namespace SELab.Editor
             MaterialSet mats,
             Font font)
         {
+            GameObject prefabInstance = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.Breaker69kVPrefab, parent, worldPos, Quaternion.identity);
+            if (prefabInstance != null)
+            {
+                prefabInstance.name = $"Breaker_{deviceId}";
+                Renderer prefabLamp = FindAnchorRenderer(prefabInstance.transform, "StatusLamp")
+                    ?? CreateSphere("StatusLamp", prefabInstance.transform, new Vector3(-2.15f, 1.95f, 0f), 0.20f, mats.LampInitial).GetComponent<Renderer>();
+                Renderer prefabModeLamp = FindAnchorRenderer(prefabInstance.transform, "ModeLedAnchor")
+                    ?? CreateSphere("ModeLamp", prefabInstance.transform, new Vector3(-2.15f, 1.95f, -0.30f), 0.14f, mats.ModeLamp).GetComponent<Renderer>();
+                GameObject prefabPadlock = EnsureLotoAnchor(prefabInstance.transform, new Vector3(-2.45f, 1.0f, -0.25f), mats);
+                Transform mechFlag = EquipmentPrefabRegistry.FindAnchorRecursive(prefabInstance.transform, "MechFlag");
+                Vector3 closedPos = mechFlag != null ? mechFlag.localPosition : Vector3.zero;
+                Vector3 openPos = mechFlag != null ? mechFlag.localPosition + new Vector3(0f, -0.35f, 0f) : Vector3.zero;
+                SwitchEquipment3D prefabSw = prefabInstance.AddComponent<SwitchEquipment3D>();
+                prefabSw.Configure(controller, deviceId, testNodeId, new Transform[0],
+                    Vector3.zero, Vector3.zero,
+                    mechFlag, closedPos, openPos,
+                    prefabLamp, EquipmentPrefabRegistry.CollectHighlightRenderers(prefabInstance.transform), prefabPadlock, prefabModeLamp);
+                CreateWorldLabel(prefabInstance.transform, $"{deviceId}\n{subtitle}", new Vector3(0f, 4.2f, 0f), font);
+                return;
+            }
+
             GameObject root = new GameObject($"Breaker_{deviceId}");
             root.transform.SetParent(parent, false);
             root.transform.position = worldPos;
@@ -443,6 +561,24 @@ namespace SELab.Editor
             MaterialSet mats,
             Font font)
         {
+            GameObject prefabInstance = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.EarthingSwitch69kVPrefab, parent, worldPos, Quaternion.identity);
+            if (prefabInstance != null)
+            {
+                prefabInstance.name = $"EarthingSwitch_{deviceId}";
+                Transform[] prefabBlades = CollectThreePhasePivots(prefabInstance.transform);
+                Renderer prefabLamp = FindAnchorRenderer(prefabInstance.transform, "StatusLamp")
+                    ?? CreateSphere("StatusLamp", prefabInstance.transform, new Vector3(-2.05f, 1.55f, 0f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
+                GameObject prefabPadlock = EnsureLotoAnchor(prefabInstance.transform, new Vector3(-2.05f, 1.1f, -0.28f), mats);
+                SwitchEquipment3D prefabSw = prefabInstance.AddComponent<SwitchEquipment3D>();
+                prefabSw.Configure(controller, deviceId, testNodeId, prefabBlades,
+                    Vector3.zero, new Vector3(-70f, 0f, 0f),
+                    null, Vector3.zero, Vector3.zero, prefabLamp,
+                    EquipmentPrefabRegistry.CollectHighlightRenderers(prefabInstance.transform), prefabPadlock);
+                CreateWorldLabel(prefabInstance.transform, $"{deviceId}\n69 kV EARTH SWITCH", new Vector3(0f, 4.1f, 0f), font);
+                return;
+            }
+
             GameObject root = new GameObject($"EarthingSwitch_{deviceId}");
             root.transform.SetParent(parent, false);
             root.transform.position = worldPos;
@@ -499,6 +635,38 @@ namespace SELab.Editor
             MaterialSet mats,
             Font font)
         {
+            GameObject prefabInstance = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.TransformerPrefab, parent, worldPos, Quaternion.identity);
+            if (prefabInstance != null)
+            {
+                prefabInstance.name = $"Transformer_{xfmrId}";
+                Renderer overloadBeacon = FindAnchorRenderer(prefabInstance.transform, "OverloadBeacon")
+                    ?? CreateSphere("OverloadBeacon", prefabInstance.transform, new Vector3(0f, 3.15f, -1.35f), 0.28f, mats.LampInitial).GetComponent<Renderer>();
+
+                Transform hvRoot = EquipmentPrefabRegistry.FindAnchorRecursive(prefabInstance.transform, "HV_Terminals");
+                if (hvRoot != null)
+                {
+                    ConductorBus3D hv = hvRoot.gameObject.AddComponent<ConductorBus3D>();
+                    hv.Configure(controller, toolManager, hvNodeId, hvRoot.GetComponentsInChildren<Renderer>(true),
+                        mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+                }
+
+                Transform lvRoot = EquipmentPrefabRegistry.FindAnchorRecursive(prefabInstance.transform, "LV_Terminals");
+                if (lvRoot != null)
+                {
+                    ConductorBus3D lv = lvRoot.gameObject.AddComponent<ConductorBus3D>();
+                    lv.Configure(controller, toolManager, lvNodeId, lvRoot.GetComponentsInChildren<Renderer>(true),
+                        mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+                }
+
+                AudioSource prefabHum = prefabInstance.GetComponent<AudioSource>() ?? prefabInstance.AddComponent<AudioSource>();
+                Transformer3D prefabXfmr = prefabInstance.AddComponent<Transformer3D>();
+                prefabXfmr.Configure(controller, xfmrId, hvNodeId,
+                    EquipmentPrefabRegistry.CollectHighlightRenderers(prefabInstance.transform), prefabHum, overloadBeacon);
+                CreateWorldLabel(prefabInstance.transform, $"{xfmrId}\n10 MVA  69/13.8 kV", new Vector3(0f, 4.5f, 0f), font);
+                return;
+            }
+
             GameObject root = new GameObject($"Transformer_{xfmrId}");
             root.transform.SetParent(parent, false);
             root.transform.position = worldPos;
@@ -585,6 +753,28 @@ namespace SELab.Editor
             MaterialSet mats,
             Font font)
         {
+            GameObject prefabInstance = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.Breaker13kVPrefab, parent, worldPos, Quaternion.identity);
+            if (prefabInstance != null)
+            {
+                prefabInstance.name = $"Breaker_{deviceId}";
+                Renderer prefabLamp = FindAnchorRenderer(prefabInstance.transform, "StatusLamp")
+                    ?? CreateSphere("StatusLamp", prefabInstance.transform, new Vector3(0f, 2.38f, -0.62f), 0.18f, mats.LampInitial).GetComponent<Renderer>();
+                Renderer prefabModeLamp = FindAnchorRenderer(prefabInstance.transform, "ModeLedAnchor")
+                    ?? CreateSphere("ModeLamp", prefabInstance.transform, new Vector3(-0.35f, 2.38f, -0.62f), 0.13f, mats.ModeLamp).GetComponent<Renderer>();
+                GameObject prefabPadlock = EnsureLotoAnchor(prefabInstance.transform, new Vector3(-0.45f, 1.35f, -0.74f), mats);
+                Transform mechFlag = EquipmentPrefabRegistry.FindAnchorRecursive(prefabInstance.transform, "MechFlag");
+                Vector3 closedPos = mechFlag != null ? mechFlag.localPosition : Vector3.zero;
+                Vector3 openPos = mechFlag != null ? mechFlag.localPosition + new Vector3(0f, -0.35f, 0f) : Vector3.zero;
+                SwitchEquipment3D prefabSw = prefabInstance.AddComponent<SwitchEquipment3D>();
+                prefabSw.Configure(controller, deviceId, testNodeId, new Transform[0],
+                    Vector3.zero, Vector3.zero,
+                    mechFlag, closedPos, openPos,
+                    prefabLamp, EquipmentPrefabRegistry.CollectHighlightRenderers(prefabInstance.transform), prefabPadlock, prefabModeLamp);
+                CreateWorldLabel(prefabInstance.transform, $"{deviceId}\n{subtitle}", new Vector3(0f, 3.65f, 0f), font);
+                return;
+            }
+
             GameObject root = new GameObject($"Breaker_{deviceId}");
             root.transform.SetParent(parent, false);
             root.transform.position = worldPos;
@@ -694,6 +884,20 @@ namespace SELab.Editor
             MaterialSet mats,
             Font font)
         {
+            GameObject prefabInstance = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.CapBank13kVPrefab, parent, worldPos, Quaternion.identity);
+            if (prefabInstance != null)
+            {
+                prefabInstance.name = "CapBank_NODE_F3_CAP";
+                Transform capBusRoot = EquipmentPrefabRegistry.FindAnchorRecursive(prefabInstance.transform, "CapBus_Root")
+                    ?? prefabInstance.transform;
+                ConductorBus3D prefabBus = capBusRoot.gameObject.AddComponent<ConductorBus3D>();
+                prefabBus.Configure(controller, toolManager, "NODE_F3_CAP", capBusRoot.GetComponentsInChildren<Renderer>(true),
+                    mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+                CreateWorldLabel(prefabInstance.transform, "NODE_F3_CAP\n2.4 MVAR CAPACITOR BANK", new Vector3(0f, 3.6f, 0f), font);
+                return;
+            }
+
             GameObject root = new GameObject("CapBank_NODE_F3_CAP");
             root.transform.SetParent(parent, false);
             root.transform.position = worldPos;
@@ -1310,40 +1514,74 @@ namespace SELab.Editor
                 wpTransforms[i] = wpGo.transform;
             }
 
-            GameObject droneGo = new GameObject("GuideDrone");
-            droneGo.transform.position = parkAnchorGo.transform.position;
+            GameObject droneGo = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.GuideDronePrefab, null, parkAnchorGo.transform.position, Quaternion.identity, false);
+            Transform visualRootTransform;
+            Transform emitterTransform;
+            Renderer visorRenderer;
+            Renderer glowRenderer;
+            Light statusLight;
 
-            GameObject visualRoot = new GameObject("VisualRoot");
-            visualRoot.transform.SetParent(droneGo.transform, false);
+            if (droneGo != null)
+            {
+                droneGo.name = "GuideDrone";
+                visualRootTransform = EquipmentPrefabRegistry.FindAnchorRecursive(droneGo.transform, "VisualRoot") ?? droneGo.transform;
+                emitterTransform = EquipmentPrefabRegistry.FindAnchorRecursive(droneGo.transform, "BeamOrigin") ?? visualRootTransform;
+                visorRenderer = FindAnchorRenderer(droneGo.transform, "Visor");
+                glowRenderer = FindAnchorRenderer(droneGo.transform, "HoverGlow");
+                statusLight = droneGo.GetComponentInChildren<Light>(true);
+                if (statusLight == null)
+                {
+                    GameObject lightGo = new GameObject("DroneStatusLight");
+                    lightGo.transform.SetParent(visualRootTransform, false);
+                    statusLight = lightGo.AddComponent<Light>();
+                    statusLight.type = LightType.Point;
+                    statusLight.intensity = 1.8f;
+                    statusLight.range = 4.5f;
+                    statusLight.color = new Color(0.10f, 0.88f, 1.0f, 1f);
+                }
+            }
+            else
+            {
+                droneGo = new GameObject("GuideDrone");
+                droneGo.transform.position = parkAnchorGo.transform.position;
 
-            GameObject chassis = CreateSphere("Chassis", visualRoot.transform, Vector3.zero, 0.56f, mats.DroneChassis);
-            chassis.transform.localScale = new Vector3(0.54f, 0.42f, 0.58f);
-            StripCollider(chassis);
+                GameObject visualRoot = new GameObject("VisualRoot");
+                visualRoot.transform.SetParent(droneGo.transform, false);
+                visualRootTransform = visualRoot.transform;
 
-            GameObject duct = CreateCylinder("HoverDuct", visualRoot.transform, new Vector3(0f, -0.14f, 0f), new Vector3(0.90f, 0.04f, 0.90f), mats.CabinetDark);
-            StripCollider(duct);
+                GameObject chassis = CreateSphere("Chassis", visualRoot.transform, Vector3.zero, 0.56f, mats.DroneChassis);
+                chassis.transform.localScale = new Vector3(0.54f, 0.42f, 0.58f);
+                StripCollider(chassis);
 
-            GameObject glow = CreateCylinder("HoverGlow", visualRoot.transform, new Vector3(0f, -0.15f, 0f), new Vector3(0.68f, 0.045f, 0.68f), mats.DroneVisor);
-            StripCollider(glow);
+                GameObject duct = CreateCylinder("HoverDuct", visualRoot.transform, new Vector3(0f, -0.14f, 0f), new Vector3(0.90f, 0.04f, 0.90f), mats.CabinetDark);
+                StripCollider(duct);
 
-            GameObject visor = CreateBox("Visor", visualRoot.transform, new Vector3(0f, 0.03f, 0.24f), new Vector3(0.34f, 0.14f, 0.10f), mats.DroneVisor);
-            StripCollider(visor);
+                GameObject glow = CreateCylinder("HoverGlow", visualRoot.transform, new Vector3(0f, -0.15f, 0f), new Vector3(0.68f, 0.045f, 0.68f), mats.DroneVisor);
+                StripCollider(glow);
+                glowRenderer = glow.GetComponent<Renderer>();
 
-            GameObject fin = CreateBox("TopFin", visualRoot.transform, new Vector3(0f, 0.23f, -0.04f), new Vector3(0.10f, 0.10f, 0.24f), mats.CabinetDark);
-            StripCollider(fin);
+                GameObject visor = CreateBox("Visor", visualRoot.transform, new Vector3(0f, 0.03f, 0.24f), new Vector3(0.34f, 0.14f, 0.10f), mats.DroneVisor);
+                StripCollider(visor);
+                visorRenderer = visor.GetComponent<Renderer>();
 
-            GameObject emitterGo = new GameObject("BeamEmitter");
-            emitterGo.transform.SetParent(visualRoot.transform, false);
-            emitterGo.transform.localPosition = new Vector3(0f, -0.06f, 0.29f);
+                GameObject fin = CreateBox("TopFin", visualRoot.transform, new Vector3(0f, 0.23f, -0.04f), new Vector3(0.10f, 0.10f, 0.24f), mats.CabinetDark);
+                StripCollider(fin);
 
-            GameObject lightGo = new GameObject("DroneStatusLight");
-            lightGo.transform.SetParent(visualRoot.transform, false);
-            lightGo.transform.localPosition = new Vector3(0f, -0.04f, 0.34f);
-            Light statusLight = lightGo.AddComponent<Light>();
-            statusLight.type = LightType.Point;
-            statusLight.intensity = 1.8f;
-            statusLight.range = 4.5f;
-            statusLight.color = new Color(0.10f, 0.88f, 1.0f, 1f);
+                GameObject emitterGo = new GameObject("BeamEmitter");
+                emitterGo.transform.SetParent(visualRoot.transform, false);
+                emitterGo.transform.localPosition = new Vector3(0f, -0.06f, 0.29f);
+                emitterTransform = emitterGo.transform;
+
+                GameObject lightGo = new GameObject("DroneStatusLight");
+                lightGo.transform.SetParent(visualRoot.transform, false);
+                lightGo.transform.localPosition = new Vector3(0f, -0.04f, 0.34f);
+                statusLight = lightGo.AddComponent<Light>();
+                statusLight.type = LightType.Point;
+                statusLight.intensity = 1.8f;
+                statusLight.range = 4.5f;
+                statusLight.color = new Color(0.10f, 0.88f, 1.0f, 1f);
+            }
 
             GameObject beamGo = new GameObject("PointerBeam");
             beamGo.transform.SetParent(droneGo.transform, false);
@@ -1368,14 +1606,60 @@ namespace SELab.Editor
             chirpSrc.playOnAwake = false;
             chirpSrc.spatialBlend = 0.35f;
 
+            AudioSource voiceSrc = droneGo.AddComponent<AudioSource>();
+            voiceSrc.playOnAwake = false;
+            voiceSrc.loop = false;
+            voiceSrc.spatialBlend = 0.35f;
+
+            GuideDroneVoicePlayer voicePlayer = droneGo.AddComponent<GuideDroneVoicePlayer>();
+            voicePlayer.Configure(voiceSrc);
+
             GuideDroneController drone = droneGo.AddComponent<GuideDroneController>();
             drone.Configure(
                 controller, toolManager, focusCam, playerTransform, camTransform,
-                parkAnchorGo.transform, visualRoot.transform, emitterGo.transform,
-                beam, visor.GetComponent<Renderer>(), glow.GetComponent<Renderer>(),
-                statusLight, hoverSrc, chirpSrc, wpIds, wpTransforms);
+                parkAnchorGo.transform, visualRootTransform, emitterTransform,
+                beam, visorRenderer, glowRenderer,
+                statusLight, hoverSrc, chirpSrc, wpIds, wpTransforms, voicePlayer);
 
             return drone;
+        }
+
+        private static Transform[] CollectThreePhasePivots(Transform root)
+        {
+            List<Transform> pivots = new List<Transform>(3);
+            string[] names = { "BladePivot_A", "BladePivot_B", "BladePivot_C" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                Transform t = EquipmentPrefabRegistry.FindAnchorRecursive(root, names[i]);
+                if (t != null)
+                {
+                    pivots.Add(t);
+                }
+            }
+            return pivots.ToArray();
+        }
+
+        private static Renderer FindAnchorRenderer(Transform root, string anchorName)
+        {
+            Transform t = EquipmentPrefabRegistry.FindAnchorRecursive(root, anchorName);
+            return t != null ? t.GetComponentInChildren<Renderer>(true) : null;
+        }
+
+        private static GameObject EnsureLotoAnchor(Transform root, Vector3 fallbackLocalPos, MaterialSet mats)
+        {
+            Transform t = EquipmentPrefabRegistry.FindAnchorRecursive(root, "LotoAnchor");
+            if (t != null)
+            {
+                GameObject existing = t.gameObject;
+                if (existing.GetComponentInChildren<Renderer>(true) == null)
+                {
+                    return CreateLotoPadlock(t, Vector3.zero, mats);
+                }
+                existing.SetActive(false);
+                return existing;
+            }
+
+            return CreateLotoPadlock(root, fallbackLocalPos, mats);
         }
 
         private static void StripCollider(GameObject go)
@@ -1684,42 +1968,52 @@ namespace SELab.Editor
 
             // Pause & Settings Menu [Esc]
             GameObject pauseRoot = CreatePanel("PauseMenuModal", canvasGo.transform, new Color(0.05f, 0.07f, 0.11f, 0.96f),
-                new Vector2(0.32f, 0.18f), new Vector2(0.68f, 0.82f));
+                new Vector2(0.32f, 0.13f), new Vector2(0.68f, 0.87f));
             CreateUiText("PauseTitle", pauseRoot.transform, font, "PAUSED — SETTINGS & SESSION",
                 22, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.86f), new Vector2(0.95f, 0.96f));
+                new Vector2(0.05f, 0.88f), new Vector2(0.95f, 0.97f));
 
             Button pauseResume = CreateUiButton("BtnPauseResume", pauseRoot.transform, font, "RESUME [Esc]",
-                new Color(0.16f, 0.50f, 0.28f, 1f), new Vector2(0.12f, 0.72f), new Vector2(0.88f, 0.82f));
+                new Color(0.16f, 0.50f, 0.28f, 1f), new Vector2(0.12f, 0.76f), new Vector2(0.88f, 0.85f));
 
             CreateUiText("SensLabel", pauseRoot.transform, font, "Mouse Sensitivity",
-                15, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(0.12f, 0.61f), new Vector2(0.68f, 0.68f));
+                14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.12f, 0.67f), new Vector2(0.68f, 0.73f));
             Text sensValTxt = CreateUiText("SensValue", pauseRoot.transform, font, "0.15",
-                15, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
-                new Vector2(0.70f, 0.61f), new Vector2(0.88f, 0.68f));
-            Slider sensSlider = CreateUiSlider("SensSlider", pauseRoot.transform, new Vector2(0.12f, 0.55f), new Vector2(0.88f, 0.60f));
+                14, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
+                new Vector2(0.70f, 0.67f), new Vector2(0.88f, 0.73f));
+            Slider sensSlider = CreateUiSlider("SensSlider", pauseRoot.transform, new Vector2(0.12f, 0.62f), new Vector2(0.88f, 0.66f));
 
             CreateUiText("VolLabel", pauseRoot.transform, font, "Master Volume",
-                15, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(0.12f, 0.45f), new Vector2(0.68f, 0.52f));
+                14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.12f, 0.54f), new Vector2(0.68f, 0.60f));
             Text volValTxt = CreateUiText("VolValue", pauseRoot.transform, font, "85%",
-                15, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
-                new Vector2(0.70f, 0.45f), new Vector2(0.88f, 0.52f));
-            Slider volSlider = CreateUiSlider("VolSlider", pauseRoot.transform, new Vector2(0.12f, 0.39f), new Vector2(0.88f, 0.44f));
+                14, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
+                new Vector2(0.70f, 0.54f), new Vector2(0.88f, 0.60f));
+            Slider volSlider = CreateUiSlider("VolSlider", pauseRoot.transform, new Vector2(0.12f, 0.49f), new Vector2(0.88f, 0.53f));
+
+            CreateUiText("VoiceLabel", pauseRoot.transform, font, "Drone Voice",
+                14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.12f, 0.41f), new Vector2(0.68f, 0.47f));
+            Text voiceValTxt = CreateUiText("VoiceValue", pauseRoot.transform, font, "90%",
+                14, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
+                new Vector2(0.70f, 0.41f), new Vector2(0.88f, 0.47f));
+            Slider voiceSlider = CreateUiSlider("DroneVoiceSlider", pauseRoot.transform, new Vector2(0.12f, 0.36f), new Vector2(0.88f, 0.40f));
 
             Button pauseReset = CreateUiButton("BtnPauseReset", pauseRoot.transform, font, "RESET STATION",
-                new Color(0.22f, 0.36f, 0.52f, 1f), new Vector2(0.12f, 0.25f), new Vector2(0.88f, 0.34f));
+                new Color(0.22f, 0.36f, 0.52f, 1f), new Vector2(0.12f, 0.24f), new Vector2(0.88f, 0.32f));
             Button pauseMainMenu = CreateUiButton("BtnPauseMainMenu", pauseRoot.transform, font, "RETURN TO MAIN MENU",
-                new Color(0.28f, 0.30f, 0.42f, 1f), new Vector2(0.12f, 0.14f), new Vector2(0.88f, 0.23f));
+                new Color(0.28f, 0.30f, 0.42f, 1f), new Vector2(0.12f, 0.14f), new Vector2(0.88f, 0.22f));
             Button pauseQuit = CreateUiButton("BtnPauseQuit", pauseRoot.transform, font, "QUIT",
-                new Color(0.50f, 0.18f, 0.18f, 1f), new Vector2(0.12f, 0.03f), new Vector2(0.88f, 0.12f));
+                new Color(0.50f, 0.18f, 0.18f, 1f), new Vector2(0.12f, 0.04f), new Vector2(0.88f, 0.12f));
 
             PauseMenuUI pauseMenu = canvasGo.AddComponent<PauseMenuUI>();
             pauseMenu.Configure(controller, fps, focusCam, interactor, toolManager,
                 tabletSld, npModal, labHud, frModal,
                 pauseRoot, pauseResume, sensSlider, sensValTxt, volSlider, volValTxt,
-                pauseReset, pauseMainMenu, pauseQuit);
+                pauseReset, pauseMainMenu, pauseQuit,
+                guideDrone != null ? guideDrone.GetComponent<GuideDroneVoicePlayer>() : null,
+                voiceSlider, voiceValTxt);
 
             controller.ConfigureDiagnostics(interactor, thermalHud);
         }
@@ -2034,26 +2328,31 @@ namespace SELab.Editor
         private static MaterialSet CreateOrLoadMaterials()
         {
             Texture2D gravelTex = SubstationArtAssets.GetOrCreateGravelTexture();
+            Texture2D gravelNorm = SubstationArtAssets.GetOrCreateGravelNormalMap();
             Texture2D concreteTex = SubstationArtAssets.GetOrCreateConcreteTexture();
+            Texture2D concreteNorm = SubstationArtAssets.GetOrCreateConcreteNormalMap();
             Texture2D steelTex = SubstationArtAssets.GetOrCreateGalvanizedSteelTexture();
+            Texture2D steelNorm = SubstationArtAssets.GetOrCreateGalvanizedSteelNormalMap();
+            Texture2D xfmrTex = SubstationArtAssets.GetOrCreateTransformerPaintTexture();
+            Texture2D xfmrNorm = SubstationArtAssets.GetOrCreateTransformerPaintNormalMap();
             Texture2D stripeTex = SubstationArtAssets.GetOrCreateSafetyStripeTexture();
             Texture2D floorTex = SubstationArtAssets.GetOrCreateControlFloorTexture();
 
             return new MaterialSet
             {
-                Gravel = CreateOrUpdateMaterial("M_Gravel", new Color(0.45f, 0.44f, 0.42f, 1f), 0f, 0.15f, null, gravelTex, new Vector2(24f, 24f)),
-                Concrete = CreateOrUpdateMaterial("M_Concrete", new Color(0.68f, 0.69f, 0.70f, 1f), 0f, 0.25f, null, concreteTex, new Vector2(2f, 2f)),
-                Steel = CreateOrUpdateMaterial("M_Steel", new Color(0.56f, 0.60f, 0.64f, 1f), 0.72f, 0.52f, null, steelTex, new Vector2(2f, 2f)),
-                Porcelain = CreateOrUpdateMaterial("M_Porcelain", new Color(0.52f, 0.32f, 0.24f, 1f), 0.1f, 0.75f),
-                Copper = CreateOrUpdateMaterial("M_Copper", new Color(0.82f, 0.48f, 0.25f, 1f), 0.85f, 0.65f),
-                Aluminum = CreateOrUpdateMaterial("M_Aluminum", new Color(0.76f, 0.79f, 0.82f, 1f), 0.85f, 0.7f),
-                TransformerTank = CreateOrUpdateMaterial("M_TransformerTank", new Color(0.24f, 0.34f, 0.28f, 1f), 0.3f, 0.45f),
-                CabinetDark = CreateOrUpdateMaterial("M_CabinetDark", new Color(0.18f, 0.21f, 0.25f, 1f), 0.35f, 0.4f),
-                ControlHouseWall = CreateOrUpdateMaterial("M_ControlHouseWall", new Color(0.78f, 0.77f, 0.74f, 1f), 0f, 0.2f, null, concreteTex, new Vector2(3f, 2f)),
+                Gravel = CreateOrUpdateMaterial("M_Gravel", new Color(0.45f, 0.44f, 0.42f, 1f), 0f, 0.18f, null, gravelTex, new Vector2(24f, 24f), gravelNorm, 1.15f),
+                Concrete = CreateOrUpdateMaterial("M_Concrete", new Color(0.68f, 0.69f, 0.70f, 1f), 0f, 0.28f, null, concreteTex, new Vector2(2f, 2f), concreteNorm, 0.90f),
+                Steel = CreateOrUpdateMaterial("M_Steel", new Color(0.58f, 0.62f, 0.66f, 1f), 0.78f, 0.58f, null, steelTex, new Vector2(2f, 2f), steelNorm, 0.65f),
+                Porcelain = CreateOrUpdateMaterial("M_Porcelain", new Color(0.52f, 0.30f, 0.22f, 1f), 0.08f, 0.84f),
+                Copper = CreateOrUpdateMaterial("M_Copper", new Color(0.84f, 0.48f, 0.24f, 1f), 0.94f, 0.76f),
+                Aluminum = CreateOrUpdateMaterial("M_Aluminum", new Color(0.78f, 0.81f, 0.84f, 1f), 0.92f, 0.78f),
+                TransformerTank = CreateOrUpdateMaterial("M_TransformerTank", new Color(0.24f, 0.36f, 0.30f, 1f), 0.38f, 0.54f, null, xfmrTex, new Vector2(2f, 2f), xfmrNorm, 0.75f),
+                CabinetDark = CreateOrUpdateMaterial("M_CabinetDark", new Color(0.18f, 0.21f, 0.25f, 1f), 0.40f, 0.48f),
+                ControlHouseWall = CreateOrUpdateMaterial("M_ControlHouseWall", new Color(0.78f, 0.77f, 0.74f, 1f), 0f, 0.22f, null, concreteTex, new Vector2(3f, 2f), concreteNorm, 0.65f),
                 Glass = CreateGlassMaterial("M_Glass"),
-                GroundGreen = CreateOrUpdateMaterial("M_GroundGreen", new Color(0.14f, 0.62f, 0.24f, 1f), 0.2f, 0.5f),
-                CapacitorCan = CreateOrUpdateMaterial("M_CapacitorCan", new Color(0.32f, 0.44f, 0.56f, 1f), 0.6f, 0.6f),
-                BatteryCell = CreateOrUpdateMaterial("M_BatteryCell", new Color(0.16f, 0.38f, 0.62f, 1f), 0.2f, 0.5f),
+                GroundGreen = CreateOrUpdateMaterial("M_GroundGreen", new Color(0.14f, 0.62f, 0.24f, 1f), 0.25f, 0.55f),
+                CapacitorCan = CreateOrUpdateMaterial("M_CapacitorCan", new Color(0.32f, 0.44f, 0.56f, 1f), 0.65f, 0.68f),
+                BatteryCell = CreateOrUpdateMaterial("M_BatteryCell", new Color(0.16f, 0.38f, 0.62f, 1f), 0.2f, 0.55f),
                 XRay69kV = CreateOrUpdateMaterial("M_XRay_69kV", new Color(0.95f, 0.18f, 0.14f, 1f), 0f, 0.5f, new Color(0.55f, 0.08f, 0.06f, 1f)),
                 XRay13kV = CreateOrUpdateMaterial("M_XRay_13kV", new Color(0.98f, 0.65f, 0.10f, 1f), 0f, 0.5f, new Color(0.55f, 0.32f, 0.04f, 1f)),
                 XRayDeEnergized = CreateOrUpdateMaterial("M_XRay_DeEnergized", new Color(0.16f, 0.46f, 0.92f, 1f), 0f, 0.5f, new Color(0.05f, 0.18f, 0.45f, 1f)),
@@ -2065,15 +2364,16 @@ namespace SELab.Editor
                 DroneVisor = CreateOrUpdateMaterial("M_DroneVisor", new Color(0.10f, 0.88f, 1.0f, 1f), 0f, 0.85f, new Color(0.10f, 0.88f, 1.0f, 1f) * 1.4f),
                 DroneBeam = CreateOrUpdateMaterial("M_DroneBeam", new Color(0.15f, 0.92f, 1.0f, 1f), 0f, 0.8f, new Color(0.15f, 0.92f, 1.0f, 1f) * 1.6f),
                 SafetyStripe = CreateOrUpdateMaterial("M_SafetyStripe", Color.white, 0f, 0.35f, null, stripeTex, new Vector2(8f, 1f)),
-                ControlFloor = CreateOrUpdateMaterial("M_ControlFloor", Color.white, 0.25f, 0.55f, null, floorTex, new Vector2(8f, 4f)),
+                ControlFloor = CreateOrUpdateMaterial("M_ControlFloor", Color.white, 0.28f, 0.60f, null, floorTex, new Vector2(8f, 4f)),
                 LedStrip = CreateOrUpdateMaterial("M_LedStrip", new Color(0.95f, 0.98f, 1f, 1f), 0f, 0.8f, new Color(0.95f, 0.98f, 1f, 1f) * 1.8f),
-                OilPitGravel = CreateOrUpdateMaterial("M_OilPitGravel", new Color(0.24f, 0.24f, 0.26f, 1f), 0f, 0.12f, null, gravelTex, new Vector2(4f, 4f))
+                OilPitGravel = CreateOrUpdateMaterial("M_OilPitGravel", new Color(0.24f, 0.24f, 0.26f, 1f), 0f, 0.14f, null, gravelTex, new Vector2(4f, 4f), gravelNorm, 1.15f)
             };
         }
 
         private static Material CreateOrUpdateMaterial(
             string assetName, Color baseColor, float metallic, float smoothness,
-            Color? emission = null, Texture2D albedoTex = null, Vector2? tiling = null)
+            Color? emission = null, Texture2D albedoTex = null, Vector2? tiling = null,
+            Texture2D normalMap = null, float bumpScale = 1.0f)
         {
             string path = $"{MaterialsFolder}/{assetName}.mat";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -2098,6 +2398,19 @@ namespace SELab.Editor
             Vector2 scale = tiling ?? Vector2.one;
             mat.SetTextureScale("_BaseMap", scale);
             mat.mainTextureScale = scale;
+
+            if (normalMap != null)
+            {
+                mat.EnableKeyword("_NORMALMAP");
+                mat.SetTexture("_BumpMap", normalMap);
+                mat.SetTextureScale("_BumpMap", scale);
+                mat.SetFloat("_BumpScale", bumpScale);
+            }
+            else
+            {
+                mat.DisableKeyword("_NORMALMAP");
+                mat.SetTexture("_BumpMap", null);
+            }
 
             if (emission.HasValue)
             {

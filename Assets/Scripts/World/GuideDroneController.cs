@@ -27,13 +27,15 @@ namespace SELab.World
             public readonly string Title;
             public readonly Vector3 HoverOffset;
             public readonly string Takeaway;
+            public readonly string ClipId;
 
-            public TourStop(string id, string title, Vector3 hoverOffset, string takeaway)
+            public TourStop(string id, string title, Vector3 hoverOffset, string takeaway, string clipId)
             {
                 DeviceOrNodeId = id;
                 Title = title;
                 HoverOffset = hoverOffset;
                 Takeaway = takeaway;
+                ClipId = clipId;
             }
         }
 
@@ -65,6 +67,7 @@ namespace SELab.World
         [SerializeField] private Light statusLight;
         [SerializeField] private AudioSource hoverAudioSource;
         [SerializeField] private AudioSource chirpAudioSource;
+        [SerializeField] private GuideDroneVoicePlayer voicePlayer;
 
         [Header("Waypoint Registry")]
         [SerializeField] private string[] waypointIds;
@@ -76,27 +79,27 @@ namespace SELab.World
         private readonly TourStop[] _tourStops =
         {
             new TourStop("SRC_69KV_1", "1/11: 69 kV Grid Incomer 1 (SRC_69KV_1)", new Vector3(2.4f, 0.4f, -2.5f),
-                "Utility transmission feed at 69 kV L-L. Reference 0 deg phase angle before the Dyn1 step-down."),
+                "Utility transmission feed at 69 kV L-L. Reference 0 deg phase angle before the Dyn1 step-down.", "tour_01_src69kv"),
             new TourStop("89-L1", "2/11: 69 kV Line Disconnector (89-L1)", new Vector3(2.3f, 0.5f, -1.8f),
-                "Motorized air-break switch (ANSI 89): visible air gap for isolation only—NEVER open under load!"),
+                "Motorized air-break switch (ANSI 89): visible air gap for isolation only—NEVER open under load!", "tour_02_89l1"),
             new TourStop("52-L1", "3/11: 69 kV SF6 Circuit Breaker (52-L1)", new Vector3(2.3f, 0.5f, -1.8f),
-                "High-voltage SF6 breaker (ANSI 52) rated to interrupt 31.5 kA fault currents via 125 V DC trip/close coils."),
+                "High-voltage SF6 breaker (ANSI 52) rated to interrupt 31.5 kA fault currents via 125 V DC trip/close coils.", "tour_03_52l1"),
             new TourStop("89G-HV1", "4/11: 69 kV Earthing Switch (89G-HV1)", new Vector3(2.2f, 0.5f, -1.6f),
-                "Safety ground switch (ANSI 89G): close ONLY after 52-L1/89-L1 are open and Hot Stick [2] confirms 0 V."),
+                "Safety ground switch (ANSI 89G): close ONLY after 52-L1/89-L1 are open and Hot Stick [2] confirms 0 V.", "tour_04_89ghv1"),
             new TourStop("TR-1", "5/11: 10 MVA Power Transformer (TR-1)", new Vector3(2.8f, 0.8f, -2.6f),
-                "69/13.8 kV Dyn1 (-30 deg phase shift), Z=7.5%, OLTC +/-8 taps (1.25%/step) to regulate Bus A voltage."),
+                "69/13.8 kV Dyn1 (-30 deg phase shift), Z=7.5%, OLTC +/-8 taps (1.25%/step) to regulate Bus A voltage.", "tour_05_tr1"),
             new TourStop("52-T1", "6/11: 13.8 kV Secondary Breaker (52-T1)", new Vector3(2.2f, 0.4f, -1.8f),
-                "Isolates TR-1 from 13.8 kV Main Bus A. Open both 52-T1 and 52-L1 before opening 89-L1."),
+                "Isolates TR-1 from 13.8 kV Main Bus A. Open both 52-T1 and 52-L1 before opening 89-L1.", "tour_06_52t1"),
             new TourStop("BUS_A_13KV", "7/11: 13.8 kV Main Bus A (BUS_A_13KV)", new Vector3(2.4f, 0.6f, -2.0f),
-                "Collects TR-1 power and distributes to Urban Feeder 52-F1 (4.5 MW) and Station Aux 52-F4."),
+                "Collects TR-1 power and distributes to Urban Feeder 52-F1 (4.5 MW) and Station Aux 52-F4.", "tour_07_busa"),
             new TourStop("52-T", "8/11: 13.8 kV Bus-Tie Breaker (52-T)", new Vector3(0.0f, 0.6f, -2.4f),
-                "Links Bus A and Bus B for N-1 transfer or parallel operation. Protected by ANSI 25 Synchrocheck."),
+                "Links Bus A and Bus B for N-1 transfer or parallel operation. Protected by ANSI 25 Synchrocheck.", "tour_08_52t"),
             new TourStop("52-F3", "9/11: 2.4 Mvar Capacitor Bank (52-F3)", new Vector3(-2.6f, 0.5f, -1.8f),
-                "Switched shunt capacitor bank (-2.4 Mvar): cancels inductive lag, raises PF, and boosts Bus B voltage."),
+                "Switched shunt capacitor bank (-2.4 Mvar): cancels inductive lag, raises PF, and boosts Bus B voltage.", "tour_09_52f3"),
             new TourStop("TR-2", "10/11: Bay 2 Industrial Feed (TR-2 & 89-L2)", new Vector3(-2.8f, 0.8f, -2.4f),
-                "TR-2 supplies 5.5 MW Industrial Feeder 52-F2. Check 89-L2 with Thermal IR [4] to spot its loose-clamp hotspot!"),
+                "TR-2 supplies 5.5 MW Industrial Feeder 52-F2. Check 89-L2 with Thermal IR [4] to spot its loose-clamp hotspot!", "tour_10_tr2_89l2"),
             new TourStop("ControlPanel_4_Protection", "11/11: Control House, Relays & 125 V DC", new Vector3(-1.6f, 0.7f, -1.8f),
-                "Panels 1-4 monitor bays, 52-T/DC-MAIN, and ANSI 50/51, 87T, 27/59, 25, 63 relays powered by the East-wall 125 V DC rack.")
+                "Panels 1-4 monitor bays, 52-T/DC-MAIN, and ANSI 50/51, 87T, 27/59, 25, 63 relays powered by the East-wall 125 V DC rack.", "tour_11_panel4")
         };
 
         private InputAction _toggleDroneAction;
@@ -123,6 +126,9 @@ namespace SELab.World
 
         private LabScenarioId _lastScenario = LabScenarioId.Sandbox;
         private int _lastCompletedSteps;
+        private int _lastSpokenTourStop = -1;
+        private int _spokeFollowCueForStop = -1;
+        private string _lastSpokenLabKey = string.Empty;
 
         public GuideDroneState State { get; private set; } = GuideDroneState.Dismissed;
         public int CurrentTourIndex { get; private set; }
@@ -146,7 +152,8 @@ namespace SELab.World
             AudioSource hoverSrc,
             AudioSource chirpSrc,
             string[] wpIds,
-            Transform[] wpTransforms)
+            Transform[] wpTransforms,
+            GuideDroneVoicePlayer voice = null)
         {
             substationController = controller;
             toolManager = tools;
@@ -164,6 +171,7 @@ namespace SELab.World
             chirpAudioSource = chirpSrc;
             waypointIds = wpIds;
             waypointTransforms = wpTransforms;
+            voicePlayer = voice;
         }
 
         private void Awake()
@@ -171,6 +179,7 @@ namespace SELab.World
             if (substationController == null) substationController = FindFirstObjectByType<SubstationController>();
             if (toolManager == null) toolManager = FindFirstObjectByType<ToolManager>();
             if (focusCameraController == null) focusCameraController = FindFirstObjectByType<FocusCameraController>();
+            if (voicePlayer == null) voicePlayer = GetComponent<GuideDroneVoicePlayer>();
             if (playerTransform == null)
             {
                 FirstPersonController fps = FindFirstObjectByType<FirstPersonController>();
@@ -222,6 +231,8 @@ namespace SELab.World
             {
                 pointerBeam.enabled = false;
             }
+
+            voicePlayer?.StopVoice();
         }
 
         private void OnDestroy()
@@ -259,6 +270,8 @@ namespace SELab.World
         {
             State = GuideDroneState.GuidedTour;
             CurrentTourIndex = 0;
+            _lastSpokenTourStop = -1;
+            _spokeFollowCueForStop = -1;
             _alertTimer = 0f;
             ApplyMoodVisuals(VisorMood.NormalCyan);
             PlayChirp(_chirpNextClip);
@@ -300,6 +313,7 @@ namespace SELab.World
             if (State == GuideDroneState.Dismissed)
             {
                 State = GuideDroneState.ProctorFollow;
+                _lastSpokenLabKey = string.Empty;
                 _alertTimer = 0f;
                 ApplyMoodVisuals(VisorMood.NormalCyan);
                 PlayChirp(_chirpNextClip);
@@ -310,6 +324,7 @@ namespace SELab.World
                 _alertTimer = 0f;
                 ApplyMoodVisuals(VisorMood.NormalCyan);
                 if (pointerBeam != null) pointerBeam.enabled = false;
+                voicePlayer?.StopVoice();
             }
 
             EmitDialogue();
@@ -325,10 +340,13 @@ namespace SELab.World
             if (State == GuideDroneState.GuidedTour)
             {
                 State = GuideDroneState.ProctorFollow;
+                _lastSpokenLabKey = string.Empty;
             }
             else
             {
                 State = GuideDroneState.GuidedTour;
+                _lastSpokenTourStop = -1;
+                _spokeFollowCueForStop = -1;
             }
 
             PlayChirp(_chirpNextClip);
@@ -342,6 +360,8 @@ namespace SELab.World
             if (State == GuideDroneState.GuidedTour)
             {
                 CurrentTourIndex = (CurrentTourIndex + 1) % _tourStops.Length;
+                _lastSpokenTourStop = -1;
+                _spokeFollowCueForStop = -1;
                 _alertTimer = 0f;
                 ApplyMoodVisuals(VisorMood.NormalCyan);
                 PlayChirp(_chirpNextClip);
@@ -361,6 +381,9 @@ namespace SELab.World
             if (IsModalBlockingInput() || State == GuideDroneState.Dismissed) return;
 
             _alertTimer = 0f;
+            _lastSpokenTourStop = -1;
+            _spokeFollowCueForStop = -1;
+            _lastSpokenLabKey = string.Empty;
             ApplyMoodVisuals(VisorMood.NormalCyan);
             PlayChirp(_chirpNextClip);
             EmitDialogue();
@@ -387,6 +410,7 @@ namespace SELab.World
                 if (lab.ActiveScenario != LabScenarioId.Sandbox)
                 {
                     State = GuideDroneState.ProctorFollow;
+                    _lastSpokenLabKey = string.Empty;
                     PlayChirp(_chirpNextClip);
                 }
 
@@ -411,13 +435,15 @@ namespace SELab.World
             if (State == GuideDroneState.Dismissed || result == null) return;
 
             string msg = BuildInterlockExplanation(result);
+            string clipId = GetInterlockVoiceClipId(result.Reason);
             ShowTemporaryAlert(
                 "GUIDE DRONE — INTERLOCK",
                 $"Blocked: {result.DeviceId}",
                 msg,
                 AmberColor,
                 VisorMood.WarningAmber,
-                6.5f);
+                6.5f,
+                clipId);
         }
 
         private void HandleFaultTriggered(FaultEvent fault)
@@ -426,13 +452,15 @@ namespace SELab.World
 
             string msg = $"{fault.Summary} (Fault current: {fault.FaultCurrentKa:F2} kA). " +
                          "Check Panel 4 annunciator tiles, isolate faulted equipment with LOTO, and Reset or Restore via 52-T.";
+            string clipId = GetFaultVoiceClipId(fault.FaultType);
             ShowTemporaryAlert(
                 "GUIDE DRONE — FAULT ALERT",
                 $"FAULT ON {fault.TriggeringDeviceId}",
                 msg,
                 RedColor,
                 VisorMood.FaultRed,
-                7.5f);
+                7.5f,
+                clipId);
         }
 
         private void HandleAlarmsUpdated(AlarmAnnunciator annunciator)
@@ -467,7 +495,8 @@ namespace SELab.World
                     BuildAlarmExplanation(newestUnacked),
                     accent,
                     mood,
-                    7.0f);
+                    7.0f,
+                    GetAlarmVoiceClipId(newestUnacked.AnsiCode));
             }
         }
 
@@ -475,11 +504,19 @@ namespace SELab.World
         {
             _knownUnackedTileIds.Clear();
             _alertTimer = 0f;
+            _lastSpokenLabKey = string.Empty;
             ApplyMoodVisuals(VisorMood.NormalCyan);
             EmitDialogue();
         }
 
-        private void ShowTemporaryAlert(string badge, string title, string body, Color accent, VisorMood mood, float duration)
+        private void ShowTemporaryAlert(
+            string badge,
+            string title,
+            string body,
+            Color accent,
+            VisorMood mood,
+            float duration,
+            string voiceClipId = null)
         {
             _alertBadge = badge;
             _alertTitle = title;
@@ -488,6 +525,10 @@ namespace SELab.World
             _alertTimer = duration;
             ApplyMoodVisuals(mood);
             PlayChirp(_chirpAlertClip);
+            if (!string.IsNullOrEmpty(voiceClipId))
+            {
+                voicePlayer?.PlayClip(voiceClipId);
+            }
             EmitDialogue();
         }
 
@@ -527,6 +568,12 @@ namespace SELab.World
                 float dist = Vector3.Distance(a, b);
                 if (dist > FollowDistanceThresholdMeters)
                 {
+                    if (_spokeFollowCueForStop != CurrentTourIndex)
+                    {
+                        _spokeFollowCueForStop = CurrentTourIndex;
+                        voicePlayer?.PlayClip("drone_follow_me");
+                    }
+
                     OnDialogueUpdated?.Invoke(
                         badge,
                         $"Follow me to {stop.DeviceOrNodeId}",
@@ -535,6 +582,12 @@ namespace SELab.World
                         true);
                     return;
                 }
+            }
+
+            if (_lastSpokenTourStop != CurrentTourIndex)
+            {
+                _lastSpokenTourStop = CurrentTourIndex;
+                voicePlayer?.PlayClip(stop.ClipId);
             }
 
             string body = BuildTourStopBody(stop);
@@ -564,6 +617,13 @@ namespace SELab.World
             string labBadge = $"LAB PROCTOR — {lab.ActiveLabTitle.ToUpperInvariant()}";
             if (lab.IsLabComplete)
             {
+                const string completeKey = "lab_complete";
+                if (!string.Equals(_lastSpokenLabKey, completeKey, StringComparison.Ordinal))
+                {
+                    _lastSpokenLabKey = completeKey;
+                    voicePlayer?.PlayClip(completeKey);
+                }
+
                 string doneBody = $"All steps completed cleanly with {lab.SafetyViolations} safety violation(s). " +
                                   "Press [F1] to choose the next EE Lab or [G] for the Switchyard Tour.";
                 OnDialogueUpdated?.Invoke(labBadge, "LAB COMPLETE!", doneBody, GreenColor, true);
@@ -574,6 +634,13 @@ namespace SELab.World
             if (step == null)
             {
                 return;
+            }
+
+            string labClipId = GetLabStepVoiceClipId(lab.ActiveScenario, lab.CurrentStepIndex);
+            if (!string.IsNullOrEmpty(labClipId) && !string.Equals(_lastSpokenLabKey, labClipId, StringComparison.Ordinal))
+            {
+                _lastSpokenLabKey = labClipId;
+                voicePlayer?.PlayClip(labClipId);
             }
 
             string stepTitle = $"Step {lab.CurrentStepIndex + 1}/{lab.Steps.Count}: {step.Title}";
@@ -632,8 +699,13 @@ namespace SELab.World
 
             if (hoverAudioSource != null)
             {
-                float targetVol = State == GuideDroneState.Dismissed ? 0f : 0.18f;
-                hoverAudioSource.volume = Mathf.MoveTowards(hoverAudioSource.volume, targetVol, Time.deltaTime * 0.6f);
+                float targetVol = 0f;
+                if (State != GuideDroneState.Dismissed)
+                {
+                    bool speaking = voicePlayer != null && voicePlayer.IsSpeaking;
+                    targetVol = speaking ? (0.18f * 0.35f) : 0.18f;
+                }
+                hoverAudioSource.volume = Mathf.MoveTowards(hoverAudioSource.volume, targetVol, Time.deltaTime * 0.8f);
             }
         }
 
@@ -930,6 +1002,59 @@ namespace SELab.World
                 if (annunciator.Tiles[i].State == AlarmState.ActiveUnacked) count++;
             }
             return count;
+        }
+
+        private static string GetLabStepVoiceClipId(LabScenarioId scenario, int stepIndex)
+        {
+            switch (scenario)
+            {
+                case LabScenarioId.Lab1SafeIsolationN1:
+                    return $"lab1_step{stepIndex}";
+                case LabScenarioId.Lab2VoltageAndPowerFactor:
+                    return $"lab2_step{stepIndex}";
+                case LabScenarioId.Lab3ThermalAndProtection:
+                    return $"lab3_step{stepIndex}";
+                case LabScenarioId.Lab4ParallelSynchrocheck:
+                    return $"lab4_step{stepIndex}";
+                default:
+                    return null;
+            }
+        }
+
+        private static string GetInterlockVoiceClipId(string reason)
+        {
+            if (string.IsNullOrEmpty(reason)) return "alert_interlock";
+            if (reason.IndexOf("ANSI 25", StringComparison.OrdinalIgnoreCase) >= 0) return "alert_25_sync";
+            if (reason.IndexOf("125 V DC", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                reason.IndexOf("DC-MAIN", StringComparison.OrdinalIgnoreCase) >= 0) return "alert_72_dc";
+            return "alert_interlock";
+        }
+
+        private static string GetFaultVoiceClipId(FaultType faultType)
+        {
+            switch (faultType)
+            {
+                case FaultType.TransformerDifferential87T: return "alert_87t";
+                case FaultType.BuchholzTrip63: return "alert_63_buchholz";
+                case FaultType.UndervoltageTrip27: return "alert_27_59";
+                default: return "alert_5051";
+            }
+        }
+
+        private static string GetAlarmVoiceClipId(string ansiCode)
+        {
+            switch (ansiCode)
+            {
+                case "87T": return "alert_87t";
+                case "50/51": return "alert_5051";
+                case "25": return "alert_25_sync";
+                case "63": return "alert_63_buchholz";
+                case "27":
+                case "59": return "alert_27_59";
+                case "72": return "alert_72_dc";
+                case "49": return "alert_thermal";
+                default: return "alert_interlock";
+            }
         }
 
         private static string BuildInterlockExplanation(InterlockResult result)

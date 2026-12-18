@@ -13,8 +13,10 @@ namespace SELab.UI
 
         private const string SensitivityPrefKey = "SELab_MouseSensitivity";
         private const string VolumePrefKey = "SELab_MasterVolume";
+        private const string DroneVoicePrefKey = "SELab_DroneVoiceVolume";
         private const float DefaultSensitivity = 0.15f;
         private const float DefaultVolume = 0.85f;
+        private const float DefaultDroneVoiceVolume = 0.90f;
 
         public static SessionEntryMode PendingEntryMode { get; private set; } = SessionEntryMode.Sandbox;
         public static bool HasPendingLaunchMode { get; private set; }
@@ -38,6 +40,16 @@ namespace SELab.UI
                 PlayerPrefs.SetFloat(VolumePrefKey, clamped);
                 PlayerPrefs.Save();
                 AudioListener.volume = clamped;
+            }
+        }
+
+        public static float DroneVoiceVolume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(DroneVoicePrefKey, DefaultDroneVoiceVolume));
+            set
+            {
+                PlayerPrefs.SetFloat(DroneVoicePrefKey, Mathf.Clamp01(value));
+                PlayerPrefs.Save();
             }
         }
 
