@@ -128,6 +128,11 @@ namespace SELab.World
 
         private void Start()
         {
+            if (substationController != null)
+            {
+                substationController.RegisterEquipmentTransform(gameObject.name, transform);
+            }
+
             if (worldCanvas != null && worldCanvas.worldCamera == null)
             {
                 worldCanvas.worldCamera = Camera.main;

@@ -39,6 +39,9 @@ namespace SELab.Editor
             public Material LampInitial;
             public Material LotoYellow;
             public Material ModeLamp;
+            public Material DroneChassis;
+            public Material DroneVisor;
+            public Material DroneBeam;
         }
 
         [MenuItem("Tools/SE-Lab/Build Slice 2 Greybox")]
@@ -115,10 +118,15 @@ namespace SELab.Editor
             // Overhead X-Ray Conductor Runs
             BuildConductorRuns(yardRoot.transform, substationController, toolManager, mats);
 
-            // Control House with 3 Panels + 125V DC Battery Rack + DC-MAIN
+            // Control House with 4 Panels + 125V DC Battery Rack + DC-MAIN
             BuildControlHouse(yardRoot.transform, substationController, focusCam, mainCamera, mats, uiFont);
 
-            BuildScreenUI(substationController, fps, focusCam, toolManager, interactor, mainCamera, uiFont);
+            // Interactive Flying Guide Drone + Waypoint Registry
+            GuideDroneController guideDrone = BuildGuideDrone(
+                yardRoot.transform, substationController, toolManager, focusCam,
+                fps.transform, mainCamera.transform, mats);
+
+            BuildScreenUI(substationController, fps, focusCam, toolManager, interactor, mainCamera, guideDrone, uiFont);
             BuildEventSystem();
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -1152,6 +1160,131 @@ namespace SELab.Editor
             CreateWorldLabel(dcSwGo.transform, "DC-MAIN\n125 V DC BREAKER", new Vector3(-0.4f, 2.45f, 0f), font);
         }
 
+        private static GuideDroneController BuildGuideDrone(
+            Transform yardRoot,
+            SubstationController controller,
+            ToolManager toolManager,
+            FocusCameraController focusCam,
+            Transform playerTransform,
+            Transform camTransform,
+            MaterialSet mats)
+        {
+            GameObject parkAnchorGo = new GameObject("GuideDrone_ParkAnchor");
+            parkAnchorGo.transform.SetParent(yardRoot, false);
+            parkAnchorGo.transform.position = new Vector3(-4.8f, 2.25f, -10.4f);
+
+            // Deterministic equipment waypoints for the 11-stop tour & Lab 1-4 proctor beams
+            GameObject wpRoot = new GameObject("DroneWaypoints");
+            wpRoot.transform.SetParent(yardRoot, false);
+
+            KeyValuePair<string, Vector3>[] anchorDefs =
+            {
+                new KeyValuePair<string, Vector3>("SRC_69KV_1", new Vector3(-9.5f, 3.6f, 20.0f)),
+                new KeyValuePair<string, Vector3>("89-L1", new Vector3(-9.5f, 2.6f, 15.5f)),
+                new KeyValuePair<string, Vector3>("52-L1", new Vector3(-9.5f, 2.5f, 9.5f)),
+                new KeyValuePair<string, Vector3>("89G-HV1", new Vector3(-9.5f, 2.2f, 6.2f)),
+                new KeyValuePair<string, Vector3>("TR-1", new Vector3(-6.0f, 2.5f, 2.5f)),
+                new KeyValuePair<string, Vector3>("52-T1", new Vector3(-6.0f, 2.1f, -2.0f)),
+                new KeyValuePair<string, Vector3>("BUS_A_13KV", new Vector3(-6.5f, 2.8f, -5.0f)),
+                new KeyValuePair<string, Vector3>("52-T", new Vector3(0.0f, 2.1f, -5.0f)),
+                new KeyValuePair<string, Vector3>("52-F3", new Vector3(16.5f, 2.2f, -7.5f)),
+                new KeyValuePair<string, Vector3>("TR-2", new Vector3(6.0f, 2.5f, 2.5f)),
+                new KeyValuePair<string, Vector3>("89-L2", new Vector3(9.5f, 2.6f, 15.5f)),
+                new KeyValuePair<string, Vector3>("ControlPanel_1_Bay1", new Vector3(-4.55f, 1.55f, -12.6f)),
+                new KeyValuePair<string, Vector3>("ControlPanel_2_Bay2", new Vector3(-1.50f, 1.55f, -12.6f)),
+                new KeyValuePair<string, Vector3>("ControlPanel_3_TieAndDc", new Vector3(1.55f, 1.55f, -12.6f)),
+                new KeyValuePair<string, Vector3>("ControlPanel_4_Protection", new Vector3(4.60f, 1.55f, -12.6f)),
+                new KeyValuePair<string, Vector3>("BatteryRack_125VDC", new Vector3(7.7f, 1.4f, -15.8f))
+            };
+
+            string[] wpIds = new string[anchorDefs.Length];
+            Transform[] wpTransforms = new Transform[anchorDefs.Length];
+            for (int i = 0; i < anchorDefs.Length; i++)
+            {
+                GameObject wpGo = new GameObject($"WP_{anchorDefs[i].Key}");
+                wpGo.transform.SetParent(wpRoot.transform, false);
+                wpGo.transform.position = anchorDefs[i].Value;
+                wpIds[i] = anchorDefs[i].Key;
+                wpTransforms[i] = wpGo.transform;
+            }
+
+            GameObject droneGo = new GameObject("GuideDrone");
+            droneGo.transform.position = parkAnchorGo.transform.position;
+
+            GameObject visualRoot = new GameObject("VisualRoot");
+            visualRoot.transform.SetParent(droneGo.transform, false);
+
+            GameObject chassis = CreateSphere("Chassis", visualRoot.transform, Vector3.zero, 0.56f, mats.DroneChassis);
+            chassis.transform.localScale = new Vector3(0.54f, 0.42f, 0.58f);
+            StripCollider(chassis);
+
+            GameObject duct = CreateCylinder("HoverDuct", visualRoot.transform, new Vector3(0f, -0.14f, 0f), new Vector3(0.90f, 0.04f, 0.90f), mats.CabinetDark);
+            StripCollider(duct);
+
+            GameObject glow = CreateCylinder("HoverGlow", visualRoot.transform, new Vector3(0f, -0.15f, 0f), new Vector3(0.68f, 0.045f, 0.68f), mats.DroneVisor);
+            StripCollider(glow);
+
+            GameObject visor = CreateBox("Visor", visualRoot.transform, new Vector3(0f, 0.03f, 0.24f), new Vector3(0.34f, 0.14f, 0.10f), mats.DroneVisor);
+            StripCollider(visor);
+
+            GameObject fin = CreateBox("TopFin", visualRoot.transform, new Vector3(0f, 0.23f, -0.04f), new Vector3(0.10f, 0.10f, 0.24f), mats.CabinetDark);
+            StripCollider(fin);
+
+            GameObject emitterGo = new GameObject("BeamEmitter");
+            emitterGo.transform.SetParent(visualRoot.transform, false);
+            emitterGo.transform.localPosition = new Vector3(0f, -0.06f, 0.29f);
+
+            GameObject lightGo = new GameObject("DroneStatusLight");
+            lightGo.transform.SetParent(visualRoot.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, -0.04f, 0.34f);
+            Light statusLight = lightGo.AddComponent<Light>();
+            statusLight.type = LightType.Point;
+            statusLight.intensity = 1.8f;
+            statusLight.range = 4.5f;
+            statusLight.color = new Color(0.10f, 0.88f, 1.0f, 1f);
+
+            GameObject beamGo = new GameObject("PointerBeam");
+            beamGo.transform.SetParent(droneGo.transform, false);
+            LineRenderer beam = beamGo.AddComponent<LineRenderer>();
+            beam.positionCount = 2;
+            beam.startWidth = 0.038f;
+            beam.endWidth = 0.016f;
+            beam.useWorldSpace = true;
+            beam.sharedMaterial = mats.DroneBeam;
+            beam.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            beam.receiveShadows = false;
+            beam.enabled = false;
+
+            AudioSource hoverSrc = droneGo.AddComponent<AudioSource>();
+            hoverSrc.playOnAwake = false;
+            hoverSrc.spatialBlend = 1.0f;
+            hoverSrc.minDistance = 1.5f;
+            hoverSrc.maxDistance = 18.0f;
+            hoverSrc.rolloffMode = AudioRolloffMode.Linear;
+
+            AudioSource chirpSrc = droneGo.AddComponent<AudioSource>();
+            chirpSrc.playOnAwake = false;
+            chirpSrc.spatialBlend = 0.35f;
+
+            GuideDroneController drone = droneGo.AddComponent<GuideDroneController>();
+            drone.Configure(
+                controller, toolManager, focusCam, playerTransform, camTransform,
+                parkAnchorGo.transform, visualRoot.transform, emitterGo.transform,
+                beam, visor.GetComponent<Renderer>(), glow.GetComponent<Renderer>(),
+                statusLight, hoverSrc, chirpSrc, wpIds, wpTransforms);
+
+            return drone;
+        }
+
+        private static void StripCollider(GameObject go)
+        {
+            Collider col = go.GetComponent<Collider>();
+            if (col != null)
+            {
+                Object.DestroyImmediate(col);
+            }
+        }
+
         private static void BuildScreenUI(
             SubstationController controller,
             FirstPersonController fps,
@@ -1159,6 +1292,7 @@ namespace SELab.Editor
             ToolManager toolManager,
             PlayerInteractor interactor,
             Camera mainCamera,
+            GuideDroneController guideDrone,
             Font font)
         {
             GameObject canvasGo = new GameObject("HUDCanvas");
@@ -1182,7 +1316,7 @@ namespace SELab.Editor
             chImg.raycastTarget = false;
 
             GameObject statusBgGo = CreatePanel("StatusBar", canvasGo.transform, new Color(0.06f, 0.08f, 0.11f, 0.78f),
-                new Vector2(0.015f, 0.89f), new Vector2(0.56f, 0.985f));
+                new Vector2(0.015f, 0.89f), new Vector2(0.65f, 0.985f));
             Text statusTxt = CreateUiText("StatusBarText", statusBgGo.transform, font, "SE-Lab 69/13.8 kV",
                 16, FontStyle.Normal, Color.white, TextAnchor.MiddleLeft,
                 new Vector2(0.02f, 0.08f), new Vector2(0.98f, 0.92f));
@@ -1416,6 +1550,36 @@ namespace SELab.Editor
                 checklistBox, checklistHdr, checklistBody, labModal,
                 btnSandbox, btnLab1, btnLab2, btnLab3, btnLab4, btnLabClose);
 
+            // Guide Drone Subtitle HUD (bottom-center, cleanly above PromptBox)
+            GameObject droneCard = CreatePanel("GuideDroneCard", canvasGo.transform, new Color(0.05f, 0.08f, 0.13f, 0.91f),
+                new Vector2(0.23f, 0.125f), new Vector2(0.77f, 0.270f));
+            droneCard.GetComponent<Image>().raycastTarget = false;
+
+            GameObject droneAccentGo = CreatePanel("AccentBar", droneCard.transform, new Color(0.10f, 0.88f, 1.00f, 1f),
+                new Vector2(0.00f, 0.00f), new Vector2(0.012f, 1.00f));
+            Image droneAccent = droneAccentGo.GetComponent<Image>();
+            droneAccent.raycastTarget = false;
+
+            Text droneModeBadge = CreateUiText("ModeBadge", droneCard.transform, font, "GUIDE DRONE",
+                12, FontStyle.Bold, new Color(0.10f, 0.88f, 1.00f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.025f, 0.78f), new Vector2(0.975f, 0.96f));
+            Text droneTitle = CreateUiText("TitleText", droneCard.transform, font, "Ready",
+                16, FontStyle.Bold, new Color(0.96f, 0.88f, 0.42f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.025f, 0.58f), new Vector2(0.975f, 0.78f));
+            Text droneBody = CreateUiText("BodyText", droneCard.transform, font, string.Empty,
+                13, FontStyle.Normal, Color.white, TextAnchor.UpperLeft,
+                new Vector2(0.025f, 0.18f), new Vector2(0.975f, 0.58f));
+            droneBody.lineSpacing = 1.12f;
+            Text droneFooter = CreateUiText("FooterText", droneCard.transform, font,
+                "[N] Next Stop  |  [R] Repeat / Hint  |  [G] Tour / Proctor  |  [T] Dismiss",
+                12, FontStyle.Bold, new Color(0.62f, 0.84f, 0.94f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.025f, 0.03f), new Vector2(0.975f, 0.17f));
+            droneCard.SetActive(false);
+
+            GuideDroneHUD droneHud = canvasGo.AddComponent<GuideDroneHUD>();
+            droneHud.Configure(guideDrone, toolManager, droneCard, droneCard.GetComponent<RectTransform>(),
+                droneAccent, droneModeBadge, droneTitle, droneBody, droneFooter);
+
             controller.ConfigureDiagnostics(interactor, thermalHud);
         }
 
@@ -1592,7 +1756,10 @@ namespace SELab.Editor
                 XRayGrounded = CreateOrUpdateMaterial("M_XRay_Grounded", new Color(0.14f, 0.82f, 0.30f, 1f), 0f, 0.5f, new Color(0.05f, 0.42f, 0.12f, 1f)),
                 LampInitial = CreateOrUpdateMaterial("M_StatusLamp", Color.red, 0f, 0.8f, Color.red),
                 LotoYellow = CreateOrUpdateMaterial("M_LotoYellow", new Color(0.96f, 0.84f, 0.08f, 1f), 0.1f, 0.6f, new Color(0.35f, 0.28f, 0.02f, 1f)),
-                ModeLamp = CreateOrUpdateMaterial("M_ModeLamp", new Color(0.15f, 0.78f, 0.95f, 1f), 0f, 0.8f, new Color(0.15f, 0.78f, 0.95f, 1f))
+                ModeLamp = CreateOrUpdateMaterial("M_ModeLamp", new Color(0.15f, 0.78f, 0.95f, 1f), 0f, 0.8f, new Color(0.15f, 0.78f, 0.95f, 1f)),
+                DroneChassis = CreateOrUpdateMaterial("M_DroneChassis", new Color(0.84f, 0.88f, 0.92f, 1f), 0.35f, 0.72f),
+                DroneVisor = CreateOrUpdateMaterial("M_DroneVisor", new Color(0.10f, 0.88f, 1.0f, 1f), 0f, 0.85f, new Color(0.10f, 0.88f, 1.0f, 1f) * 1.4f),
+                DroneBeam = CreateOrUpdateMaterial("M_DroneBeam", new Color(0.15f, 0.92f, 1.0f, 1f), 0f, 0.8f, new Color(0.15f, 0.92f, 1.0f, 1f) * 1.6f)
             };
         }
 

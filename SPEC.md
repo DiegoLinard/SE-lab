@@ -112,3 +112,7 @@ Slice 2 expands the station from the single-bay MVP to the full reference 69/13.
   2. **Lab 2 — Peak Voltage & Power Factor Regulation**
   3. **Lab 3 — Thermal & Protection Fault Hunting**
   4. **Lab 4 — Parallel Operation & Synchrocheck (ANSI 25)**
+- **Interactive Flying Guide Drone (`GuideDroneController`, `GuideDroneHUD`):**
+  - Procedural flying drone with hover bob, mood-reactive visor (Cyan/Amber/Red), holographic pointer beam, and `AudioClip.Create` hover hum + robotic chirps.
+  - Controls (`UnityEngine.InputSystem`, modal-guarded): `[T]` Summon/Dismiss, `[G]` Toggle 11-stop power-flow Guided Tour / Proctor Follow, `[N]` Next Tour Stop, `[R]` Repeat / Hint.
+  - Subscribes to `LabScenarioEngine`, `InterlockEngine`, `FaultEvent`, and `AlarmAnnunciator` to point out lab objectives and explain interlock blocks, faults, and relay trips in plain EE terms.

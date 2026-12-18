@@ -1,0 +1,979 @@
+using System;
+using System.Collections.Generic;
+using SELab.Player;
+using SELab.Sim;
+using SELab.Sim.Labs;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SELab.World
+{
+    /// <summary>
+    /// Interactive flying Guide Drone providing an 11-stop switchyard tour,
+    /// reactive Lab Proctor guidance, holographic pointer beam, and procedural audio.
+    /// </summary>
+    public sealed class GuideDroneController : MonoBehaviour
+    {
+        private enum VisorMood
+        {
+            NormalCyan = 0,
+            WarningAmber = 1,
+            FaultRed = 2
+        }
+
+        private sealed class TourStop
+        {
+            public readonly string DeviceOrNodeId;
+            public readonly string Title;
+            public readonly Vector3 HoverOffset;
+            public readonly string Takeaway;
+
+            public TourStop(string id, string title, Vector3 hoverOffset, string takeaway)
+            {
+                DeviceOrNodeId = id;
+                Title = title;
+                HoverOffset = hoverOffset;
+                Takeaway = takeaway;
+            }
+        }
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+        private static readonly Color CyanColor = new Color(0.10f, 0.88f, 1.00f, 1f);
+        private static readonly Color AmberColor = new Color(1.00f, 0.65f, 0.12f, 1f);
+        private static readonly Color RedColor = new Color(1.00f, 0.22f, 0.18f, 1f);
+        private static readonly Color GreenColor = new Color(0.22f, 0.92f, 0.45f, 1f);
+
+        private const float FollowDistanceThresholdMeters = 7.0f;
+        private const float TelemetryRefreshIntervalSeconds = 0.5f;
+
+        [Header("Core References")]
+        [SerializeField] private SubstationController substationController;
+        [SerializeField] private ToolManager toolManager;
+        [SerializeField] private FocusCameraController focusCameraController;
+        [SerializeField] private Transform playerTransform;
+        [SerializeField] private Transform cameraTransform;
+        [SerializeField] private Transform parkAnchor;
+
+        [Header("Drone Rig")]
+        [SerializeField] private Transform visualRoot;
+        [SerializeField] private Transform beamEmitter;
+        [SerializeField] private LineRenderer pointerBeam;
+        [SerializeField] private Renderer visorRenderer;
+        [SerializeField] private Renderer hoverGlowRenderer;
+        [SerializeField] private Light statusLight;
+        [SerializeField] private AudioSource hoverAudioSource;
+        [SerializeField] private AudioSource chirpAudioSource;
+
+        [Header("Waypoint Registry")]
+        [SerializeField] private string[] waypointIds;
+        [SerializeField] private Transform[] waypointTransforms;
+
+        private readonly Dictionary<string, Transform> _waypoints = new Dictionary<string, Transform>(StringComparer.Ordinal);
+        private readonly HashSet<string> _knownUnackedTileIds = new HashSet<string>(StringComparer.Ordinal);
+
+        private readonly TourStop[] _tourStops =
+        {
+            new TourStop("SRC_69KV_1", "1/11: 69 kV Grid Incomer 1 (SRC_69KV_1)", new Vector3(2.4f, 0.4f, -2.5f),
+                "Utility transmission feed at 69 kV L-L. Reference 0 deg phase angle before the Dyn1 step-down."),
+            new TourStop("89-L1", "2/11: 69 kV Line Disconnector (89-L1)", new Vector3(2.3f, 0.5f, -1.8f),
+                "Motorized air-break switch (ANSI 89): visible air gap for isolation only—NEVER open under load!"),
+            new TourStop("52-L1", "3/11: 69 kV SF6 Circuit Breaker (52-L1)", new Vector3(2.3f, 0.5f, -1.8f),
+                "High-voltage SF6 breaker (ANSI 52) rated to interrupt 31.5 kA fault currents via 125 V DC trip/close coils."),
+            new TourStop("89G-HV1", "4/11: 69 kV Earthing Switch (89G-HV1)", new Vector3(2.2f, 0.5f, -1.6f),
+                "Safety ground switch (ANSI 89G): close ONLY after 52-L1/89-L1 are open and Hot Stick [2] confirms 0 V."),
+            new TourStop("TR-1", "5/11: 10 MVA Power Transformer (TR-1)", new Vector3(2.8f, 0.8f, -2.6f),
+                "69/13.8 kV Dyn1 (-30 deg phase shift), Z=7.5%, OLTC +/-8 taps (1.25%/step) to regulate Bus A voltage."),
+            new TourStop("52-T1", "6/11: 13.8 kV Secondary Breaker (52-T1)", new Vector3(2.2f, 0.4f, -1.8f),
+                "Isolates TR-1 from 13.8 kV Main Bus A. Open both 52-T1 and 52-L1 before opening 89-L1."),
+            new TourStop("BUS_A_13KV", "7/11: 13.8 kV Main Bus A (BUS_A_13KV)", new Vector3(2.4f, 0.6f, -2.0f),
+                "Collects TR-1 power and distributes to Urban Feeder 52-F1 (4.5 MW) and Station Aux 52-F4."),
+            new TourStop("52-T", "8/11: 13.8 kV Bus-Tie Breaker (52-T)", new Vector3(0.0f, 0.6f, -2.4f),
+                "Links Bus A and Bus B for N-1 transfer or parallel operation. Protected by ANSI 25 Synchrocheck."),
+            new TourStop("52-F3", "9/11: 2.4 Mvar Capacitor Bank (52-F3)", new Vector3(-2.6f, 0.5f, -1.8f),
+                "Switched shunt capacitor bank (-2.4 Mvar): cancels inductive lag, raises PF, and boosts Bus B voltage."),
+            new TourStop("TR-2", "10/11: Bay 2 Industrial Feed (TR-2 & 89-L2)", new Vector3(-2.8f, 0.8f, -2.4f),
+                "TR-2 supplies 5.5 MW Industrial Feeder 52-F2. Check 89-L2 with Thermal IR [4] to spot its loose-clamp hotspot!"),
+            new TourStop("ControlPanel_4_Protection", "11/11: Control House, Relays & 125 V DC", new Vector3(-1.6f, 0.7f, -1.8f),
+                "Panels 1-4 monitor bays, 52-T/DC-MAIN, and ANSI 50/51, 87T, 27/59, 25, 63 relays powered by the East-wall 125 V DC rack.")
+        };
+
+        private InputAction _toggleDroneAction;
+        private InputAction _toggleTourAction;
+        private InputAction _nextStopAction;
+        private InputAction _repeatHintAction;
+
+        private Material _visorMatInstance;
+        private Material _glowMatInstance;
+        private Material _beamMatInstance;
+
+        private AudioClip _hoverHumClip;
+        private AudioClip _chirpNextClip;
+        private AudioClip _chirpCompleteClip;
+        private AudioClip _chirpAlertClip;
+
+        private Vector3 _velocity;
+        private float _refreshTimer;
+        private float _alertTimer;
+        private string _alertBadge;
+        private string _alertTitle;
+        private string _alertBody;
+        private Color _alertAccent = AmberColor;
+
+        private LabScenarioId _lastScenario = LabScenarioId.Sandbox;
+        private int _lastCompletedSteps;
+
+        public GuideDroneState State { get; private set; } = GuideDroneState.Dismissed;
+        public int CurrentTourIndex { get; private set; }
+        public int TourStopCount => _tourStops.Length;
+
+        public event Action<string, string, string, Color, bool> OnDialogueUpdated;
+
+        public void Configure(
+            SubstationController controller,
+            ToolManager tools,
+            FocusCameraController focusCam,
+            Transform player,
+            Transform cam,
+            Transform park,
+            Transform visRoot,
+            Transform emitter,
+            LineRenderer beam,
+            Renderer visor,
+            Renderer hoverGlow,
+            Light light,
+            AudioSource hoverSrc,
+            AudioSource chirpSrc,
+            string[] wpIds,
+            Transform[] wpTransforms)
+        {
+            substationController = controller;
+            toolManager = tools;
+            focusCameraController = focusCam;
+            playerTransform = player;
+            cameraTransform = cam;
+            parkAnchor = park;
+            visualRoot = visRoot;
+            beamEmitter = emitter;
+            pointerBeam = beam;
+            visorRenderer = visor;
+            hoverGlowRenderer = hoverGlow;
+            statusLight = light;
+            hoverAudioSource = hoverSrc;
+            chirpAudioSource = chirpSrc;
+            waypointIds = wpIds;
+            waypointTransforms = wpTransforms;
+        }
+
+        private void Awake()
+        {
+            if (substationController == null) substationController = FindFirstObjectByType<SubstationController>();
+            if (toolManager == null) toolManager = FindFirstObjectByType<ToolManager>();
+            if (focusCameraController == null) focusCameraController = FindFirstObjectByType<FocusCameraController>();
+            if (playerTransform == null)
+            {
+                FirstPersonController fps = FindFirstObjectByType<FirstPersonController>();
+                if (fps != null) playerTransform = fps.transform;
+            }
+            if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
+
+            RebuildWaypointMap();
+            CloneMaterials();
+            BuildAudioClips();
+            CreateInputActions();
+            ApplyMoodVisuals(VisorMood.NormalCyan);
+        }
+
+        private void OnEnable()
+        {
+            _toggleDroneAction?.Enable();
+            _toggleTourAction?.Enable();
+            _nextStopAction?.Enable();
+            _repeatHintAction?.Enable();
+
+            if (substationController != null)
+            {
+                substationController.OnLabStateUpdated += HandleLabStateUpdated;
+                substationController.OnOperationBlocked += HandleOperationBlocked;
+                substationController.OnFaultTriggered += HandleFaultTriggered;
+                substationController.OnAlarmsUpdated += HandleAlarmsUpdated;
+                substationController.OnStationReset += HandleStationReset;
+            }
+        }
+
+        private void OnDisable()
+        {
+            _toggleDroneAction?.Disable();
+            _toggleTourAction?.Disable();
+            _nextStopAction?.Disable();
+            _repeatHintAction?.Disable();
+
+            if (substationController != null)
+            {
+                substationController.OnLabStateUpdated -= HandleLabStateUpdated;
+                substationController.OnOperationBlocked -= HandleOperationBlocked;
+                substationController.OnFaultTriggered -= HandleFaultTriggered;
+                substationController.OnAlarmsUpdated -= HandleAlarmsUpdated;
+                substationController.OnStationReset -= HandleStationReset;
+            }
+
+            if (pointerBeam != null)
+            {
+                pointerBeam.enabled = false;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            DisposeInputAction(_toggleDroneAction, OnToggleDronePerformed);
+            DisposeInputAction(_toggleTourAction, OnToggleTourPerformed);
+            DisposeInputAction(_nextStopAction, OnNextStopPerformed);
+            DisposeInputAction(_repeatHintAction, OnRepeatHintPerformed);
+        }
+
+        private void Start()
+        {
+            if (hoverAudioSource != null && _hoverHumClip != null)
+            {
+                hoverAudioSource.clip = _hoverHumClip;
+                hoverAudioSource.loop = true;
+                hoverAudioSource.volume = 0f;
+                hoverAudioSource.Play();
+            }
+
+            if (pointerBeam != null)
+            {
+                pointerBeam.enabled = false;
+            }
+
+            if (parkAnchor != null)
+            {
+                transform.position = parkAnchor.position;
+            }
+
+            EmitDialogue();
+        }
+
+        private void Update()
+        {
+            UpdateHoverBobAndAudio();
+            UpdatePositionAndFacing();
+            UpdatePointerBeam();
+
+            if (_alertTimer > 0f)
+            {
+                _alertTimer -= Time.deltaTime;
+                if (_alertTimer <= 0f)
+                {
+                    _alertTimer = 0f;
+                    ApplyMoodVisuals(VisorMood.NormalCyan);
+                    EmitDialogue();
+                }
+            }
+
+            if (State != GuideDroneState.Dismissed && _alertTimer <= 0f)
+            {
+                _refreshTimer += Time.deltaTime;
+                if (_refreshTimer >= TelemetryRefreshIntervalSeconds)
+                {
+                    _refreshTimer = 0f;
+                    EmitDialogue();
+                }
+            }
+        }
+
+        private void OnToggleDronePerformed(InputAction.CallbackContext ctx)
+        {
+            if (IsModalBlockingInput()) return;
+
+            if (State == GuideDroneState.Dismissed)
+            {
+                State = GuideDroneState.ProctorFollow;
+                _alertTimer = 0f;
+                ApplyMoodVisuals(VisorMood.NormalCyan);
+                PlayChirp(_chirpNextClip);
+            }
+            else
+            {
+                State = GuideDroneState.Dismissed;
+                _alertTimer = 0f;
+                ApplyMoodVisuals(VisorMood.NormalCyan);
+                if (pointerBeam != null) pointerBeam.enabled = false;
+            }
+
+            EmitDialogue();
+        }
+
+        private void OnToggleTourPerformed(InputAction.CallbackContext ctx)
+        {
+            if (IsModalBlockingInput()) return;
+
+            _alertTimer = 0f;
+            ApplyMoodVisuals(VisorMood.NormalCyan);
+
+            if (State == GuideDroneState.GuidedTour)
+            {
+                State = GuideDroneState.ProctorFollow;
+            }
+            else
+            {
+                State = GuideDroneState.GuidedTour;
+            }
+
+            PlayChirp(_chirpNextClip);
+            EmitDialogue();
+        }
+
+        private void OnNextStopPerformed(InputAction.CallbackContext ctx)
+        {
+            if (IsModalBlockingInput() || State == GuideDroneState.Dismissed) return;
+
+            if (State == GuideDroneState.GuidedTour)
+            {
+                CurrentTourIndex = (CurrentTourIndex + 1) % _tourStops.Length;
+                _alertTimer = 0f;
+                ApplyMoodVisuals(VisorMood.NormalCyan);
+                PlayChirp(_chirpNextClip);
+                EmitDialogue();
+            }
+            else if (_alertTimer > 0f)
+            {
+                _alertTimer = 0f;
+                ApplyMoodVisuals(VisorMood.NormalCyan);
+                PlayChirp(_chirpNextClip);
+                EmitDialogue();
+            }
+        }
+
+        private void OnRepeatHintPerformed(InputAction.CallbackContext ctx)
+        {
+            if (IsModalBlockingInput() || State == GuideDroneState.Dismissed) return;
+
+            _alertTimer = 0f;
+            ApplyMoodVisuals(VisorMood.NormalCyan);
+            PlayChirp(_chirpNextClip);
+            EmitDialogue();
+        }
+
+        private bool IsModalBlockingInput()
+        {
+            return toolManager != null && !toolManager.InputEnabled;
+        }
+
+        private void HandleLabStateUpdated(LabScenarioEngine lab)
+        {
+            if (lab == null) return;
+
+            int completedCount = CountCompletedSteps(lab);
+
+            if (lab.ActiveScenario != _lastScenario)
+            {
+                _lastScenario = lab.ActiveScenario;
+                _lastCompletedSteps = completedCount;
+                _alertTimer = 0f;
+                ApplyMoodVisuals(VisorMood.NormalCyan);
+
+                if (lab.ActiveScenario != LabScenarioId.Sandbox)
+                {
+                    State = GuideDroneState.ProctorFollow;
+                    PlayChirp(_chirpNextClip);
+                }
+
+                EmitDialogue();
+                return;
+            }
+
+            if (completedCount > _lastCompletedSteps)
+            {
+                PlayChirp(_chirpCompleteClip);
+            }
+
+            _lastCompletedSteps = completedCount;
+            if (_alertTimer <= 0f)
+            {
+                EmitDialogue();
+            }
+        }
+
+        private void HandleOperationBlocked(InterlockResult result)
+        {
+            if (State == GuideDroneState.Dismissed || result == null) return;
+
+            string msg = BuildInterlockExplanation(result);
+            ShowTemporaryAlert(
+                "GUIDE DRONE — INTERLOCK",
+                $"Blocked: {result.DeviceId}",
+                msg,
+                AmberColor,
+                VisorMood.WarningAmber,
+                6.5f);
+        }
+
+        private void HandleFaultTriggered(FaultEvent fault)
+        {
+            if (State == GuideDroneState.Dismissed || fault == null) return;
+
+            string msg = $"{fault.Summary} (Fault current: {fault.FaultCurrentKa:F2} kA). " +
+                         "Check Panel 4 annunciator tiles, isolate faulted equipment with LOTO, and Reset or Restore via 52-T.";
+            ShowTemporaryAlert(
+                "GUIDE DRONE — FAULT ALERT",
+                $"FAULT ON {fault.TriggeringDeviceId}",
+                msg,
+                RedColor,
+                VisorMood.FaultRed,
+                7.5f);
+        }
+
+        private void HandleAlarmsUpdated(AlarmAnnunciator annunciator)
+        {
+            if (annunciator == null) return;
+
+            AlarmTile newestUnacked = null;
+            IReadOnlyList<AlarmTile> tiles = annunciator.Tiles;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                AlarmTile t = tiles[i];
+                if (t.State == AlarmState.ActiveUnacked)
+                {
+                    if (_knownUnackedTileIds.Add(t.TileId))
+                    {
+                        newestUnacked = t;
+                    }
+                }
+                else
+                {
+                    _knownUnackedTileIds.Remove(t.TileId);
+                }
+            }
+
+            if (newestUnacked != null && State != GuideDroneState.Dismissed)
+            {
+                VisorMood mood = newestUnacked.IsTripCritical ? VisorMood.FaultRed : VisorMood.WarningAmber;
+                Color accent = newestUnacked.IsTripCritical ? RedColor : AmberColor;
+                ShowTemporaryAlert(
+                    "GUIDE DRONE — RELAY ALARM",
+                    $"ANSI {newestUnacked.AnsiCode}: {newestUnacked.Label}",
+                    BuildAlarmExplanation(newestUnacked),
+                    accent,
+                    mood,
+                    7.0f);
+            }
+        }
+
+        private void HandleStationReset(SubstationEngine engine)
+        {
+            _knownUnackedTileIds.Clear();
+            _alertTimer = 0f;
+            ApplyMoodVisuals(VisorMood.NormalCyan);
+            EmitDialogue();
+        }
+
+        private void ShowTemporaryAlert(string badge, string title, string body, Color accent, VisorMood mood, float duration)
+        {
+            _alertBadge = badge;
+            _alertTitle = title;
+            _alertBody = body;
+            _alertAccent = accent;
+            _alertTimer = duration;
+            ApplyMoodVisuals(mood);
+            PlayChirp(_chirpAlertClip);
+            EmitDialogue();
+        }
+
+        private void EmitDialogue()
+        {
+            if (State == GuideDroneState.Dismissed)
+            {
+                OnDialogueUpdated?.Invoke(string.Empty, string.Empty, string.Empty, CyanColor, false);
+                return;
+            }
+
+            if (_alertTimer > 0f)
+            {
+                OnDialogueUpdated?.Invoke(_alertBadge, _alertTitle, _alertBody, _alertAccent, true);
+                return;
+            }
+
+            if (State == GuideDroneState.GuidedTour)
+            {
+                EmitGuidedTourDialogue();
+            }
+            else
+            {
+                EmitProctorDialogue();
+            }
+        }
+
+        private void EmitGuidedTourDialogue()
+        {
+            TourStop stop = _tourStops[CurrentTourIndex];
+            string badge = $"GUIDE DRONE — TOUR {CurrentTourIndex + 1}/{_tourStops.Length}";
+
+            if (playerTransform != null && TryGetTargetPosition(stop.DeviceOrNodeId, out Vector3 stopPos))
+            {
+                Vector3 a = new Vector3(playerTransform.position.x, 0f, playerTransform.position.z);
+                Vector3 b = new Vector3(stopPos.x, 0f, stopPos.z);
+                float dist = Vector3.Distance(a, b);
+                if (dist > FollowDistanceThresholdMeters)
+                {
+                    OnDialogueUpdated?.Invoke(
+                        badge,
+                        $"Follow me to {stop.DeviceOrNodeId}",
+                        $"Move closer to {stop.Title} ({dist:F0} m away) for live specs, or press [N] to skip ahead.",
+                        CyanColor,
+                        true);
+                    return;
+                }
+            }
+
+            string body = BuildTourStopBody(stop);
+            OnDialogueUpdated?.Invoke(badge, stop.Title, body, CyanColor, true);
+        }
+
+        private void EmitProctorDialogue()
+        {
+            if (substationController == null)
+            {
+                OnDialogueUpdated?.Invoke("GUIDE DRONE — PROCTOR", "Ready to Assist", "Press [G] for the 11-stop Switchyard Tour or [F1] to launch an EE Lab.", CyanColor, true);
+                return;
+            }
+
+            LabScenarioEngine lab = substationController.LabEngine;
+            if (lab.ActiveScenario == LabScenarioId.Sandbox)
+            {
+                SubstationEngine engine = substationController.Engine;
+                BusNode busA = engine.GetNode("BUS_A_13KV");
+                BusNode busB = engine.GetNode("BUS_B_13KV");
+                string body = $"Sandbox Active — Bus A: {busA.VoltageKv:F2} kV ({busA.VoltagePu:F3} pu) | Bus B: {busB.VoltageKv:F2} kV ({busB.VoltagePu:F3} pu) | I_circ: {engine.CirculatingCurrentAmps:F1} A.\n" +
+                              "Press [G] to start the 11-stop Guided Switchyard Tour, or [F1] to pick a structured EE Lab.";
+                OnDialogueUpdated?.Invoke("GUIDE DRONE — SANDBOX PROCTOR", "Substation Companion Ready", body, CyanColor, true);
+                return;
+            }
+
+            string labBadge = $"LAB PROCTOR — {lab.ActiveLabTitle.ToUpperInvariant()}";
+            if (lab.IsLabComplete)
+            {
+                string doneBody = $"All steps completed cleanly with {lab.SafetyViolations} safety violation(s). " +
+                                  "Press [F1] to choose the next EE Lab or [G] for the Switchyard Tour.";
+                OnDialogueUpdated?.Invoke(labBadge, "LAB COMPLETE!", doneBody, GreenColor, true);
+                return;
+            }
+
+            LabStep step = lab.CurrentStep;
+            if (step == null)
+            {
+                return;
+            }
+
+            string stepTitle = $"Step {lab.CurrentStepIndex + 1}/{lab.Steps.Count}: {step.Title}";
+            string hintBody = $"{step.Hint}\nFollow the cyan pointer beam toward {step.FocusDeviceId}.";
+            OnDialogueUpdated?.Invoke(labBadge, stepTitle, hintBody, CyanColor, true);
+        }
+
+        private string BuildTourStopBody(TourStop stop)
+        {
+            if (substationController == null)
+            {
+                return stop.Takeaway;
+            }
+
+            SubstationEngine engine = substationController.Engine;
+            string id = stop.DeviceOrNodeId;
+
+            if (string.Equals(id, "ControlPanel_4_Protection", StringComparison.Ordinal))
+            {
+                string dcStr = engine.IsDcControlPowerAvailable ? "125 V DC OK" : "125 V DC LOST";
+                string chgStr = engine.IsBatteryChargerEnergized ? "Charger ON" : "Charger OFF";
+                int unacked = CountUnackedAlarms(engine.Annunciator);
+                return $"Live Status: {dcStr} | {chgStr} | Unacked Alarms: {unacked}.\n{stop.Takeaway}";
+            }
+
+            if (engine.TryGetTransformer(id, out TransformerDevice xfmr))
+            {
+                string extra = string.Equals(id, "TR-2", StringComparison.Ordinal) && engine.TryGetSwitch("89-L2", out SwitchDevice swL2)
+                    ? $" | 89-L2 Temp: {swL2.TemperatureC:F1} C"
+                    : string.Empty;
+                return $"{xfmr.Nameplate.RatedPowerOrCurrent}, {xfmr.Nameplate.ImpedanceSpec} | Load: {xfmr.LoadingPercent:F1}% ({xfmr.ActivePowerMw:F2} MW, {xfmr.ReactivePowerMvar:F2} Mvar) | Tap {xfmr.TapPosition:+#;-#;0} | Hot-Spot: {xfmr.HotSpotTemperatureC:F1} C{extra}.\n{stop.Takeaway}";
+            }
+
+            if (engine.TryGetSwitch(id, out SwitchDevice sw))
+            {
+                string loto = sw.IsLockedOut ? " | LOTO LOCKED" : string.Empty;
+                string mode = sw.SupportsRemoteControl ? $" [{sw.ControlMode}]" : string.Empty;
+                return $"{sw.Nameplate.RatedVoltage} | {sw.Nameplate.RatedPowerOrCurrent} | Live: {sw.State}{mode}{loto}, {sw.CurrentAmps:F1} A, {sw.TemperatureC:F1} C.\n{stop.Takeaway}";
+            }
+
+            if (engine.TryGetNode(id, out BusNode node))
+            {
+                return $"Nominal {node.NominalVoltageKv:F1} kV | Live: {node.State} | {node.VoltageKv:F2} kV ({node.VoltagePu:F3} pu) | Phase A: {node.VoltagePhasor.PhaseAAngleDeg:F1} deg.\n{stop.Takeaway}";
+            }
+
+            return stop.Takeaway;
+        }
+
+        private void UpdateHoverBobAndAudio()
+        {
+            if (visualRoot != null)
+            {
+                float bob = Mathf.Sin(Time.time * 2.6f) * 0.09f;
+                visualRoot.localPosition = new Vector3(0f, bob, 0f);
+            }
+
+            if (hoverAudioSource != null)
+            {
+                float targetVol = State == GuideDroneState.Dismissed ? 0f : 0.18f;
+                hoverAudioSource.volume = Mathf.MoveTowards(hoverAudioSource.volume, targetVol, Time.deltaTime * 0.6f);
+            }
+        }
+
+        private void UpdatePositionAndFacing()
+        {
+            Vector3 desiredPos = ComputeDesiredPosition();
+            transform.position = Vector3.SmoothDamp(transform.position, desiredPos, ref _velocity, 0.42f, 10.5f);
+
+            Vector3 lookTargetPos = playerTransform != null
+                ? playerTransform.position + Vector3.up * 0.55f
+                : transform.position + Vector3.forward;
+
+            if (State == GuideDroneState.Dismissed && parkAnchor != null)
+            {
+                lookTargetPos = transform.position + parkAnchor.forward;
+            }
+
+            Vector3 flatDir = lookTargetPos - transform.position;
+            flatDir.y = 0f;
+            if (flatDir.sqrMagnitude > 0.001f)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(flatDir.normalized, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 6.0f);
+            }
+        }
+
+        private Vector3 ComputeDesiredPosition()
+        {
+            if (State == GuideDroneState.Dismissed)
+            {
+                return parkAnchor != null ? parkAnchor.position : new Vector3(-4.8f, 2.25f, -10.4f);
+            }
+
+            bool isFocused = focusCameraController != null && focusCameraController.IsFocused;
+            if (isFocused && playerTransform != null)
+            {
+                Vector3 retreatPos = playerTransform.position - (playerTransform.forward * 2.2f) + (Vector3.up * 2.05f);
+                return ClampInsideControlHouseIfNeeded(retreatPos);
+            }
+
+            if (State == GuideDroneState.GuidedTour)
+            {
+                TourStop stop = _tourStops[CurrentTourIndex];
+                if (TryGetTargetPosition(stop.DeviceOrNodeId, out Vector3 stopPos))
+                {
+                    Vector3 tourHover = stopPos + stop.HoverOffset;
+                    tourHover.y = Mathf.Max(2.15f, tourHover.y);
+                    return ClampInsideControlHouseIfNeeded(tourHover);
+                }
+            }
+
+            // ProctorFollow: comfortable offset to the player's right-front, never blocking center crosshair
+            if (playerTransform != null)
+            {
+                Vector3 right = playerTransform.right;
+                Vector3 forward = playerTransform.forward;
+                Vector3 followPos = playerTransform.position + (right * 1.45f) + (forward * 1.75f) + (Vector3.up * 1.15f);
+                return ClampInsideControlHouseIfNeeded(followPos);
+            }
+
+            return parkAnchor != null ? parkAnchor.position : transform.position;
+        }
+
+        private static Vector3 ClampInsideControlHouseIfNeeded(Vector3 pos)
+        {
+            // Control House interior spans roughly X in [-8.4, 8.4], Z in [-18.3, -11.4], ceiling Y = 3.7
+            if (pos.z < -11.2f && Mathf.Abs(pos.x) < 8.5f)
+            {
+                pos.x = Mathf.Clamp(pos.x, -7.8f, 7.2f);
+                pos.z = Mathf.Clamp(pos.z, -17.5f, -13.6f);
+                pos.y = Mathf.Clamp(pos.y, 1.85f, 3.05f);
+            }
+
+            return pos;
+        }
+
+        private void UpdatePointerBeam()
+        {
+            if (pointerBeam == null) return;
+
+            bool isFocused = focusCameraController != null && focusCameraController.IsFocused;
+            if (State == GuideDroneState.Dismissed || isFocused)
+            {
+                pointerBeam.enabled = false;
+                return;
+            }
+
+            string targetId = null;
+            if (State == GuideDroneState.GuidedTour)
+            {
+                targetId = _tourStops[CurrentTourIndex].DeviceOrNodeId;
+            }
+            else if (substationController != null)
+            {
+                LabScenarioEngine lab = substationController.LabEngine;
+                if (lab.ActiveScenario != LabScenarioId.Sandbox && !lab.IsLabComplete && lab.CurrentStep != null)
+                {
+                    targetId = lab.CurrentStep.FocusDeviceId;
+                }
+            }
+
+            if (string.IsNullOrEmpty(targetId) || !TryGetTargetPosition(targetId, out Vector3 targetPos))
+            {
+                pointerBeam.enabled = false;
+                return;
+            }
+
+            Vector3 startPos = beamEmitter != null ? beamEmitter.position : transform.position;
+            pointerBeam.enabled = true;
+            pointerBeam.SetPosition(0, startPos);
+            pointerBeam.SetPosition(1, targetPos);
+        }
+
+        private bool TryGetTargetPosition(string id, out Vector3 pos)
+        {
+            if (!string.IsNullOrEmpty(id) && _waypoints.TryGetValue(id, out Transform wp) && wp != null)
+            {
+                pos = wp.position;
+                return true;
+            }
+
+            if (substationController != null && substationController.TryGetEquipmentPosition(id, out pos))
+            {
+                return true;
+            }
+
+            pos = Vector3.zero;
+            return false;
+        }
+
+        private void RebuildWaypointMap()
+        {
+            _waypoints.Clear();
+            if (waypointIds == null || waypointTransforms == null) return;
+
+            int len = Mathf.Min(waypointIds.Length, waypointTransforms.Length);
+            for (int i = 0; i < len; i++)
+            {
+                if (!string.IsNullOrEmpty(waypointIds[i]) && waypointTransforms[i] != null)
+                {
+                    _waypoints[waypointIds[i]] = waypointTransforms[i];
+                }
+            }
+        }
+
+        private void CloneMaterials()
+        {
+            if (visorRenderer != null && visorRenderer.sharedMaterial != null)
+            {
+                _visorMatInstance = new Material(visorRenderer.sharedMaterial);
+                visorRenderer.sharedMaterial = _visorMatInstance;
+            }
+
+            if (hoverGlowRenderer != null && hoverGlowRenderer.sharedMaterial != null)
+            {
+                _glowMatInstance = new Material(hoverGlowRenderer.sharedMaterial);
+                hoverGlowRenderer.sharedMaterial = _glowMatInstance;
+            }
+
+            if (pointerBeam != null && pointerBeam.sharedMaterial != null)
+            {
+                _beamMatInstance = new Material(pointerBeam.sharedMaterial);
+                pointerBeam.sharedMaterial = _beamMatInstance;
+            }
+        }
+
+        private void ApplyMoodVisuals(VisorMood mood)
+        {
+            Color c = CyanColor;
+            if (mood == VisorMood.WarningAmber) c = AmberColor;
+            else if (mood == VisorMood.FaultRed) c = RedColor;
+
+            SetMatColor(_visorMatInstance, c, 1.5f);
+            SetMatColor(_glowMatInstance, c, 1.2f);
+            SetMatColor(_beamMatInstance, c, 1.6f);
+
+            if (statusLight != null)
+            {
+                statusLight.color = c;
+            }
+
+            if (pointerBeam != null)
+            {
+                pointerBeam.startColor = c;
+                pointerBeam.endColor = new Color(c.r, c.g, c.b, 0.35f);
+            }
+        }
+
+        private static void SetMatColor(Material mat, Color color, float emissionScale)
+        {
+            if (mat == null) return;
+            mat.SetColor(BaseColorId, color);
+            mat.color = color;
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor(EmissionColorId, color * emissionScale);
+        }
+
+        private void CreateInputActions()
+        {
+            _toggleDroneAction = new InputAction("GuideDroneToggle", InputActionType.Button);
+            _toggleDroneAction.AddBinding("<Keyboard>/t");
+            _toggleDroneAction.performed += OnToggleDronePerformed;
+
+            _toggleTourAction = new InputAction("GuideDroneTour", InputActionType.Button);
+            _toggleTourAction.AddBinding("<Keyboard>/g");
+            _toggleTourAction.performed += OnToggleTourPerformed;
+
+            _nextStopAction = new InputAction("GuideDroneNext", InputActionType.Button);
+            _nextStopAction.AddBinding("<Keyboard>/n");
+            _nextStopAction.performed += OnNextStopPerformed;
+
+            _repeatHintAction = new InputAction("GuideDroneRepeat", InputActionType.Button);
+            _repeatHintAction.AddBinding("<Keyboard>/r");
+            _repeatHintAction.performed += OnRepeatHintPerformed;
+        }
+
+        private static void DisposeInputAction(InputAction action, Action<InputAction.CallbackContext> handler)
+        {
+            if (action == null) return;
+            action.performed -= handler;
+            action.Dispose();
+        }
+
+        private void BuildAudioClips()
+        {
+            const int sampleRate = 22050;
+
+            // 1.0 s seamless looping ducted-rotor hover hum
+            int humSamples = sampleRate;
+            float[] humData = new float[humSamples];
+            for (int i = 0; i < humSamples; i++)
+            {
+                float t = (float)i / sampleRate;
+                float lfo = 0.85f + (0.15f * Mathf.Sin(2f * Mathf.PI * 6f * t));
+                float carrier = Mathf.Sin(2f * Mathf.PI * 132f * t) * 0.55f +
+                                Mathf.Sin(2f * Mathf.PI * 264f * t) * 0.22f;
+                humData[i] = carrier * lfo * 0.14f;
+            }
+            _hoverHumClip = AudioClip.Create("DroneHoverHum", humSamples, 1, sampleRate, false);
+            _hoverHumClip.SetData(humData, 0);
+
+            _chirpNextClip = BuildChirpClip("DroneChirpNext", sampleRate, new[] { 660f, 990f }, 0.09f);
+            _chirpCompleteClip = BuildChirpClip("DroneChirpComplete", sampleRate, new[] { 587f, 880f, 1174f }, 0.10f);
+            _chirpAlertClip = BuildChirpClip("DroneChirpAlert", sampleRate, new[] { 520f, 360f }, 0.13f);
+        }
+
+        private static AudioClip BuildChirpClip(string clipName, int sampleRate, float[] freqs, float noteSeconds)
+        {
+            int noteSamples = Mathf.Max(1, Mathf.RoundToInt(sampleRate * noteSeconds));
+            int totalSamples = noteSamples * freqs.Length;
+            float[] data = new float[totalSamples];
+
+            for (int n = 0; n < freqs.Length; n++)
+            {
+                float freq = freqs[n];
+                int offset = n * noteSamples;
+                for (int i = 0; i < noteSamples; i++)
+                {
+                    float u = (float)i / noteSamples;
+                    float env = Mathf.Sin(Mathf.PI * u);
+                    float t = (float)i / sampleRate;
+                    data[offset + i] = Mathf.Sin(2f * Mathf.PI * freq * t) * env * 0.22f;
+                }
+            }
+
+            AudioClip clip = AudioClip.Create(clipName, totalSamples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private void PlayChirp(AudioClip clip)
+        {
+            if (chirpAudioSource != null && clip != null)
+            {
+                chirpAudioSource.PlayOneShot(clip, 0.75f);
+            }
+        }
+
+        private static int CountCompletedSteps(LabScenarioEngine lab)
+        {
+            int count = 0;
+            for (int i = 0; i < lab.Steps.Count; i++)
+            {
+                if (lab.Steps[i].IsCompleted) count++;
+            }
+            return count;
+        }
+
+        private static int CountUnackedAlarms(AlarmAnnunciator annunciator)
+        {
+            int count = 0;
+            for (int i = 0; i < annunciator.Tiles.Count; i++)
+            {
+                if (annunciator.Tiles[i].State == AlarmState.ActiveUnacked) count++;
+            }
+            return count;
+        }
+
+        private static string BuildInterlockExplanation(InterlockResult result)
+        {
+            string r = result.Reason ?? string.Empty;
+            if (r.IndexOf("ANSI 25", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "ANSI 25 Synchrocheck blocked 52-T because Bus A and Bus B voltages differ by more than 3.5%. Match TR-1 and TR-2 OLTC taps on Panels 1 & 2 first.";
+            }
+            if (r.IndexOf("LOTO", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return $"A personal LOTO padlock is securing {result.DeviceId}. Remove the padlock with [L] in the yard before operating this switch.";
+            }
+            if (r.IndexOf("Local", StringComparison.OrdinalIgnoreCase) >= 0 || r.IndexOf("Remote", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return $"{result.DeviceId} is in the wrong Local/Remote control mode for where you operated it. Toggle [M] at the breaker or click REM/LOC on its panel.";
+            }
+            if (r.IndexOf("125 V DC", StringComparison.OrdinalIgnoreCase) >= 0 || r.IndexOf("DC-MAIN", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "125 V DC auxiliary control power is dead (DC-MAIN is open), so breaker trip/close coils cannot energize. Close DC-MAIN on Panel 3 or the East battery wall.";
+            }
+            if (r.IndexOf("load", StringComparison.OrdinalIgnoreCase) >= 0 || r.IndexOf("breaker", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return $"Air-break disconnectors cannot interrupt load current without an arc flash! Open the series circuit breaker first before operating {result.DeviceId}.";
+            }
+
+            return string.IsNullOrEmpty(r)
+                ? $"Safety interlock prevented switching {result.DeviceId}."
+                : r;
+        }
+
+        private static string BuildAlarmExplanation(AlarmTile tile)
+        {
+            switch (tile.AnsiCode)
+            {
+                case "50/51":
+                    return "Instantaneous/time overcurrent relay tripped the faulted bay. Clear the fault and inspect the breaker before reclosing.";
+                case "87T":
+                    return "Transformer differential protection (87T) tripped both HV and LV breakers due to an internal winding fault. Isolate and lock out the unit.";
+                case "63":
+                    return "Buchholz gas/pressure relay (63) detected overheating or internal gas accumulation. Check transformer loading and hot-spot temperature.";
+                case "25":
+                    return "Synchrocheck (ANSI 25) detected excessive voltage difference across 52-T. Align TR-1 and TR-2 OLTC taps within 2 steps.";
+                case "27":
+                    return "Bus undervoltage (< 0.92 pu) detected. Raise OLTC taps or switch in the 52-F3 capacitor bank to support bus voltage.";
+                case "59":
+                    return "Bus overvoltage (> 1.06 pu) detected. Step OLTC taps down or open capacitor bank 52-F3.";
+                case "72":
+                    return "125 V DC station battery bus lost! Breaker trip/close coils are dead until DC-MAIN is closed.";
+                default:
+                    return string.IsNullOrEmpty(tile.DetailMessage)
+                        ? "Relay alarm active. Review Panel 4 annunciator tiles and click ACK ALARMS once acknowledged."
+                        : tile.DetailMessage;
+            }
+        }
+    }
+}

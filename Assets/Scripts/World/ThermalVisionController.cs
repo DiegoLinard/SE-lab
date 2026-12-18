@@ -142,8 +142,13 @@ namespace SELab.World
                     continue;
                 }
 
-                // Leave glass windows and transient arc-flash spheres untouched
+                // Leave glass windows, transient arc-flash spheres, and the Guide Drone untouched
                 if (mr.gameObject.name.IndexOf("ArcFlash", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    continue;
+                }
+
+                if (mr.GetComponentInParent<GuideDroneController>() != null)
                 {
                     continue;
                 }
