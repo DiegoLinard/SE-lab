@@ -83,6 +83,11 @@ namespace SELab.Editor
                 }
             }
 
+            if (!string.Equals(prefabBaseName, GuideDronePrefab, StringComparison.OrdinalIgnoreCase))
+            {
+                EnsureSolidCollider(instance);
+            }
+
             return instance;
         }
 
@@ -142,6 +147,120 @@ namespace SELab.Editor
             }
 
             return results.ToArray();
+        }
+
+        /// <summary>
+        /// Adds a fitted solid BoxCollider on a child object if the instantiated hero prefab
+        /// does not already contain any non-trigger Collider. Safe for rotated roots and -90 X FBX children.
+        /// </summary>
+        public static void EnsureSolidCollider(GameObject instance)
+        {
+            if (instance == null)
+            {
+                return;
+            }
+
+            Collider[] existingColliders = instance.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < existingColliders.Length; i++)
+            {
+                if (existingColliders[i] != null && !existingColliders[i].isTrigger)
+                {
+                    return;
+                }
+            }
+
+            MeshFilter[] meshFilters = instance.GetComponentsInChildren<MeshFilter>(true);
+            if (meshFilters == null || meshFilters.Length == 0)
+            {
+                return;
+            }
+
+            Transform rootTx = instance.transform;
+            bool hasBounds = false;
+            Bounds localBounds = default;
+
+            // Pass 1: Fit around structural meshes (ignore lamps/flags/animated blades)
+            AccumulateLocalBounds(rootTx, meshFilters, ignoreDynamicParts: true, ref hasBounds, ref localBounds);
+
+            // Fallback: If every mesh was filtered out, include all meshes
+            if (!hasBounds)
+            {
+                AccumulateLocalBounds(rootTx, meshFilters, ignoreDynamicParts: false, ref hasBounds, ref localBounds);
+            }
+
+            if (!hasBounds)
+            {
+                return;
+            }
+
+            GameObject colliderGo = new GameObject("AutoBodyCollider");
+            colliderGo.layer = instance.layer;
+            colliderGo.transform.SetParent(rootTx, false);
+            colliderGo.transform.localPosition = Vector3.zero;
+            colliderGo.transform.localRotation = Quaternion.identity;
+            colliderGo.transform.localScale = Vector3.one;
+
+            BoxCollider box = colliderGo.AddComponent<BoxCollider>();
+            box.isTrigger = false;
+            box.center = localBounds.center;
+            box.size = new Vector3(
+                Mathf.Max(localBounds.size.x, 0.25f),
+                Mathf.Max(localBounds.size.y, 0.25f),
+                Mathf.Max(localBounds.size.z, 0.25f)
+            );
+        }
+
+        private static void AccumulateLocalBounds(
+            Transform rootTx,
+            MeshFilter[] meshFilters,
+            bool ignoreDynamicParts,
+            ref bool hasBounds,
+            ref Bounds localBounds)
+        {
+            for (int i = 0; i < meshFilters.Length; i++)
+            {
+                MeshFilter mf = meshFilters[i];
+                if (mf == null || mf.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                if (ignoreDynamicParts)
+                {
+                    string n = mf.gameObject.name;
+                    if (n.StartsWith("BladePivot", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(n, "StatusLamp", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(n, "ModeLedAnchor", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(n, "MechFlag", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(n, "OverloadBeacon", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+                }
+
+                Bounds mb = mf.sharedMesh.bounds;
+                Vector3 c = mb.center;
+                Vector3 e = mb.extents;
+
+                for (int ix = -1; ix <= 1; ix += 2)
+                for (int iy = -1; iy <= 1; iy += 2)
+                for (int iz = -1; iz <= 1; iz += 2)
+                {
+                    Vector3 corner = new Vector3(c.x + e.x * ix, c.y + e.y * iy, c.z + e.z * iz);
+                    Vector3 worldPt = mf.transform.TransformPoint(corner);
+                    Vector3 rootLocalPt = rootTx.InverseTransformPoint(worldPt);
+
+                    if (!hasBounds)
+                    {
+                        localBounds = new Bounds(rootLocalPt, Vector3.zero);
+                        hasBounds = true;
+                    }
+                    else
+                    {
+                        localBounds.Encapsulate(rootLocalPt);
+                    }
+                }
+            }
         }
     }
 }
