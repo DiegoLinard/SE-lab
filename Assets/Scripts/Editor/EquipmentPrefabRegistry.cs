@@ -20,6 +20,7 @@ namespace SELab.Editor
         public const string EarthingSwitch69kVPrefab = "ES_69kV";
         public const string CapBank13kVPrefab = "CapBank_13kV";
         public const string BusSupport13kVPrefab = "BusSupport_13kV";
+        public const string AuxTx13kVPrefab = "AuxTx_13kV";
         public const string GuideDronePrefab = "GuideDrone";
 
         public static void EnsurePrefabsFolder()

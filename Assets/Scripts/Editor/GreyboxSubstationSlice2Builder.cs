@@ -1285,7 +1285,36 @@ namespace SELab.Editor
             root.transform.SetParent(parent, false);
             root.transform.position = worldPos;
 
-            CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(2.4f, 0.2f, 2.4f), mats.Concrete);
+            CreateBox("Foundation", root.transform, new Vector3(0f, EquipPadHeight * 0.5f, 0f), new Vector3(2.4f, EquipPadHeight, 2.4f), mats.Concrete);
+
+            GameObject prefabInstance = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.AuxTx13kVPrefab,
+                root.transform,
+                worldPos + new Vector3(0f, EquipPadHeight, 0f),
+                Quaternion.Euler(0f, -90f, 0f),
+                alignBottomToGround: true);
+
+            if (prefabInstance != null)
+            {
+                prefabInstance.name = "AuxTx_13kV";
+                List<Renderer> hvTerminalRenderers = new List<Renderer>(3);
+                for (int i = 0; i < 3; i++)
+                {
+                    Transform termTx = EquipmentPrefabRegistry.FindAnchorRecursive(prefabInstance.transform, $"HV_Terminal_{i}");
+                    if (termTx != null)
+                    {
+                        hvTerminalRenderers.AddRange(termTx.GetComponentsInChildren<Renderer>(true));
+                    }
+                }
+
+                ConductorBus3D prefabBus = root.AddComponent<ConductorBus3D>();
+                prefabBus.Configure(controller, toolManager, "NODE_F4_AUX", hvTerminalRenderers.ToArray(),
+                    mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+
+                CreateWorldLabel(root.transform, "NODE_F4_AUX\nSTATION AUX (AC/DC CHARGER)", new Vector3(0f, 3.3f, 0f), font);
+                return;
+            }
+
             CreateBox("AuxTank", root.transform, new Vector3(0f, 1.0f, 0f), new Vector3(1.5f, 1.6f, 1.5f), mats.TransformerTank);
 
             List<Renderer> busRenderers = new List<Renderer>();
@@ -1301,6 +1330,70 @@ namespace SELab.Editor
                 mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
 
             CreateWorldLabel(root.transform, "NODE_F4_AUX\nSTATION AUX (AC/DC CHARGER)", new Vector3(0f, 3.3f, 0f), font);
+        }
+
+        private static Vector3[] ResolveAuxTxHvTerminals(Transform yardRoot, Vector3 fallbackCenter)
+        {
+            Transform auxRoot = yardRoot.Find("AuxService_NODE_F4_AUX");
+            if (auxRoot != null)
+            {
+                Transform t0 = EquipmentPrefabRegistry.FindAnchorRecursive(auxRoot, "HV_Terminal_0");
+                Transform t1 = EquipmentPrefabRegistry.FindAnchorRecursive(auxRoot, "HV_Terminal_1");
+                Transform t2 = EquipmentPrefabRegistry.FindAnchorRecursive(auxRoot, "HV_Terminal_2");
+                if (t0 != null && t1 != null && t2 != null)
+                {
+                    Vector3[] found = { t0.position, t1.position, t2.position };
+                    System.Array.Sort(found, (a, b) => a.z.CompareTo(b.z));
+                    return found;
+                }
+            }
+
+            return new[]
+            {
+                new Vector3(fallbackCenter.x + 0.45f, 2.38f, fallbackCenter.z - 0.45f),
+                new Vector3(fallbackCenter.x + 0.45f, 2.38f, fallbackCenter.z),
+                new Vector3(fallbackCenter.x + 0.45f, 2.38f, fallbackCenter.z + 0.45f)
+            };
+        }
+
+        private static Vector3[] OrderTargetsByNearest(Vector3[] sources, Vector3[] targets)
+        {
+            if (sources == null || targets == null || sources.Length != 3 || targets.Length != 3)
+            {
+                return targets;
+            }
+
+            int[,] perms =
+            {
+                { 0, 1, 2 },
+                { 0, 2, 1 },
+                { 1, 0, 2 },
+                { 1, 2, 0 },
+                { 2, 0, 1 },
+                { 2, 1, 0 }
+            };
+
+            float bestCost = float.MaxValue;
+            int bestPerm = 0;
+            for (int r = 0; r < 6; r++)
+            {
+                float cost =
+                    (sources[0] - targets[perms[r, 0]]).sqrMagnitude +
+                    (sources[1] - targets[perms[r, 1]]).sqrMagnitude +
+                    (sources[2] - targets[perms[r, 2]]).sqrMagnitude;
+                if (cost < bestCost)
+                {
+                    bestCost = cost;
+                    bestPerm = r;
+                }
+            }
+
+            return new[]
+            {
+                targets[perms[bestPerm, 0]],
+                targets[perms[bestPerm, 1]],
+                targets[perms[bestPerm, 2]]
+            };
         }
 
         private static void BuildConductorRuns(
@@ -1378,7 +1471,7 @@ namespace SELab.Editor
             Vector3[] capSpades = ResolveCapBankIncomingSpades(parent, new Vector3(19.0f, EquipPadHeight, -7.5f));
             Vector3[] f1Gantry = { new Vector3(-19.0f, 3.22f, -3.5f - mvPhaseSpacing), new Vector3(-19.0f, 3.22f, -3.5f), new Vector3(-19.0f, 3.22f, -3.5f + mvPhaseSpacing) };
             Vector3[] f2Gantry = { new Vector3(19.0f, 3.22f, -3.5f - mvPhaseSpacing), new Vector3(19.0f, 3.22f, -3.5f), new Vector3(19.0f, 3.22f, -3.5f + mvPhaseSpacing) };
-            Vector3[] auxTerms = { new Vector3(-18.05f, 2.38f, -7.95f), new Vector3(-18.05f, 2.38f, -7.50f), new Vector3(-18.05f, 2.38f, -7.05f) };
+            Vector3[] auxTerms = ResolveAuxTxHvTerminals(parent, new Vector3(-18.5f, EquipPadHeight, -7.5f));
 
             GetCb13kVRoofBushingTips(parent.Find("Breaker_52-T1")?.gameObject, new Vector3(-6.0f, EquipPadHeight, -2.0f), out Vector3[] cbT1A, out Vector3[] cbT1B);
             AssignIncomingOutgoingRows(cbT1A, cbT1B, tr1Lv, busATapsFromT1, out Vector3[] cbT1In, out Vector3[] cbT1Out);
@@ -1517,9 +1610,10 @@ namespace SELab.Editor
                 WireThreePhaseCables(grp, "F2_ToGantry", cbF2Out, f2Gantry, 0.14f, mvRadius, mvSegments, mats.Aluminum, list);
             });
 
+            Vector3[] auxMatched = OrderTargetsByNearest(cbF4Out, auxTerms);
             BuildNodeSpanGroup(runsRoot.transform, "Run_F4_Aux", "NODE_F4_AUX", controller, toolManager, mats, (grp, list) =>
             {
-                WireThreePhaseCables(grp, "F4_ToAux", cbF4Out, auxTerms, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
+                WireThreePhaseCables(grp, "F4_ToAux", cbF4Out, auxMatched, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
             });
 
             BuildNodeSpanGroup(runsRoot.transform, "Run_F3_Cap", "NODE_F3_CAP", controller, toolManager, mats, (grp, list) =>
@@ -1533,6 +1627,7 @@ namespace SELab.Editor
                 $"  89G-HV2  Jaw = ({es2Pads[0].x:F2}, {es2Pads[0].y:F2}, {es2Pads[0].z:F2}) | Tap = ({es2TapPt0.x:F2}, {es2TapPt0.y:F2}, {es2TapPt0.z:F2})\n" +
                 $"  89-S     W   = ({dsSWest[0].x:F2}, {dsSWest[0].y:F2}, {dsSWest[0].z:F2}) | E   = ({dsSEast[0].x:F2}, {dsSEast[0].y:F2}, {dsSEast[0].z:F2})\n" +
                 $"  52-F4    In  = ({cbF4In[0].x:F2}, {cbF4In[0].y:F2}, {cbF4In[0].z:F2}) | Out = ({cbF4Out[0].x:F2}, {cbF4Out[0].y:F2}, {cbF4Out[0].z:F2})\n" +
+                $"  AuxTx    In  = ({auxMatched[0].x:F2}, {auxMatched[0].y:F2}, {auxMatched[0].z:F2})\n" +
                 $"  CapBank  In  = ({capSpades[0].x:F2}, {capSpades[0].y:F2}, {capSpades[0].z:F2})");
         }
 
