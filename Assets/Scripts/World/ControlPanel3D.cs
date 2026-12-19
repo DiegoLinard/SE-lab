@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SELab.Player;
 using SELab.Sim;
+using SELab.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -103,10 +104,13 @@ namespace SELab.World
                 substationController.OnStationReset += HandleGridUpdated;
                 substationController.OnAlarmsUpdated += HandleAlarmsUpdated;
             }
+
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             if (substationController != null)
             {
                 substationController.OnGridUpdated -= HandleGridUpdated;
@@ -315,7 +319,24 @@ namespace SELab.World
 
         public string GetInteractionPrompt(ToolType activeTool)
         {
-            return $"[LMB / E] Operate {panelDisplayName} (Focus Mode)";
+            return LocalizationManager.Format("prompt.panel_focus", GetLocalizedPanelDisplayName());
+        }
+
+        private string GetLocalizedPanelDisplayName()
+        {
+            switch (panelMode)
+            {
+                case ControlPanelMode.Bay1BusA:
+                    return LocalizationManager.Get("panel.name.bay1", panelDisplayName);
+                case ControlPanelMode.Bay2BusB:
+                    return LocalizationManager.Get("panel.name.bay2", panelDisplayName);
+                case ControlPanelMode.StationTieAndDc:
+                    return LocalizationManager.Get("panel.name.tie_dc", panelDisplayName);
+                case ControlPanelMode.ProtectionAndAnnunciator:
+                    return LocalizationManager.Get("panel.name.protection", panelDisplayName);
+                default:
+                    return LocalizationManager.Get("panel.name.default", panelDisplayName);
+            }
         }
 
         public void Interact(ToolType activeTool)
@@ -466,6 +487,11 @@ namespace SELab.World
             button.onClick.AddListener(() => substationController?.RequestSwitchState(deviceId, targetState, OperationOrigin.RemotePanel));
         }
 
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            RefreshDisplay();
+        }
+
         private void HandleGridUpdated(SubstationEngine engine)
         {
             RefreshDisplay();
@@ -518,10 +544,11 @@ namespace SELab.World
 
             if (telemetryText != null)
             {
+                string st = LocalizationManager.TranslateEnergizationState(busA.State);
                 telemetryText.text =
-                    $"BUS A (13.8 kV): {busA.VoltageKv:F3} kV  ({busA.VoltagePu:F3} pu)  [{busA.State}]\n" +
-                    $"HV LINE (52-L1): {sw52L1.CurrentAmps:F1} A   |   FEEDER F1 (52-F1): {sw52F1.CurrentAmps:F1} A\n" +
-                    $"TR-1 LOAD: {tr1.ActivePowerMw:F2} MW  /  {tr1.ReactivePowerMvar:F2} Mvar  ({tr1.LoadingPercent:F1}% of 10 MVA)";
+                    $"BUS A (13.8 kV): {busA.VoltageKv:F3} kV  ({busA.VoltagePu:F3} pu)  [{st}]\n" +
+                    $"52-L1: {sw52L1.CurrentAmps:F1} A   |   52-F1: {sw52F1.CurrentAmps:F1} A\n" +
+                    $"TR-1: {tr1.ActivePowerMw:F2} MW  /  {tr1.ReactivePowerMvar:F2} Mvar  ({tr1.LoadingPercent:F1}% / 10 MVA)";
             }
 
             UpdateTapDisplay(tr1);
@@ -537,7 +564,8 @@ namespace SELab.World
                 && engine.TryGetTransformer(targetTransformerId, out TransformerDevice xfmr)
                 && telemetryText != null)
             {
-                string overloadTag = xfmr.IsOverloaded ? " [OVERLOAD!]" : string.Empty;
+                string overloadTag = xfmr.IsOverloaded ? LocalizationManager.Get("prompt.overload_tag") : string.Empty;
+                string st = LocalizationManager.TranslateEnergizationState(bus.State);
                 string feederAId = panelMode == ControlPanelMode.Bay1BusA ? "52-F1" : "52-F2";
                 string feederBId = panelMode == ControlPanelMode.Bay1BusA ? "52-F4" : "52-F3";
                 string hvId = panelMode == ControlPanelMode.Bay1BusA ? "52-L1" : "52-L2";
@@ -547,7 +575,7 @@ namespace SELab.World
                 double fBAmps = engine.TryGetSwitch(feederBId, out SwitchDevice fBSw) ? fBSw.CurrentAmps : 0.0;
 
                 telemetryText.text =
-                    $"{bus.Id}: {bus.VoltageKv:F3} kV ({bus.VoltagePu:F3} pu) [{bus.State}]\n" +
+                    $"{bus.Id}: {bus.VoltageKv:F3} kV ({bus.VoltagePu:F3} pu) [{st}]\n" +
                     $"{xfmr.Id}: {xfmr.ActivePowerMw:F2} MW / {xfmr.ReactivePowerMvar:F2} Mvar ({xfmr.LoadingPercent:F1}%){overloadTag}  |  I_circ: {xfmr.CirculatingCurrentAmps:F1} A\n" +
                     $"{hvId}: {hvAmps:F1} A   |   {feederAId}: {fAAmps:F1} A   |   {feederBId}: {fBAmps:F1} A";
             }
@@ -572,14 +600,14 @@ namespace SELab.World
 
             if (telemetryText != null)
             {
-                string dcText = dcOk ? "125 V DC OK" : "DC LOST — BREAKER COILS DEAD";
-                string chargerText = chargerOk ? "AC CHARGER ON (52-F4)" : "AC CHARGER OFF (ON BATTERY)";
+                string dcText = LocalizationManager.Get(dcOk ? "panel.dc_ok" : "panel.dc_lost");
+                string chargerText = LocalizationManager.Get(chargerOk ? "panel.chg_on" : "panel.chg_off");
                 string tr1Summary = tr1 != null ? $"TR-1: {tr1.LoadingPercent:F1}% (Tap {tr1.TapPosition:+0;-0;0})" : "TR-1: --";
                 string tr2Summary = tr2 != null ? $"TR-2: {tr2.LoadingPercent:F1}% (Tap {tr2.TapPosition:+0;-0;0})" : "TR-2: --";
 
                 telemetryText.text =
-                    $"DC BUS: {dcText}   |   {chargerText}\n" +
-                    $"BUS-TIE 52-T: {tieState} ({tieAmps:F1} A)   |   PARALLEL I_circ: {engine.CirculatingCurrentAmps:F1} A\n" +
+                    $"DC: {dcText}   |   {chargerText}\n" +
+                    $"52-T: {tieState} ({tieAmps:F1} A)   |   I_circ: {engine.CirculatingCurrentAmps:F1} A\n" +
                     $"{tr1Summary}   |   {tr2Summary}";
             }
 
@@ -589,22 +617,22 @@ namespace SELab.World
                 if (!dcOk)
                 {
                     warningBannerImage.color = BannerAlarmColor;
-                    warningBannerText.text = "ALARM: 125 V DC LOST — ALL 52-* BREAKER COILS DEAD";
+                    warningBannerText.text = LocalizationManager.Get("panel.banner.dc_lost");
                 }
                 else if (anyOverload)
                 {
                     warningBannerImage.color = BannerAlarmColor;
-                    warningBannerText.text = "ALARM: TRANSFORMER OVERLOAD (>100% MVA) — SHED LOAD OR CLOSE 52-F3";
+                    warningBannerText.text = LocalizationManager.Get("panel.banner.overload");
                 }
                 else if (engine.CirculatingCurrentAmps > 5.0)
                 {
                     warningBannerImage.color = BannerWarnColor;
-                    warningBannerText.text = $"WARNING: PARALLEL TAP MISMATCH — I_circ = {engine.CirculatingCurrentAmps:F1} A";
+                    warningBannerText.text = LocalizationManager.Format("panel.banner.icirc", engine.CirculatingCurrentAmps.ToString("F1"));
                 }
                 else
                 {
                     warningBannerImage.color = BannerOkColor;
-                    warningBannerText.text = "STATUS NORMAL — 125 V DC OK  |  PARALLEL I_circ: 0.0 A";
+                    warningBannerText.text = LocalizationManager.Get("panel.banner.normal");
                 }
             }
 
@@ -617,8 +645,8 @@ namespace SELab.World
             if (synchrocheckText != null)
             {
                 bool inSync = engine.ProtectionRelays.EvaluateSynchrocheck(engine, out _, out double deltaPct);
-                string syncStatus = inSync ? "IN SYNC (52-T PERMITTED)" : "OUT OF SYNC (52-T BLOCKED)";
-                synchrocheckText.text = $"ANSI 25 SYNCHROCHECK (BUS A vs B): ΔV = {deltaPct:F2}%  —  {syncStatus}";
+                string syncStatus = LocalizationManager.Get(inSync ? "panel.sync_in" : "panel.sync_out");
+                synchrocheckText.text = LocalizationManager.Format("panel.sync_line", deltaPct.ToString("F2"), syncStatus);
                 synchrocheckText.color = inSync ? new Color(0.50f, 0.95f, 0.60f, 1f) : new Color(1.0f, 0.45f, 0.35f, 1f);
             }
 
@@ -644,7 +672,7 @@ namespace SELab.World
 
                 if (txt != null)
                 {
-                    txt.text = $"[{tile.AnsiCode}]\n{tile.Label}";
+                    txt.text = $"[{tile.AnsiCode}]\n{LocalizationManager.TranslateAlarmLabel(tile.TileId, tile.Label)}";
                 }
 
                 if (img == null)
@@ -696,8 +724,8 @@ namespace SELab.World
                 if (rowModeButtonTexts != null && i < rowModeButtonTexts.Length && rowModeButtonTexts[i] != null)
                 {
                     rowModeButtonTexts[i].text = sw.SupportsRemoteControl
-                        ? (sw.ControlMode == ControlMode.Remote ? "REM" : "LOC")
-                        : "MAN";
+                        ? LocalizationManager.Get(sw.ControlMode == ControlMode.Remote ? "state.rem" : "state.loc")
+                        : LocalizationManager.Get("state.man");
                 }
             }
         }
@@ -710,16 +738,14 @@ namespace SELab.World
             }
 
             double boostPct = (xfmr.SecondaryBoostFactor - 1.0) * 100.0;
-            oltcTapText.text = $"TAP: {xfmr.TapPosition:+0;-0;0} ({boostPct:+0.00;-0.00;0.00}%)";
+            oltcTapText.text = LocalizationManager.Format("panel.tap", xfmr.TapPosition.ToString("+0;-0;0"), boostPct.ToString("+0.00;-0.00;0.00"));
         }
 
         private void UpdateInterlocksVisual(bool interlocksEnabled)
         {
             if (interlocksButtonText != null)
             {
-                interlocksButtonText.text = interlocksEnabled
-                    ? "INTERLOCKS: ON (SAFE)"
-                    : "INTERLOCKS: OFF (BYPASSED)";
+                interlocksButtonText.text = LocalizationManager.Get(interlocksEnabled ? "panel.interlocks.on" : "panel.interlocks.off");
             }
 
             if (interlocksButtonImage != null)
@@ -738,8 +764,8 @@ namespace SELab.World
             if (statusText != null)
             {
                 statusText.text = sw.IsLockedOut
-                    ? "LOCKED"
-                    : (sw.IsClosed ? "CLOSED" : "OPEN");
+                    ? LocalizationManager.Get("state.locked")
+                    : LocalizationManager.TranslateSwitchState(sw.State);
             }
         }
 

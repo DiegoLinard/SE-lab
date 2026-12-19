@@ -610,7 +610,7 @@ namespace SELab.Editor
             }
 
             // World label lifted cleanly above the overhanging coping cap
-            CreateWorldLabel(wall.transform, "FIRE WALL", new Vector3(0f, 5.65f, 0f), font);
+            CreateWorldLabel(wall.transform, "FIRE WALL", new Vector3(0f, 5.65f, 0f), font, locKey: "world.fire_wall");
         }
 
         private static void BuildIncomingGantry(
@@ -1279,7 +1279,7 @@ namespace SELab.Editor
             bus.Configure(controller, toolManager, "NODE_F3_CAP", busRenderers.ToArray(),
                 mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
 
-            CreateWorldLabel(root.transform, "NODE_F3_CAP\n2.4 MVAR CAPACITOR BANK", new Vector3(0f, 3.6f, 0f), font);
+            CreateWorldLabel(root.transform, "NODE_F3_CAP\n2.4 MVAR CAPACITOR BANK", new Vector3(0f, 3.6f, 0f), font, locKey: "world.cap_bank");
         }
 
         private static void BuildAuxiliaryMiniTransformer(
@@ -1320,7 +1320,7 @@ namespace SELab.Editor
                 prefabBus.Configure(controller, toolManager, "NODE_F4_AUX", hvTerminalRenderers.ToArray(),
                     mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
 
-                CreateWorldLabel(root.transform, "NODE_F4_AUX\nSTATION AUX (AC/DC CHARGER)", new Vector3(0f, 3.3f, 0f), font);
+                CreateWorldLabel(root.transform, "NODE_F4_AUX\nSTATION AUX (AC/DC CHARGER)", new Vector3(0f, 3.3f, 0f), font, locKey: "world.aux_tx");
                 return;
             }
 
@@ -1338,7 +1338,7 @@ namespace SELab.Editor
             bus.Configure(controller, toolManager, "NODE_F4_AUX", busRenderers.ToArray(),
                 mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
 
-            CreateWorldLabel(root.transform, "NODE_F4_AUX\nSTATION AUX (AC/DC CHARGER)", new Vector3(0f, 3.3f, 0f), font);
+            CreateWorldLabel(root.transform, "NODE_F4_AUX\nSTATION AUX (AC/DC CHARGER)", new Vector3(0f, 3.3f, 0f), font, locKey: "world.aux_tx");
         }
 
         private static Vector3[] ResolveAuxTxHvTerminals(Transform yardRoot, Vector3 fallbackCenter)
@@ -2850,6 +2850,7 @@ namespace SELab.Editor
                 20, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.02f, 0.88f), new Vector2(0.98f, 0.97f));
             header.raycastTarget = false;
+            AttachLoc(header, "panel.3.title");
 
             Text telemetry = CreateUiText("TelemetryText", canvas.transform, font, "Loading...",
                 15, FontStyle.Normal, Color.white, TextAnchor.MiddleLeft,
@@ -2885,6 +2886,7 @@ namespace SELab.Editor
 
             Button resetBtn = CreateUiButton("BtnResetStation", canvas.transform, font, "RESET STATION",
                 new Color(0.24f, 0.36f, 0.54f, 1f), new Vector2(0.62f, 0.14f), new Vector2(0.97f, 0.28f));
+            AttachLoc(resetBtn.GetComponentInChildren<Text>(), "panel.btn.reset_station");
 
             ControlPanel3D panel3D = panelGo.AddComponent<ControlPanel3D>();
             panel3D.ConfigureStationTiePanel(
@@ -2910,6 +2912,7 @@ namespace SELab.Editor
                 19, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.02f, 0.88f), new Vector2(0.98f, 0.97f));
             header.raycastTarget = false;
+            AttachLoc(header, "panel.4.title");
 
             Text syncTxt = CreateUiText("SynchrocheckText", canvas.transform, font, "ANSI 25 SYNCHROCHECK: IN SYNC",
                 14, FontStyle.Bold, new Color(0.50f, 0.95f, 0.60f, 1f), TextAnchor.MiddleCenter,
@@ -2937,8 +2940,10 @@ namespace SELab.Editor
 
             Button ackBtn = CreateUiButton("BtnAckAlarms", canvas.transform, font, "ACK ALARMS",
                 new Color(0.75f, 0.45f, 0.10f, 1f), new Vector2(0.03f, 0.23f), new Vector2(0.49f, 0.36f));
+            AttachLoc(ackBtn.GetComponentInChildren<Text>(), "panel.btn.ack");
             Button resetTargetsBtn = CreateUiButton("BtnResetTargets", canvas.transform, font, "RESET TARGETS",
                 new Color(0.20f, 0.36f, 0.52f, 1f), new Vector2(0.51f, 0.23f), new Vector2(0.97f, 0.36f));
+            AttachLoc(resetTargetsBtn.GetComponentInChildren<Text>(), "panel.btn.reset_targets");
 
             Button inj50Btn = CreateUiButton("BtnTest50F2", canvas.transform, font, "TEST 50/51 (52-F2)",
                 new Color(0.58f, 0.18f, 0.16f, 1f), new Vector2(0.03f, 0.08f), new Vector2(0.34f, 0.20f));
@@ -2946,6 +2951,7 @@ namespace SELab.Editor
                 new Color(0.58f, 0.18f, 0.16f, 1f), new Vector2(0.36f, 0.08f), new Vector2(0.67f, 0.20f));
             Button clearBtn = CreateUiButton("BtnClearFaults", canvas.transform, font, "CLEAR FAULTS",
                 new Color(0.16f, 0.50f, 0.28f, 1f), new Vector2(0.69f, 0.08f), new Vector2(0.97f, 0.20f));
+            AttachLoc(clearBtn.GetComponentInChildren<Text>(), "panel.btn.clear_faults");
 
             ControlPanel3D panel3D = panelGo.AddComponent<ControlPanel3D>();
             panel3D.ConfigureProtectionPanel(
@@ -3121,7 +3127,7 @@ namespace SELab.Editor
                 StripCollider(CreateBox($"InterCellBusPos_{tier}", rackGo.transform, new Vector3(-0.14f, y + 0.295f, 0f), new Vector3(0.04f, 0.02f, 2.25f), mats.Copper));
                 StripCollider(CreateBox($"InterCellBusNeg_{tier}", rackGo.transform, new Vector3(0.14f, y + 0.295f, 0f), new Vector3(0.04f, 0.02f, 2.25f), mats.Copper));
             }
-            CreateWorldLabel(rackGo.transform, "125 V DC STATION BATTERY", new Vector3(-0.6f, 2.3f, 0f), font);
+            CreateWorldLabel(rackGo.transform, "125 V DC STATION BATTERY", new Vector3(-0.6f, 2.3f, 0f), font, locKey: "world.battery_rack");
 
             // Physical DC-MAIN Switch Cabinet
             GameObject dcSwGo = new GameObject("Switch_DC-MAIN");
@@ -3147,7 +3153,7 @@ namespace SELab.Editor
                 handle, new Vector3(-0.34f, 1.38f, 0f), new Vector3(-0.34f, 1.05f, 0f),
                 lamp, highlights.ToArray(), padlock);
 
-            CreateWorldLabel(dcSwGo.transform, "DC-MAIN\n125 V DC BREAKER", new Vector3(-0.4f, 2.45f, 0f), font);
+            CreateWorldLabel(dcSwGo.transform, "DC-MAIN\n125 V DC BREAKER", new Vector3(-0.4f, 2.45f, 0f), font, locKey: "world.dc_main");
 
             // 125 V DC Battery Charger Cabinet beside BatteryRack_125VDC (facing -X into the room)
             Vector3 chargerPos = new Vector3(7.75f, ControlHouseFloorTopY, -17.75f);
@@ -3187,7 +3193,7 @@ namespace SELab.Editor
             }
 
             // Shift sign forward (-X) and North (+Z) away from rear drop chute (X=8.08) and South wall (Z=-18.40)
-            CreateWorldLabel(parent, "125 V DC\nBATTERY CHARGER", new Vector3(7.32f, 2.26f, -17.55f), font, 185f);
+            CreateWorldLabel(parent, "125 V DC\nBATTERY CHARGER", new Vector3(7.32f, 2.26f, -17.55f), font, 185f, "world.battery_charger");
         }
 
         private static void BuildControlHouseRelayRacks(
@@ -3263,12 +3269,12 @@ namespace SELab.Editor
 
                 // Compact anodized bay header plate mounted forward (+X) above front bezel, clear of rear drop chutes (X=-8.14)
                 CreateRackHeaderPlate(racksRoot.transform, $"HeaderPlate_Bay{i + 1}", headers[i],
-                    new Vector3(-7.53f, 2.38f, rackZs[i]), Quaternion.Euler(0f, -90f, 0f), mats, font);
+                    new Vector3(-7.53f, 2.38f, rackZs[i]), Quaternion.Euler(0f, -90f, 0f), mats, font, $"world.rack_{i + 1}");
             }
         }
 
         private static void CreateRackHeaderPlate(
-            Transform parent, string name, string label, Vector3 localPos, Quaternion localRot, MaterialSet mats, Font font)
+            Transform parent, string name, string label, Vector3 localPos, Quaternion localRot, MaterialSet mats, Font font, string locKey = null)
         {
             GameObject plate = new GameObject(name);
             plate.transform.SetParent(parent, false);
@@ -3292,6 +3298,10 @@ namespace SELab.Editor
                 22, FontStyle.Bold, new Color(0.95f, 0.88f, 0.45f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.03f, 0.05f), new Vector2(0.97f, 0.95f));
             txt.raycastTarget = false;
+            if (!string.IsNullOrEmpty(locKey))
+            {
+                AttachLoc(txt, locKey);
+            }
         }
 
         private static void BuildOverheadCableTrays(Transform parent, MaterialSet mats)
@@ -3451,6 +3461,7 @@ namespace SELab.Editor
             Text exitTxt = CreateUiText("ExitText", exitCanvasGo.transform, font, "EXIT",
                 36, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
             exitTxt.raycastTarget = false;
+            AttachLoc(exitTxt, "world.exit");
 
             // Wall-mounted red CO2 Fire Extinguisher on interior North pillar beside doorway
             GameObject ext = new GameObject("CO2_FireExtinguisher");
@@ -3509,157 +3520,157 @@ namespace SELab.Editor
             TagExplainable(yardRoot, "Gantry_SRC_69KV_1", "SRC_69KV_1",
                 "69 kV Grid Incomer 1 (SRC_69KV_1)", "69 kV Transmission",
                 "Primary high-voltage transmission take-off portal supplying Bay 1 from the utility grid. Provides the 0 deg phase reference ahead of the Dyn1 step-down transformer.",
-                "69 kV L-L | 3-Phase Overhead | Ref 0 deg", "SRC_69KV_1", "explain_line_portal");
+                "69 kV L-L | 3-Phase Overhead | Ref 0 deg", "SRC_69KV_1", "explain_line_portal", "eq.src1");
             TagExplainable(yardRoot, "Gantry_SRC_69KV_2", "SRC_69KV_2",
                 "69 kV Grid Incomer 2 (SRC_69KV_2)", "69 kV Transmission",
                 "Secondary high-voltage transmission take-off portal feeding Bay 2 and TR-2. Together with Line 1, enables N-1 utility supply redundancy.",
-                "69 kV L-L | 3-Phase Overhead | Ref 0 deg", "SRC_69KV_2", "explain_line_portal");
+                "69 kV L-L | 3-Phase Overhead | Ref 0 deg", "SRC_69KV_2", "explain_line_portal", "eq.src2");
             TagExplainable(yardRoot, "Switch_89-L1", "89-L1",
                 "89-L1 — 69 kV Line Disconnector", "69 kV Switchgear",
                 "Motorized air-break isolating switch providing a visible open gap on Bay 1. Must ONLY be operated with zero load current after 52-L1 is open.",
-                "ANSI 89 | 69 kV | 1250 A | No-Load Only", "89-L1", "explain_ds_69kv");
+                "ANSI 89 | 69 kV | 1250 A | No-Load Only", "89-L1", "explain_ds_69kv", "eq.89l1");
             TagExplainable(yardRoot, "Switch_89-L2", "89-L2",
                 "89-L2 — 69 kV Line Disconnector", "69 kV Switchgear",
                 "Bay 2 line isolating disconnector. Inspect its terminal clamps with the Thermal IR Camera [4] to detect high-resistance loose-clamp heating under load.",
-                "ANSI 89 | 69 kV | 1250 A | Check Hotspot [4]", "89-L2", "explain_ds_69kv");
+                "ANSI 89 | 69 kV | 1250 A | Check Hotspot [4]", "89-L2", "explain_ds_69kv", "eq.89l2");
             TagExplainable(yardRoot, "Switch_89-S", "89-S",
                 "89-S — 69 kV Bus Sectionalizer", "69 kV Switchgear",
                 "Cross-bay air-break switch linking the 69 kV feeds of Bay 1 and Bay 2. Normally Open; interlocks block switching if significant transfer current would be broken.",
-                "ANSI 89 | 69 kV | Normally Open | Cross-Bay Tie", "89-S", "explain_ds_89s");
+                "ANSI 89 | 69 kV | Normally Open | Cross-Bay Tie", "89-S", "explain_ds_89s", "eq.89s");
             TagExplainable(yardRoot, "Breaker_52-L1", "52-L1",
                 "52-L1 — 69 kV SF6 Circuit Breaker", "69 kV Switchgear",
                 "Primary Bay 1 fault-interrupting breaker using pressurized SF6 gas to quench high-energy arcs. Trip and close coils require healthy 125 V DC station power.",
-                "ANSI 52 | 69 kV | 31.5 kA Interrupt | 125 V DC Coils", "52-L1", "explain_cb_69kv");
+                "ANSI 52 | 69 kV | 31.5 kA Interrupt | 125 V DC Coils", "52-L1", "explain_cb_69kv", "eq.52l1");
             TagExplainable(yardRoot, "Breaker_52-L2", "52-L2",
                 "52-L2 — 69 kV SF6 Circuit Breaker", "69 kV Switchgear",
                 "Bay 2 SF6 power circuit breaker protecting the TR-2 primary winding. Trips automatically under ANSI 50/51, 87T, or 63 Buchholz relay operations.",
-                "ANSI 52 | 69 kV | 31.5 kA Interrupt | 125 V DC Coils", "52-L2", "explain_cb_69kv");
+                "ANSI 52 | 69 kV | 31.5 kA Interrupt | 125 V DC Coils", "52-L2", "explain_cb_69kv", "eq.52l2");
             TagExplainable(yardRoot, "EarthingSwitch_89G-HV1", "89G-HV1",
                 "89G-HV1 — 69 kV Earthing Switch", "69 kV Safety Grounding",
                 "Connects the isolated TR-1 HV bus directly to the substation ground grid for safe maintenance. NEVER close until 52-L1/89-L1 are open and Hot Stick [2] confirms 0 V.",
-                "ANSI 89G | 69 kV | Grounded Safety Interlock", "89G-HV1", "explain_es_69kv");
+                "ANSI 89G | 69 kV | Grounded Safety Interlock", "89G-HV1", "explain_es_69kv", "eq.89g1");
             TagExplainable(yardRoot, "EarthingSwitch_89G-HV2", "89G-HV2",
                 "89G-HV2 — 69 kV Earthing Switch", "69 kV Safety Grounding",
                 "Connects the isolated TR-2 HV bus directly to station earth during Bay 2 maintenance. Mechanically and electrically interlocked against live closing.",
-                "ANSI 89G | 69 kV | Grounded Safety Interlock", "89G-HV2", "explain_es_69kv");
+                "ANSI 89G | 69 kV | Grounded Safety Interlock", "89G-HV2", "explain_es_69kv", "eq.89g2");
             TagExplainable(yardRoot, "Transformer_TR-1", "TR-1",
                 "TR-1 — 10 MVA Power Transformer", "Power Transformation",
                 "Steps 69 kV down to 13.8 kV for Main Bus A with a -30 deg Dyn1 phase shift. Its on-load tap changer (OLTC) regulates Bus A voltage automatically or manually.",
-                "10 MVA | 69/13.8 kV Dyn1 | Z=7.5% | OLTC +/-8 Taps", "TR-1", "explain_tr_main");
+                "10 MVA | 69/13.8 kV Dyn1 | Z=7.5% | OLTC +/-8 Taps", "TR-1", "explain_tr_main", "eq.tr1");
             TagExplainable(yardRoot, "Transformer_TR-2", "TR-2",
                 "TR-2 — 10 MVA Power Transformer", "Power Transformation",
                 "Supplies Main Bus B and the heavy 5.5 MW industrial feeder. Parallel with TR-1 only when OLTC taps match closely to avoid circulating reactive current.",
-                "10 MVA | 69/13.8 kV Dyn1 | Z=7.5% | OLTC +/-8 Taps", "TR-2", "explain_tr_main");
+                "10 MVA | 69/13.8 kV Dyn1 | Z=7.5% | OLTC +/-8 Taps", "TR-2", "explain_tr_main", "eq.tr2");
             TagExplainable(yardRoot, "Transformer_FireWall", "FIRE_WALL",
                 "Transformer Oil-Blast Fire Wall", "Substation Civil / Safety",
                 "Reinforced concrete barrier isolating TR-1 and TR-2 so an oil fire or catastrophic bushing rupture on one transformer cannot damage the adjacent unit.",
-                "4.8 m Reinforced Concrete | Oil Containment Bund", "", "explain_fire_wall");
+                "4.8 m Reinforced Concrete | Oil Containment Bund", "", "explain_fire_wall", "eq.firewall");
 
             // --- 13.8 kV Switchyard ---
             TagExplainable(yardRoot, "Breaker_52-T1", "52-T1",
                 "52-T1 — 13.8 kV TR-1 Secondary Breaker", "13.8 kV Switchgear",
                 "Connects TR-1's 13.8 kV secondary winding to Main Bus A. Open both 52-T1 and 52-L1 to fully de-energize TR-1 and avoid backfeeding from Bus B through 52-T.",
-                "ANSI 52 | 13.8 kV | 125 V DC Trip/Close", "52-T1", "explain_cb_13kv");
+                "ANSI 52 | 13.8 kV | 125 V DC Trip/Close", "52-T1", "explain_cb_13kv", "eq.52t1");
             TagExplainable(yardRoot, "Breaker_52-T2", "52-T2",
                 "52-T2 — 13.8 kV TR-2 Secondary Breaker", "13.8 kV Switchgear",
                 "Connects TR-2's 13.8 kV secondary winding to Main Bus B. Trips alongside 52-L2 during a TR-2 87T differential or 63 Buchholz protection trip.",
-                "ANSI 52 | 13.8 kV | 125 V DC Trip/Close", "52-T2", "explain_cb_13kv");
+                "ANSI 52 | 13.8 kV | 125 V DC Trip/Close", "52-T2", "explain_cb_13kv", "eq.52t2");
             TagExplainable(yardRoot, "Breaker_52-T", "52-T",
                 "52-T — 13.8 kV Bus-Tie Breaker", "13.8 kV Switchgear",
                 "Couples Main Bus A and Main Bus B for N-1 load transfer or parallel transformer operation. Supervised by ANSI 25 Synchrocheck (<= 3.5% voltage mismatch).",
-                "ANSI 52 / 25 | 13.8 kV | Normally Open Tie", "52-T", "explain_cb_13kv");
+                "ANSI 52 / 25 | 13.8 kV | Normally Open Tie", "52-T", "explain_cb_13kv", "eq.52t");
             TagExplainable(yardRoot, "Bus_BUS_A_13KV", "BUS_A_13KV",
                 "BUS_A_13KV — 13.8 kV Main Bus A", "13.8 kV Buswork",
                 "Rigid tubular aluminum busbar collecting TR-1 power for Urban Feeder 52-F1 and Station Aux 52-F4. Use [X] X-Ray or [2] Hot Stick to verify energization state.",
-                "13.8 kV L-L | Tubular Aluminum | -30 deg Dyn1", "BUS_A_13KV", "explain_bus_13kv");
+                "13.8 kV L-L | Tubular Aluminum | -30 deg Dyn1", "BUS_A_13KV", "explain_bus_13kv", "eq.busa");
             TagExplainable(yardRoot, "Bus_BUS_B_13KV", "BUS_B_13KV",
                 "BUS_B_13KV — 13.8 kV Main Bus B", "13.8 kV Buswork",
                 "Rigid tubular aluminum busbar serving Industrial Feeder 52-F2 (0.78 PF lagging) and Switched Capacitor Bank 52-F3 for local reactive compensation.",
-                "13.8 kV L-L | Tubular Aluminum | -30 deg Dyn1", "BUS_B_13KV", "explain_bus_13kv");
+                "13.8 kV L-L | Tubular Aluminum | -30 deg Dyn1", "BUS_B_13KV", "explain_bus_13kv", "eq.busb");
             TagExplainable(yardRoot, "Breaker_52-F1", "52-F1",
                 "52-F1 — Urban Feeder 1 Breaker", "13.8 kV Feeders",
                 "Supplies the 4.5 MW, 0.90 PF lagging urban distribution load from Bus A. Protected by ANSI 50/51 overcurrent relaying.",
-                "ANSI 52 / 50/51 | 4.5 MW Urban | 0.90 PF Lag", "52-F1", "explain_cb_13kv");
+                "ANSI 52 / 50/51 | 4.5 MW Urban | 0.90 PF Lag", "52-F1", "explain_cb_13kv", "eq.52f1");
             TagExplainable(yardRoot, "Breaker_52-F2", "52-F2",
                 "52-F2 — Industrial Feeder 2 Breaker", "13.8 kV Feeders",
                 "Feeds the heavy 5.5 MW, 0.78 PF lagging industrial load from Bus B. Low power factor causes noticeable Bus B voltage sag without capacitor bank 52-F3.",
-                "ANSI 52 / 50/51 | 5.5 MW Industrial | 0.78 PF Lag", "52-F2", "explain_cb_13kv");
+                "ANSI 52 / 50/51 | 5.5 MW Industrial | 0.78 PF Lag", "52-F2", "explain_cb_13kv", "eq.52f2");
             TagExplainable(yardRoot, "Breaker_52-F3", "52-F3",
                 "52-F3 — Capacitor Bank Breaker", "13.8 kV Reactive Control",
                 "Switches the 2.4 Mvar shunt capacitor bank onto Bus B to cancel inductive lag, boost voltage, and lower TR-2 current and heating.",
-                "ANSI 52 | 13.8 kV | 2.4 Mvar Capacitive", "52-F3", "explain_cb_13kv");
+                "ANSI 52 | 13.8 kV | 2.4 Mvar Capacitive", "52-F3", "explain_cb_13kv", "eq.52f3");
             TagExplainable(yardRoot, "Breaker_52-F4", "52-F4",
                 "52-F4 — Auxiliary Services Breaker", "13.8 kV Station Aux",
                 "Feeds the station auxiliary transformer (AuxTx_13kV) powering Control House lighting, HVAC, and the 125 V DC battery charger. Opening it triggers AC FAIL.",
-                "ANSI 52 | 0.15 MW Aux | Feeds 125 V DC Charger", "52-F4", "explain_cb_13kv");
+                "ANSI 52 | 0.15 MW Aux | Feeds 125 V DC Charger", "52-F4", "explain_cb_13kv", "eq.52f4");
             TagExplainable(yardRoot, "CapBank_NODE_F3_CAP", "CapBank_13kV",
                 "2.4 Mvar Shunt Capacitor Bank", "13.8 kV Reactive Control",
                 "Rack of switched MV capacitor cans supplying leading reactive power locally on Bus B. Check Phasor Probe [5] before and after closing 52-F3 to see phase shift.",
-                "13.8 kV | 2.4 Mvar | Boosts PF & Voltage", "NODE_F3_CAP", "explain_capbank_13kv");
+                "13.8 kV | 2.4 Mvar | Boosts PF & Voltage", "NODE_F3_CAP", "explain_capbank_13kv", "eq.capbank");
             TagExplainable(yardRoot, "AuxService_NODE_F4_AUX", "AuxTx_13kV",
                 "AuxTx_13kV — Station Auxiliary Transformer", "13.8 kV Station Aux",
                 "Steps 13.8 kV down to low-voltage AC station service supplying Control House lighting, HVAC, and the 125 V DC float battery charger.",
-                "13.8 kV / 220-127 V AC | Feeds Control House & Charger", "NODE_F4_AUX", "explain_aux_tx");
+                "13.8 kV / 220-127 V AC | Feeds Control House & Charger", "NODE_F4_AUX", "explain_aux_tx", "eq.auxtx");
             TagExplainable(yardRoot, "Gantry_NODE_F1_LOAD", "NODE_F1_LOAD",
                 "F1 Outgoing Feeder Portal (Urban)", "13.8 kV Feeders",
                 "Outgoing 13.8 kV overhead feeder take-off carrying 4.5 MW residential/commercial load at 0.90 PF lagging.",
-                "13.8 kV | 4.5 MW | 0.90 PF Lag", "NODE_F1_LOAD", "explain_bus_13kv");
+                "13.8 kV | 4.5 MW | 0.90 PF Lag", "NODE_F1_LOAD", "explain_bus_13kv", "eq.f1portal");
             TagExplainable(yardRoot, "Gantry_NODE_F2_LOAD", "NODE_F2_LOAD",
                 "F2 Outgoing Feeder Portal (Industrial)", "13.8 kV Feeders",
                 "Outgoing 13.8 kV overhead feeder carrying 5.5 MW industrial motor load at 0.78 PF lagging.",
-                "13.8 kV | 5.5 MW | 0.78 PF Lag", "NODE_F2_LOAD", "explain_bus_13kv");
+                "13.8 kV | 5.5 MW | 0.78 PF Lag", "NODE_F2_LOAD", "explain_bus_13kv", "eq.f2portal");
 
             // --- Control House ---
             TagExplainable(yardRoot, "ControlHouse/ControlPanel_1_Bay1", "PANEL_1",
                 "Panel 1 — Bay 1 & Bus A Control", "Control House Panels",
                 "Remote SCADA console for Bay 1 breakers (52-L1, 52-T1, 52-F1, 52-F4), TR-1 OLTC tap stepping, and live Bus A telemetry. Press [E] to enter Focus Mode.",
-                "Focus Mode [E] | TR-1 OLTC & Bus A Metering", "BUS_A_13KV", "explain_control_panel");
+                "Focus Mode [E] | TR-1 OLTC & Bus A Metering", "BUS_A_13KV", "explain_control_panel", "eq.panel1");
             TagExplainable(yardRoot, "ControlHouse/ControlPanel_2_Bay2", "PANEL_2",
                 "Panel 2 — Bay 2 & Bus B Control", "Control House Panels",
                 "Remote SCADA console for Bay 2 breakers (52-L2, 52-T2, 52-F2, 52-F3 Cap Bank), TR-2 OLTC tap stepping, and live Bus B telemetry.",
-                "Focus Mode [E] | TR-2 OLTC & Bus B Metering", "BUS_B_13KV", "explain_control_panel");
+                "Focus Mode [E] | TR-2 OLTC & Bus B Metering", "BUS_B_13KV", "explain_control_panel", "eq.panel2");
             TagExplainable(yardRoot, "ControlHouse/ControlPanel_3_TieAndDc", "PANEL_3",
                 "Panel 3 — Station Tie, 125 V DC & Safety", "Control House Panels",
                 "Controls Bus-Tie 52-T, 125 V DC battery breaker DC-MAIN, safety Interlocks ON/OFF bypass, and Station Reset.",
-                "Focus Mode [E] | 52-T, DC-MAIN, Interlocks", "BUS_DC_125V", "explain_control_panel");
+                "Focus Mode [E] | 52-T, DC-MAIN, Interlocks", "BUS_DC_125V", "explain_control_panel", "eq.panel3");
             TagExplainable(yardRoot, "ControlHouse/ControlPanel_4_Protection", "PANEL_4",
                 "Panel 4 — ANSI Protection & Annunciator", "Control House Panels",
                 "Houses the 10-tile ISA-18.1 alarm annunciator, ANSI 25 Synchrocheck status, ACK/RESET buttons, and Sandbox fault-injection tests.",
-                "ANSI 50/51, 87T, 27/59, 25, 63 | 10-Tile Grid", "ControlPanel_4_Protection", "explain_control_panel");
+                "ANSI 50/51, 87T, 27/59, 25, 63 | 10-Tile Grid", "ControlPanel_4_Protection", "explain_control_panel", "eq.panel4");
 
             TagExplainable(yardRoot, "ControlHouse/RelayRacks_WestWall/RelayRack_Bay1", "RELAY_RACK_BAY1",
                 "Relay Rack — Bay 1 (69 kV L1 / TR-1)", "Control House Protection",
                 "19-inch rack hosting numerical IED relays for TR-1 differential (87T), Buchholz (63), and thermal overload (49). Green LED = DC OK; Red LED = Trip/Alarm.",
-                "19-in Rack | ANSI 87T / 63 / 49 | 125 V DC Powered", "BUS_DC_125V", "explain_relay_rack");
+                "19-in Rack | ANSI 87T / 63 / 49 | 125 V DC Powered", "BUS_DC_125V", "explain_relay_rack", "eq.rack1");
             TagExplainable(yardRoot, "ControlHouse/RelayRacks_WestWall/RelayRack_Bay2", "RELAY_RACK_BAY2",
                 "Relay Rack — Bay 2 (69 kV L2 / TR-2)", "Control House Protection",
                 "Numerical protection rack for Bay 2 and TR-2. Monitors internal winding faults (87T), Buchholz gas (63), and thermal overload (49).",
-                "19-in Rack | ANSI 87T / 63 / 49 | 125 V DC Powered", "BUS_DC_125V", "explain_relay_rack");
+                "19-in Rack | ANSI 87T / 63 / 49 | 125 V DC Powered", "BUS_DC_125V", "explain_relay_rack", "eq.rack2");
             TagExplainable(yardRoot, "ControlHouse/RelayRacks_WestWall/RelayRack_Bay3", "RELAY_RACK_BAY3",
                 "Relay Rack — Bay 3 (13.8 kV Bus / Tie)", "Control House Protection",
                 "Monitors 13.8 kV bus voltage (27/59) and ANSI 25 Synchrocheck across Bus-Tie 52-T before paralleling Bus A and Bus B.",
-                "19-in Rack | ANSI 27 / 59 / 25 | 125 V DC Powered", "BUS_DC_125V", "explain_relay_rack");
+                "19-in Rack | ANSI 27 / 59 / 25 | 125 V DC Powered", "BUS_DC_125V", "explain_relay_rack", "eq.rack3");
             TagExplainable(yardRoot, "ControlHouse/RelayRacks_WestWall/RelayRack_Bay4", "RELAY_RACK_BAY4",
                 "Relay Rack — Bay 4 (Feeders / RTU)", "Control House Protection",
                 "Houses feeder overcurrent relays (50/51), DC failure monitor (72), and the station SCADA RTU communicating with Panels 1-4.",
-                "19-in Rack | ANSI 50/51 / 72 / SCADA RTU", "BUS_DC_125V", "explain_relay_rack");
+                "19-in Rack | ANSI 50/51 / 72 / SCADA RTU", "BUS_DC_125V", "explain_relay_rack", "eq.rack4");
 
             TagExplainable(yardRoot, "ControlHouse/BatteryCharger_125V", "CHARGER_125V",
                 "125 V DC Float Battery Charger", "125 V DC System",
                 "Rectifier powered by station aux AC (52-F4 / NODE_F4_AUX) keeping the station battery bank floated. If 52-F4 opens, amber AC FAIL pulses as the battery carries DC load.",
-                "AC Input: 52-F4 Aux | DC Output: 125 V DC Float", "CHARGER_125V", "explain_battery_charger");
+                "AC Input: 52-F4 Aux | DC Output: 125 V DC Float", "CHARGER_125V", "explain_battery_charger", "eq.charger");
             TagExplainable(yardRoot, "ControlHouse/BatteryRack_125VDC", "BATTERY_125VDC",
                 "125 V DC Station Battery Bank", "125 V DC System",
                 "Two-tier bank of industrial battery cells wired with copper inter-cell busbars. Supplies uninterrupted trip/close coil and relay power even during a total blackout.",
-                "125 V DC | 2 Tiers x 6 Cell Modules | Copper Busbars", "BUS_DC_125V", "explain_battery_rack");
+                "125 V DC | 2 Tiers x 6 Cell Modules | Copper Busbars", "BUS_DC_125V", "explain_battery_rack", "eq.battery");
             TagExplainable(yardRoot, "ControlHouse/Switch_DC-MAIN", "DC-MAIN",
                 "DC-MAIN — 125 V DC Battery Breaker", "125 V DC System",
                 "Main DC disconnect feeding all circuit breaker trip/close coils and protection relays. Opening DC-MAIN disables remote and electrical breaker switching.",
-                "ANSI 72 | 125 V DC Main Feed | LOTO Capable [L]", "DC-MAIN", "explain_dc_main");
+                "ANSI 72 | 125 V DC Main Feed | LOTO Capable [L]", "DC-MAIN", "explain_dc_main", "eq.dcmain");
             TagExplainable(yardRoot, "ControlHouse/InteriorProps/SCADA_OperatorDesk", "SCADA_DESK",
                 "SCADA Operator Workstation", "Control House Operations",
                 "Local operator desk with dual telemetry monitors and the station switching logbook used for switching orders, fault reviews, and shift handovers.",
-                "Dual SCADA Monitors | Switching Logbook", "", "explain_scada_desk");
+                "Dual SCADA Monitors | Switching Logbook", "", "explain_scada_desk", "eq.scada");
         }
 
         private static void TagExplainable(
@@ -3672,6 +3683,7 @@ namespace SELab.Editor
             string specsLine,
             string linkedId,
             string voiceClipId = "",
+            string locKeyPrefix = "",
             Vector3 beamOffset = default)
         {
             Transform t = yardRoot.Find(childPath);
@@ -3682,7 +3694,7 @@ namespace SELab.Editor
 
             DroneExplainableEquipment eq = t.GetComponent<DroneExplainableEquipment>()
                 ?? t.gameObject.AddComponent<DroneExplainableEquipment>();
-            eq.Configure(equipmentId, displayName, category, description, specsLine, linkedId, voiceClipId, beamOffset);
+            eq.Configure(equipmentId, displayName, category, description, specsLine, linkedId, voiceClipId, beamOffset, locKeyPrefix);
 
             // Ensure at least one non-trigger collider exists so center-screen [Q] raycasts can hit it
             Collider[] cols = t.GetComponentsInChildren<Collider>(false);
@@ -3995,6 +4007,7 @@ namespace SELab.Editor
                 new Vector2(0.05f, 0.16f), new Vector2(0.95f, 0.43f));
             Button npClose = CreateUiButton("CloseButton", npRoot.transform, font, "CLOSE [I / Esc]",
                 new Color(0.22f, 0.34f, 0.50f, 1f), new Vector2(0.35f, 0.04f), new Vector2(0.65f, 0.13f));
+            AttachLoc(npClose.GetComponentInChildren<Text>(), "modal.np.close");
 
             NameplateModal npModal = canvasGo.AddComponent<NameplateModal>();
             npModal.Configure(interactor, fps, focusCam, toolManager, npRoot, npTitle, npSpecs, npNote, npClose);
@@ -4016,8 +4029,10 @@ namespace SELab.Editor
                 new Vector2(0.05f, 0.16f), new Vector2(0.95f, 0.42f));
             Button frReset = CreateUiButton("ResetStationButton", frRoot.transform, font, "RESET STATION",
                 new Color(0.18f, 0.55f, 0.28f, 1f), new Vector2(0.18f, 0.04f), new Vector2(0.46f, 0.13f));
+            AttachLoc(frReset.GetComponentInChildren<Text>(), "modal.fr.reset");
             Button frDismiss = CreateUiButton("DismissButton", frRoot.transform, font, "DISMISS (KEEP TRIPPED)",
                 new Color(0.40f, 0.22f, 0.22f, 1f), new Vector2(0.54f, 0.04f), new Vector2(0.82f, 0.13f));
+            AttachLoc(frDismiss.GetComponentInChildren<Text>(), "modal.fr.dismiss");
 
             FaultReportModal frModal = canvasGo.AddComponent<FaultReportModal>();
             frModal.Configure(controller, fps, focusCam, interactor, toolManager,
@@ -4031,8 +4046,10 @@ namespace SELab.Editor
                 "FIELD TABLET — LIVE 69/13.8 kV SINGLE-LINE DIAGRAM (READ-ONLY TELEMETRY)",
                 20, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleLeft,
                 new Vector2(0.02f, 0.92f), new Vector2(0.84f, 0.98f));
+            AttachLoc(sldTitle, "sld.title");
             Button sldClose = CreateUiButton("CloseSldButton", sldRoot.transform, font, "CLOSE [Tab / Esc]",
                 new Color(0.24f, 0.34f, 0.48f, 1f), new Vector2(0.85f, 0.92f), new Vector2(0.98f, 0.98f));
+            AttachLoc(sldClose.GetComponentInChildren<Text>(), "sld.close");
 
             GameObject diagramPanel = CreatePanel("DiagramArea", sldRoot.transform, new Color(0.08f, 0.10f, 0.14f, 1f),
                 new Vector2(0.02f, 0.03f), new Vector2(0.66f, 0.90f));
@@ -4056,9 +4073,10 @@ namespace SELab.Editor
                 Vector2.zero, Vector2.one);
             irRoot.GetComponent<Image>().raycastTarget = false;
 
-            CreateUiText("IrModeBadge", irRoot.transform, font, "THERMAL IR CAM [FLIR IRONBOW]",
+            Text irBadge = CreateUiText("IrModeBadge", irRoot.transform, font, "THERMAL IR CAM [FLIR IRONBOW]",
                 18, FontStyle.Bold, new Color(1f, 0.72f, 0.25f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.35f, 0.91f), new Vector2(0.65f, 0.96f));
+            AttachLoc(irBadge, "thermal.badge");
 
             // Center targeting reticle
             CreatePanel("Reticle_H", irRoot.transform, new Color(1f, 1f, 1f, 0.8f),
@@ -4161,22 +4179,29 @@ namespace SELab.Editor
 
             GameObject labModal = CreatePanel("LabSelectorModal", canvasGo.transform, new Color(0.06f, 0.08f, 0.12f, 0.96f),
                 new Vector2(0.24f, 0.16f), new Vector2(0.76f, 0.84f));
-            CreateUiText("LabModalTitle", labModal.transform, font, "SELECT EE LABORATORY SCENARIO [F1]",
+            Text labModalTitle = CreateUiText("LabModalTitle", labModal.transform, font, "SELECT EE LABORATORY SCENARIO [F1]",
                 22, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.86f), new Vector2(0.95f, 0.96f));
+            AttachLoc(labModalTitle, "lab.modal.title");
 
             Button btnSandbox = CreateUiButton("BtnSandbox", labModal.transform, font, "SANDBOX MODE — Free Substation Operation",
                 new Color(0.20f, 0.34f, 0.48f, 1f), new Vector2(0.08f, 0.72f), new Vector2(0.92f, 0.82f));
+            AttachLoc(btnSandbox.GetComponentInChildren<Text>(), "lab.sandbox.btn");
             Button btnLab1 = CreateUiButton("BtnLab1", labModal.transform, font, "LAB 1 — Safe N-1 Isolation & Grounding (TR-1)",
                 new Color(0.18f, 0.44f, 0.28f, 1f), new Vector2(0.08f, 0.58f), new Vector2(0.92f, 0.68f));
+            AttachLoc(btnLab1.GetComponentInChildren<Text>(), "lab.1.title");
             Button btnLab2 = CreateUiButton("BtnLab2", labModal.transform, font, "LAB 2 — Peak Voltage & Power Factor Regulation",
                 new Color(0.18f, 0.44f, 0.28f, 1f), new Vector2(0.08f, 0.44f), new Vector2(0.92f, 0.54f));
+            AttachLoc(btnLab2.GetComponentInChildren<Text>(), "lab.2.title");
             Button btnLab3 = CreateUiButton("BtnLab3", labModal.transform, font, "LAB 3 — Thermal & Protection Fault Hunting",
                 new Color(0.18f, 0.44f, 0.28f, 1f), new Vector2(0.08f, 0.30f), new Vector2(0.92f, 0.40f));
+            AttachLoc(btnLab3.GetComponentInChildren<Text>(), "lab.3.title");
             Button btnLab4 = CreateUiButton("BtnLab4", labModal.transform, font, "LAB 4 — Parallel Operation & Synchrocheck (ANSI 25)",
                 new Color(0.18f, 0.44f, 0.28f, 1f), new Vector2(0.08f, 0.16f), new Vector2(0.92f, 0.26f));
+            AttachLoc(btnLab4.GetComponentInChildren<Text>(), "lab.4.title");
             Button btnLabClose = CreateUiButton("BtnCloseLabModal", labModal.transform, font, "CLOSE [F1 / Esc]",
                 new Color(0.36f, 0.22f, 0.22f, 1f), new Vector2(0.35f, 0.04f), new Vector2(0.65f, 0.12f));
+            AttachLoc(btnLabClose.GetComponentInChildren<Text>(), "lab.modal.close");
 
             LabScenarioHUD labHud = canvasGo.AddComponent<LabScenarioHUD>();
             labHud.Configure(controller, fps, focusCam, interactor, toolManager,
@@ -4215,44 +4240,56 @@ namespace SELab.Editor
 
             // Pause & Settings Menu [Esc]
             GameObject pauseRoot = CreatePanel("PauseMenuModal", canvasGo.transform, new Color(0.05f, 0.07f, 0.11f, 0.96f),
-                new Vector2(0.32f, 0.13f), new Vector2(0.68f, 0.87f));
-            CreateUiText("PauseTitle", pauseRoot.transform, font, "PAUSED — SETTINGS & SESSION",
+                new Vector2(0.32f, 0.09f), new Vector2(0.68f, 0.91f));
+            Text pauseTitle = CreateUiText("PauseTitle", pauseRoot.transform, font, "PAUSED — SETTINGS & SESSION",
                 22, FontStyle.Bold, new Color(0.95f, 0.85f, 0.35f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.88f), new Vector2(0.95f, 0.97f));
+                new Vector2(0.05f, 0.89f), new Vector2(0.95f, 0.97f));
+            AttachLoc(pauseTitle, "pause.title");
 
             Button pauseResume = CreateUiButton("BtnPauseResume", pauseRoot.transform, font, "RESUME [Esc]",
-                new Color(0.16f, 0.50f, 0.28f, 1f), new Vector2(0.12f, 0.76f), new Vector2(0.88f, 0.85f));
+                new Color(0.16f, 0.50f, 0.28f, 1f), new Vector2(0.12f, 0.78f), new Vector2(0.88f, 0.86f));
+            AttachLoc(pauseResume.GetComponentInChildren<Text>(), "pause.btn.resume");
 
-            CreateUiText("SensLabel", pauseRoot.transform, font, "Mouse Sensitivity",
+            Text sensLbl = CreateUiText("SensLabel", pauseRoot.transform, font, "Mouse Sensitivity",
                 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(0.12f, 0.67f), new Vector2(0.68f, 0.73f));
+                new Vector2(0.12f, 0.70f), new Vector2(0.68f, 0.75f));
+            AttachLoc(sensLbl, "pause.label.sens");
             Text sensValTxt = CreateUiText("SensValue", pauseRoot.transform, font, "0.15",
                 14, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
-                new Vector2(0.70f, 0.67f), new Vector2(0.88f, 0.73f));
-            Slider sensSlider = CreateUiSlider("SensSlider", pauseRoot.transform, new Vector2(0.12f, 0.62f), new Vector2(0.88f, 0.66f));
+                new Vector2(0.70f, 0.70f), new Vector2(0.88f, 0.75f));
+            Slider sensSlider = CreateUiSlider("SensSlider", pauseRoot.transform, new Vector2(0.12f, 0.655f), new Vector2(0.88f, 0.695f));
 
-            CreateUiText("VolLabel", pauseRoot.transform, font, "Master Volume",
+            Text volLbl = CreateUiText("VolLabel", pauseRoot.transform, font, "Master Volume",
                 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(0.12f, 0.54f), new Vector2(0.68f, 0.60f));
+                new Vector2(0.12f, 0.585f), new Vector2(0.68f, 0.635f));
+            AttachLoc(volLbl, "pause.label.vol");
             Text volValTxt = CreateUiText("VolValue", pauseRoot.transform, font, "85%",
                 14, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
-                new Vector2(0.70f, 0.54f), new Vector2(0.88f, 0.60f));
-            Slider volSlider = CreateUiSlider("VolSlider", pauseRoot.transform, new Vector2(0.12f, 0.49f), new Vector2(0.88f, 0.53f));
+                new Vector2(0.70f, 0.585f), new Vector2(0.88f, 0.635f));
+            Slider volSlider = CreateUiSlider("VolSlider", pauseRoot.transform, new Vector2(0.12f, 0.54f), new Vector2(0.88f, 0.58f));
 
-            CreateUiText("VoiceLabel", pauseRoot.transform, font, "Drone Voice",
+            Text voiceLbl = CreateUiText("VoiceLabel", pauseRoot.transform, font, "Drone Voice",
                 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(0.12f, 0.41f), new Vector2(0.68f, 0.47f));
+                new Vector2(0.12f, 0.47f), new Vector2(0.68f, 0.52f));
+            AttachLoc(voiceLbl, "pause.label.voice");
             Text voiceValTxt = CreateUiText("VoiceValue", pauseRoot.transform, font, "90%",
                 14, FontStyle.Bold, new Color(0.55f, 0.90f, 1f, 1f), TextAnchor.MiddleRight,
-                new Vector2(0.70f, 0.41f), new Vector2(0.88f, 0.47f));
-            Slider voiceSlider = CreateUiSlider("DroneVoiceSlider", pauseRoot.transform, new Vector2(0.12f, 0.36f), new Vector2(0.88f, 0.40f));
+                new Vector2(0.70f, 0.47f), new Vector2(0.88f, 0.52f));
+            Slider voiceSlider = CreateUiSlider("DroneVoiceSlider", pauseRoot.transform, new Vector2(0.12f, 0.425f), new Vector2(0.88f, 0.465f));
+
+            Button pauseLang = CreateUiButton("BtnPauseLanguage", pauseRoot.transform, font, "Language: English (Switch to PT-BR)",
+                new Color(0.18f, 0.38f, 0.46f, 1f), new Vector2(0.12f, 0.32f), new Vector2(0.88f, 0.395f));
+            Text pauseLangTxt = pauseLang.GetComponentInChildren<Text>();
 
             Button pauseReset = CreateUiButton("BtnPauseReset", pauseRoot.transform, font, "RESET STATION",
-                new Color(0.22f, 0.36f, 0.52f, 1f), new Vector2(0.12f, 0.24f), new Vector2(0.88f, 0.32f));
+                new Color(0.22f, 0.36f, 0.52f, 1f), new Vector2(0.12f, 0.225f), new Vector2(0.88f, 0.30f));
+            AttachLoc(pauseReset.GetComponentInChildren<Text>(), "pause.btn.reset");
             Button pauseMainMenu = CreateUiButton("BtnPauseMainMenu", pauseRoot.transform, font, "RETURN TO MAIN MENU",
-                new Color(0.28f, 0.30f, 0.42f, 1f), new Vector2(0.12f, 0.14f), new Vector2(0.88f, 0.22f));
+                new Color(0.28f, 0.30f, 0.42f, 1f), new Vector2(0.12f, 0.13f), new Vector2(0.88f, 0.205f));
+            AttachLoc(pauseMainMenu.GetComponentInChildren<Text>(), "pause.btn.menu");
             Button pauseQuit = CreateUiButton("BtnPauseQuit", pauseRoot.transform, font, "QUIT",
-                new Color(0.50f, 0.18f, 0.18f, 1f), new Vector2(0.12f, 0.04f), new Vector2(0.88f, 0.12f));
+                new Color(0.50f, 0.18f, 0.18f, 1f), new Vector2(0.12f, 0.035f), new Vector2(0.88f, 0.11f));
+            AttachLoc(pauseQuit.GetComponentInChildren<Text>(), "pause.btn.quit");
 
             PauseMenuUI pauseMenu = canvasGo.AddComponent<PauseMenuUI>();
             pauseMenu.Configure(controller, fps, focusCam, interactor, toolManager,
@@ -4260,7 +4297,7 @@ namespace SELab.Editor
                 pauseRoot, pauseResume, sensSlider, sensValTxt, volSlider, volValTxt,
                 pauseReset, pauseMainMenu, pauseQuit,
                 guideDrone != null ? guideDrone.GetComponent<GuideDroneVoicePlayer>() : null,
-                voiceSlider, voiceValTxt);
+                voiceSlider, voiceValTxt, pauseLang, pauseLangTxt);
 
             controller.ConfigureDiagnostics(interactor, thermalHud);
         }
@@ -4468,9 +4505,17 @@ namespace SELab.Editor
                 34, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
                 new Vector2(0.02f, 0.05f), new Vector2(0.98f, 0.95f));
             txt.raycastTarget = false;
+            AttachLoc(txt, "world.control_house_ext");
         }
 
-        private static void CreateWorldLabel(Transform parent, string text, Vector3 localPos, Font font, float boxWidth = 280f)
+        private static void AttachLoc(Text text, string key)
+        {
+            if (text == null || string.IsNullOrEmpty(key)) return;
+            LocalizedText loc = text.gameObject.AddComponent<LocalizedText>();
+            loc.Configure(text, key, text.text);
+        }
+
+        private static void CreateWorldLabel(Transform parent, string text, Vector3 localPos, Font font, float boxWidth = 280f, string locKey = null)
         {
             GameObject labelGo = new GameObject("WorldLabel");
             labelGo.transform.SetParent(parent, false);
@@ -4496,7 +4541,7 @@ namespace SELab.Editor
             t.raycastTarget = false;
 
             SmartWorldLabel smart = labelGo.AddComponent<SmartWorldLabel>();
-            smart.Configure(c, cg);
+            smart.Configure(c, cg, t, locKey, text);
         }
 
         private static GameObject CreateLotoPadlock(Transform parent, Vector3 localPos, MaterialSet mats)

@@ -1,0 +1,1840 @@
+{
+  "entries": [
+    {
+      "key": "lang.btn.enus",
+      "value": "Language: English (Switch to PT-BR)"
+    },
+    {
+      "key": "lang.btn.ptbr",
+      "value": "Idioma: Português (Mudar para EN)"
+    },
+    {
+      "key": "state.closed",
+      "value": "CLOSED"
+    },
+    {
+      "key": "state.open",
+      "value": "OPEN"
+    },
+    {
+      "key": "state.locked",
+      "value": "LOCKED"
+    },
+    {
+      "key": "state.cls_short",
+      "value": "CLS"
+    },
+    {
+      "key": "state.opn_short",
+      "value": "OPN"
+    },
+    {
+      "key": "state.energized_69kv",
+      "value": "Energized 69 kV"
+    },
+    {
+      "key": "state.energized_13kv",
+      "value": "Energized 13.8 kV"
+    },
+    {
+      "key": "state.deenergized",
+      "value": "De-energized"
+    },
+    {
+      "key": "state.grounded",
+      "value": "Grounded"
+    },
+    {
+      "key": "state.rem",
+      "value": "REM"
+    },
+    {
+      "key": "state.loc",
+      "value": "LOC"
+    },
+    {
+      "key": "state.man",
+      "value": "MAN"
+    },
+    {
+      "key": "state.yes",
+      "value": "Yes"
+    },
+    {
+      "key": "state.no",
+      "value": "No"
+    },
+    {
+      "key": "menu.title",
+      "value": "SE-Lab 69/13.8 kV"
+    },
+    {
+      "key": "menu.subtitle",
+      "value": "Virtual Electrical Substation Laboratory\nDual-Transformer Switchyard • Protection • Diagnostics"
+    },
+    {
+      "key": "menu.btn.tour",
+      "value": "START GUIDED TOUR (17-STOP DRONE)"
+    },
+    {
+      "key": "menu.btn.labs",
+      "value": "STRUCTURED EE LABS (1–4)"
+    },
+    {
+      "key": "menu.btn.sandbox",
+      "value": "FREE SANDBOX MODE"
+    },
+    {
+      "key": "menu.btn.controls",
+      "value": "CONTROLS & SAFETY REFERENCE"
+    },
+    {
+      "key": "menu.btn.quit",
+      "value": "QUIT"
+    },
+    {
+      "key": "menu.btn.back",
+      "value": "BACK [Esc]"
+    },
+    {
+      "key": "menu.btn.close",
+      "value": "CLOSE [Esc]"
+    },
+    {
+      "key": "menu.controls.title",
+      "value": "CONTROLS & SUBSTATION SAFETY REFERENCE"
+    },
+    {
+      "key": "menu.controls.body",
+      "value": "MOVEMENT & INSPECTION\n  [WASD] Walk   [Shift] Sprint   [Mouse] Look   [E / LMB] Operate / Focus Panel   [I] Nameplate   [H] Labels\n\nFIELD TOOLS & DIAGNOSTICS\n  [1] Hands   [2] Voltage Detector (Hot Stick)   [Tab / 3] Live 2D Tablet SLD\n  [4] Thermal IR Camera   [5] 3-Phase Phasor Probe   [X] Engineering X-Ray Overlay\n\nLOCKOUT / TAGOUT & LABS\n  [L] Apply / Remove LOTO Padlock   [M] Toggle Local / Remote Mode   [F1] EE Lab Selector\n\nFLYING GUIDE DRONE\n  [T] Summon / Dismiss   [G] Guided Tour / Proctor   [N] Next Stop   [R] Repeat / Hint   [Q] Ask Drone\n\nSYSTEM\n  [Esc] Exit Focus Mode / Close Modal / Open Pause & Settings Menu"
+    },
+    {
+      "key": "pause.title",
+      "value": "PAUSED — SETTINGS & SESSION"
+    },
+    {
+      "key": "pause.btn.resume",
+      "value": "RESUME [Esc]"
+    },
+    {
+      "key": "pause.label.sens",
+      "value": "Mouse Sensitivity"
+    },
+    {
+      "key": "pause.label.vol",
+      "value": "Master Volume"
+    },
+    {
+      "key": "pause.label.voice",
+      "value": "Drone Voice"
+    },
+    {
+      "key": "pause.btn.reset",
+      "value": "RESET STATION"
+    },
+    {
+      "key": "pause.btn.menu",
+      "value": "RETURN TO MAIN MENU"
+    },
+    {
+      "key": "pause.btn.quit",
+      "value": "QUIT"
+    },
+    {
+      "key": "hud.tool.hands",
+      "value": "[1] Hands"
+    },
+    {
+      "key": "hud.tool.hotstick",
+      "value": "[2] Voltage Detector"
+    },
+    {
+      "key": "hud.tool.thermal",
+      "value": "[4] Thermal IR"
+    },
+    {
+      "key": "hud.tool.phasor",
+      "value": "[5] Phasor Probe"
+    },
+    {
+      "key": "hud.on",
+      "value": "ON"
+    },
+    {
+      "key": "hud.off",
+      "value": "OFF"
+    },
+    {
+      "key": "hud.off_bypassed",
+      "value": "OFF (BYPASSED)"
+    },
+    {
+      "key": "hud.statusbar",
+      "value": "SE-Lab 69/13.8 kV   |   Tool: {0}   |   X-Ray [X]: {1}   |   Interlocks: {2}\nKeys: [1] Hands  [2] Hot Stick  [Tab/3] SLD  [4] Thermal IR  [5] Phasor  [F1] Labs  [L] LOTO  [M] Loc/Rem  [I] Info  [T] Drone  [Q] Ask Drone"
+    },
+    {
+      "key": "hud.focus_prompt",
+      "value": "FOCUS MODE — Click panel controls  |  [Esc / RMB] Exit"
+    },
+    {
+      "key": "hud.toast.xray_on",
+      "value": "Engineering X-Ray: ON (Red=69kV, Amber=13.8kV, Blue=Dead, Green=GND)"
+    },
+    {
+      "key": "hud.toast.xray_off",
+      "value": "Engineering X-Ray: OFF"
+    },
+    {
+      "key": "hud.toast.interlocks_on",
+      "value": "Interlocks ENABLED (Safe Mode)"
+    },
+    {
+      "key": "hud.toast.interlocks_off",
+      "value": "WARNING: Interlocks BYPASSED (Sandbox Mode)"
+    },
+    {
+      "key": "hud.toast.reset",
+      "value": "Substation Reset to Normal Energized State"
+    },
+    {
+      "key": "hud.toast.vdet_69",
+      "value": "VOLTAGE DETECTOR [{0}]: LIVE 69 kV — DANGER!"
+    },
+    {
+      "key": "hud.toast.vdet_13",
+      "value": "VOLTAGE DETECTOR [{0}]: LIVE 13.8 kV — DANGER!"
+    },
+    {
+      "key": "hud.toast.vdet_gnd",
+      "value": "VOLTAGE DETECTOR [{0}]: DEAD / EARTHED (0 V)"
+    },
+    {
+      "key": "hud.toast.vdet_dead",
+      "value": "VOLTAGE DETECTOR [{0}]: DE-ENERGIZED (0 V)"
+    },
+    {
+      "key": "hud.alarm.prefix",
+      "value": "ALARM: {0}"
+    },
+    {
+      "key": "hud.alarm.dc_lost",
+      "value": "125 V DC LOST — BREAKER COILS DEAD"
+    },
+    {
+      "key": "hud.alarm.overload",
+      "value": "{0} OVERLOAD ({1}%)"
+    },
+    {
+      "key": "hud.alarm.hotspot",
+      "value": "{0} HOT-SPOT {1}°C"
+    },
+    {
+      "key": "prompt.test_voltage",
+      "value": "[LMB / E] Test Voltage ({0})  |  [I] Nameplate"
+    },
+    {
+      "key": "prompt.ir_scan",
+      "value": "[IR SCAN] {0}  |  [I] Nameplate"
+    },
+    {
+      "key": "prompt.phasor_pin",
+      "value": "[LMB / E] Pin/Unpin Phasor Probe ({0})  |  [I] Nameplate"
+    },
+    {
+      "key": "prompt.switch_open",
+      "value": "Open"
+    },
+    {
+      "key": "prompt.switch_close",
+      "value": "Close"
+    },
+    {
+      "key": "prompt.switch_action",
+      "value": "[LMB / E] {0} {1} ({2}){3}{4}  |  [L] LOTO{5}  [I] Nameplate"
+    },
+    {
+      "key": "prompt.mode_hint",
+      "value": "  [M] Loc/Rem"
+    },
+    {
+      "key": "prompt.xfmr",
+      "value": "{0}: Tap {1} | {2} MVA ({3}%){4}  |  [I] Nameplate"
+    },
+    {
+      "key": "prompt.xfmr_inspect",
+      "value": "[I] Inspect {0} Nameplate"
+    },
+    {
+      "key": "prompt.overload_tag",
+      "value": " [OVERLOAD!]"
+    },
+    {
+      "key": "prompt.panel_focus",
+      "value": "[LMB / E] Operate {0} (Focus Mode)"
+    },
+    {
+      "key": "panel.1.title",
+      "value": "PANEL 1 (BAY 1 & BUS A)"
+    },
+    {
+      "key": "panel.2.title",
+      "value": "PANEL 2 (BAY 2 & BUS B)"
+    },
+    {
+      "key": "panel.3.title",
+      "value": "PANEL 3 — STATION TIE, 125V DC & SAFETY"
+    },
+    {
+      "key": "panel.4.title",
+      "value": "PANEL 4 — ANSI PROTECTION & ANNUNCIATOR"
+    },
+    {
+      "key": "panel.btn.close",
+      "value": "CLOSE"
+    },
+    {
+      "key": "panel.btn.trip",
+      "value": "TRIP"
+    },
+    {
+      "key": "panel.btn.reset_station",
+      "value": "RESET STATION"
+    },
+    {
+      "key": "panel.btn.ack",
+      "value": "ACK ALARMS"
+    },
+    {
+      "key": "panel.btn.reset_targets",
+      "value": "RESET TARGETS"
+    },
+    {
+      "key": "panel.btn.clear_faults",
+      "value": "CLEAR FAULTS"
+    },
+    {
+      "key": "panel.interlocks.on",
+      "value": "INTERLOCKS: ON (SAFE)"
+    },
+    {
+      "key": "panel.interlocks.off",
+      "value": "INTERLOCKS: OFF (BYPASSED)"
+    },
+    {
+      "key": "panel.tap",
+      "value": "TAP: {0} ({1}%)"
+    },
+    {
+      "key": "panel.row.52_f1",
+      "value": "52-F1 (Urban)"
+    },
+    {
+      "key": "panel.row.52_f2",
+      "value": "52-F2 (Ind.)"
+    },
+    {
+      "key": "panel.row.52_f3",
+      "value": "52-F3 (CapBank)"
+    },
+    {
+      "key": "panel.row.52_f4",
+      "value": "52-F4 (Aux)"
+    },
+    {
+      "key": "panel.row.52_t",
+      "value": "52-T (Bus-Tie)"
+    },
+    {
+      "key": "panel.row.dc_main",
+      "value": "DC-MAIN (125V)"
+    },
+    {
+      "key": "panel.dc_ok",
+      "value": "125 V DC OK"
+    },
+    {
+      "key": "panel.dc_lost",
+      "value": "DC LOST — BREAKER COILS DEAD"
+    },
+    {
+      "key": "panel.chg_on",
+      "value": "AC CHARGER ON (52-F4)"
+    },
+    {
+      "key": "panel.chg_off",
+      "value": "AC CHARGER OFF (ON BATTERY)"
+    },
+    {
+      "key": "panel.banner.normal",
+      "value": "STATUS NORMAL — 125 V DC OK  |  PARALLEL I_circ: 0.0 A"
+    },
+    {
+      "key": "panel.banner.dc_lost",
+      "value": "ALARM: 125 V DC LOST — ALL 52-* BREAKER COILS DEAD"
+    },
+    {
+      "key": "panel.banner.overload",
+      "value": "ALARM: TRANSFORMER OVERLOAD (>100% MVA) — SHED LOAD OR CLOSE 52-F3"
+    },
+    {
+      "key": "panel.banner.icirc",
+      "value": "WARNING: PARALLEL TAP MISMATCH — I_circ = {0} A"
+    },
+    {
+      "key": "panel.sync_in",
+      "value": "IN SYNC (52-T PERMITTED)"
+    },
+    {
+      "key": "panel.sync_out",
+      "value": "OUT OF SYNC (52-T BLOCKED)"
+    },
+    {
+      "key": "panel.sync_line",
+      "value": "ANSI 25 SYNCHROCHECK (BUS A vs B): ΔV = {0}%  —  {1}"
+    },
+    {
+      "key": "alarm.ALM_50_51",
+      "value": "OVERCURRENT TRIP"
+    },
+    {
+      "key": "alarm.ALM_87T_TR1",
+      "value": "TR-1 DIFF TRIP"
+    },
+    {
+      "key": "alarm.ALM_87T_TR2",
+      "value": "TR-2 DIFF TRIP"
+    },
+    {
+      "key": "alarm.ALM_63_TR1",
+      "value": "TR-1 BUCHHOLZ"
+    },
+    {
+      "key": "alarm.ALM_63_TR2",
+      "value": "TR-2 BUCHHOLZ"
+    },
+    {
+      "key": "alarm.ALM_27_UV",
+      "value": "BUS UNDERVOLT"
+    },
+    {
+      "key": "alarm.ALM_59_OV",
+      "value": "BUS OVERVOLT"
+    },
+    {
+      "key": "alarm.ALM_25_SYNC",
+      "value": "SYNC CHECK BLOCK"
+    },
+    {
+      "key": "alarm.ALM_DC_FAIL",
+      "value": "125V DC LOST"
+    },
+    {
+      "key": "alarm.ALM_OVLD",
+      "value": "XFMR OVERLOAD"
+    },
+    {
+      "key": "sld.title",
+      "value": "FIELD TABLET — LIVE 69/13.8 kV SINGLE-LINE DIAGRAM (READ-ONLY TELEMETRY)"
+    },
+    {
+      "key": "sld.close",
+      "value": "CLOSE [Tab / Esc]"
+    },
+    {
+      "key": "sld.inspector.title",
+      "value": "LIVE TELEMETRY INSPECTOR"
+    },
+    {
+      "key": "sld.inspector.empty",
+      "value": "Click any bus, breaker, disconnector, or transformer on the SLD to inspect live telemetry."
+    },
+    {
+      "key": "sld.inspector.xfmr",
+      "value": "TRANSFORMER — {0}"
+    },
+    {
+      "key": "sld.inspector.switch",
+      "value": "SWITCH — {0}"
+    },
+    {
+      "key": "sld.inspector.bus",
+      "value": "BUS NODE — {0}"
+    },
+    {
+      "key": "thermal.badge",
+      "value": "THERMAL IR CAM [FLIR IRONBOW]"
+    },
+    {
+      "key": "thermal.ambient",
+      "value": "AMBIENT SURFACE"
+    },
+    {
+      "key": "thermal.spot",
+      "value": "IR SPOT: {0}   |   {1} °C"
+    },
+    {
+      "key": "thermal.hotspot",
+      "value": "HOTSPOT DETECTED: {0} ({1} °C)"
+    },
+    {
+      "key": "thermal.xfmr_hotspot",
+      "value": "{0} (Hot-Spot)"
+    },
+    {
+      "key": "phasor.header",
+      "value": "3-PHASE PHASOR PROBE  {0}"
+    },
+    {
+      "key": "phasor.pinned",
+      "value": "[PINNED — LMB/E Unpin]"
+    },
+    {
+      "key": "phasor.live",
+      "value": "[LIVE — LMB/E Pin]"
+    },
+    {
+      "key": "phasor.lead",
+      "value": "LEAD"
+    },
+    {
+      "key": "phasor.lag",
+      "value": "LAG"
+    },
+    {
+      "key": "phasor.target_empty",
+      "value": "Target: (Aim at busbar, switch, or transformer)\nV_LL:   0.000 kV (0.000 pu)\nI_RMS:  0.0 A   |   Freq: 0.00 Hz\nPF:     --      |   Va: --   Ia: --"
+    },
+    {
+      "key": "phasor.readout",
+      "value": "Target: {0}   |   Freq: {1}\nV_LL:   {2} kV ({3} pu)   |   I_RMS: {4} A\nPF:     {5}   |   Va: {6}   |   Ia: {7}"
+    },
+    {
+      "key": "modal.np.title",
+      "value": "NAMEPLATE — {0} ({1})"
+    },
+    {
+      "key": "modal.np.specs",
+      "value": "ANSI Device Code:  {0}\nRated Voltage:     {1}\nRating:            {2}\nImpedance / Type:  {3}"
+    },
+    {
+      "key": "modal.np.note",
+      "value": "Engineering Note:\n{0}"
+    },
+    {
+      "key": "modal.np.close",
+      "value": "CLOSE [I / Esc]"
+    },
+    {
+      "key": "modal.fr.title",
+      "value": "FAULT REPORT — {0}"
+    },
+    {
+      "key": "modal.fr.details",
+      "value": "Triggering Device:  {0} (-> {1})\nFault Location:     {2}\nFault Current:      {3} kA\nTripped Breakers:   {4}"
+    },
+    {
+      "key": "modal.fr.postmortem",
+      "value": "Engineering Post-Mortem:\n{0}"
+    },
+    {
+      "key": "modal.fr.reset",
+      "value": "RESET STATION"
+    },
+    {
+      "key": "modal.fr.dismiss",
+      "value": "DISMISS (KEEP TRIPPED)"
+    },
+    {
+      "key": "modal.fr.none",
+      "value": "None"
+    },
+    {
+      "key": "lab.modal.title",
+      "value": "SELECT EE LABORATORY SCENARIO [F1]"
+    },
+    {
+      "key": "lab.modal.close",
+      "value": "CLOSE [F1 / Esc]"
+    },
+    {
+      "key": "lab.sandbox.title",
+      "value": "Sandbox Mode (Free Operation)"
+    },
+    {
+      "key": "lab.sandbox.btn",
+      "value": "SANDBOX MODE — Free Substation Operation"
+    },
+    {
+      "key": "lab.1.title",
+      "value": "Lab 1 — Safe N-1 Isolation & Grounding (TR-1)"
+    },
+    {
+      "key": "lab.2.title",
+      "value": "Lab 2 — Peak Voltage & Power Factor Regulation"
+    },
+    {
+      "key": "lab.3.title",
+      "value": "Lab 3 — Thermal & Protection Fault Hunting"
+    },
+    {
+      "key": "lab.4.title",
+      "value": "Lab 4 — Parallel Operation & Synchrocheck (ANSI 25)"
+    },
+    {
+      "key": "lab.checklist.complete_suffix",
+      "value": " — COMPLETE!"
+    },
+    {
+      "key": "lab.checklist.violations",
+      "value": "Safety Violations: {0}"
+    },
+    {
+      "key": "lab.checklist.all_done",
+      "value": "ALL OBJECTIVES COMPLETE! Press [F1] for next lab."
+    },
+    {
+      "key": "lab.checklist.hint",
+      "value": "Hint: {0}"
+    },
+    {
+      "key": "lab.step.L1_TIE.title",
+      "value": "Close Bus-Tie Breaker 52-T"
+    },
+    {
+      "key": "lab.step.L1_TIE.hint",
+      "value": "Use Panel 3 in Control House to close 52-T for N-1 transfer."
+    },
+    {
+      "key": "lab.step.L1_BRK.title",
+      "value": "Open 52-T1 and 52-L1"
+    },
+    {
+      "key": "lab.step.L1_BRK.hint",
+      "value": "Use Panel 1 in Control House to open both 52-T1 and 52-L1."
+    },
+    {
+      "key": "lab.step.L1_DISC.title",
+      "value": "Open Disconnector 89-L1 in Yard"
+    },
+    {
+      "key": "lab.step.L1_DISC.hint",
+      "value": "Walk to Bay 1 and press [E] on 89-L1 to create visible air gap."
+    },
+    {
+      "key": "lab.step.L1_LOTO.title",
+      "value": "Apply LOTO Padlock on 89-L1"
+    },
+    {
+      "key": "lab.step.L1_LOTO.hint",
+      "value": "Aim at open 89-L1 and press [L] to apply personal LOTO padlock."
+    },
+    {
+      "key": "lab.step.L1_DEAD.title",
+      "value": "Verify Dead on NODE_TR1_HV"
+    },
+    {
+      "key": "lab.step.L1_DEAD.hint",
+      "value": "Equip Voltage Detector [2] and test NODE_TR1_HV (0 V)."
+    },
+    {
+      "key": "lab.step.L1_GND.title",
+      "value": "Close Earthing Switch 89G-HV1"
+    },
+    {
+      "key": "lab.step.L1_GND.hint",
+      "value": "Switch to Hands [1] and close 89G-HV1 to ground TR-1 HV."
+    },
+    {
+      "key": "lab.step.L2_CAP.title",
+      "value": "Close Capacitor Bank 52-F3"
+    },
+    {
+      "key": "lab.step.L2_CAP.hint",
+      "value": "Use Panel 2 in Control House to close 52-F3 (-2.4 Mvar)."
+    },
+    {
+      "key": "lab.step.L2_REG.title",
+      "value": "Regulate Bus A & B (0.98–1.02 pu)"
+    },
+    {
+      "key": "lab.step.L2_REG.hint",
+      "value": "Adjust TR-1 and TR-2 OLTC taps on Panels 1 & 2 so both buses are 0.98–1.02 pu and I_circ < 5 A."
+    },
+    {
+      "key": "lab.step.L3_IR.title",
+      "value": "Scan 89-L2 Hotspot with Thermal IR [4]"
+    },
+    {
+      "key": "lab.step.L3_IR.hint",
+      "value": "Equip Thermal IR [4] and aim at 89-L2 in Bay 2 to detect the +45 C loose-clamp fault."
+    },
+    {
+      "key": "lab.step.L3_ACK.title",
+      "value": "Acknowledge 87T/63 Alarms on Panel 4"
+    },
+    {
+      "key": "lab.step.L3_ACK.hint",
+      "value": "Go to Panel 4 in Control House and click ACK ALARMS."
+    },
+    {
+      "key": "lab.step.L3_ISO.title",
+      "value": "Open 89-L1 and Apply LOTO"
+    },
+    {
+      "key": "lab.step.L3_ISO.hint",
+      "value": "Walk to Bay 1, open 89-L1, and press [L] to lock it out."
+    },
+    {
+      "key": "lab.step.L3_TIE.title",
+      "value": "Close 52-T to Restore Bus A"
+    },
+    {
+      "key": "lab.step.L3_TIE.hint",
+      "value": "Use Panel 3 to close 52-T and re-energize Bus A from TR-2."
+    },
+    {
+      "key": "lab.step.L4_BLK.title",
+      "value": "Attempt Closing 52-T (Observe ANSI 25 Block)"
+    },
+    {
+      "key": "lab.step.L4_BLK.hint",
+      "value": "On Panel 3, click CLOSE on 52-T while TR-1 (+4) and TR-2 (0) are out of sync."
+    },
+    {
+      "key": "lab.step.L4_SYNC.title",
+      "value": "Match TR-1 & TR-2 Taps Within 3.5%"
+    },
+    {
+      "key": "lab.step.L4_SYNC.hint",
+      "value": "Adjust TR-1 / TR-2 OLTC taps on Panels 1 & 2 until Panel 4 shows IN SYNC."
+    },
+    {
+      "key": "lab.step.L4_TIE.title",
+      "value": "Close 52-T to Parallel Transformers"
+    },
+    {
+      "key": "lab.step.L4_TIE.hint",
+      "value": "On Panel 3, close 52-T cleanly."
+    },
+    {
+      "key": "lab.step.L4_ZERO.title",
+      "value": "Zero Out Circulating Current (< 2 A)"
+    },
+    {
+      "key": "lab.step.L4_ZERO.hint",
+      "value": "Match TR-1 and TR-2 taps identically so I_circ < 2 A."
+    },
+    {
+      "key": "interlock.ansi25",
+      "value": "ANSI 25 Synchrocheck blocked 52-T because Bus A and Bus B voltages differ by more than 3.5%. Match TR-1 and TR-2 OLTC taps first."
+    },
+    {
+      "key": "interlock.loto",
+      "value": "A personal LOTO padlock is securing {0}. Remove the padlock with [L] before operating this switch."
+    },
+    {
+      "key": "interlock.dc_lost",
+      "value": "125 V DC auxiliary control power is dead (DC-MAIN is open), so breaker trip/close coils cannot energize. Close DC-MAIN on Panel 3 or the East battery wall."
+    },
+    {
+      "key": "interlock.mode",
+      "value": "{0} is in the wrong Local/Remote control mode for where you operated it. Toggle [M] at the breaker or click REM/LOC on its panel."
+    },
+    {
+      "key": "interlock.load_break",
+      "value": "Air-break disconnectors cannot interrupt load current without an arc flash! Open the series circuit breaker first before operating {0}."
+    },
+    {
+      "key": "interlock.generic",
+      "value": "Safety interlock prevented switching {0}."
+    },
+    {
+      "key": "drone.footer",
+      "value": "[Q] Ask  |  [N] Next Stop  |  [R] Repeat / Hint  |  [G] Tour / Proctor  |  [T] Dismiss"
+    },
+    {
+      "key": "drone.badge.ask",
+      "value": "GUIDE DRONE — ASK [Q]"
+    },
+    {
+      "key": "drone.badge.interlock",
+      "value": "GUIDE DRONE — INTERLOCK"
+    },
+    {
+      "key": "drone.badge.fault",
+      "value": "GUIDE DRONE — FAULT ALERT"
+    },
+    {
+      "key": "drone.badge.alarm",
+      "value": "GUIDE DRONE — RELAY ALARM"
+    },
+    {
+      "key": "drone.badge.proctor",
+      "value": "GUIDE DRONE — SANDBOX PROCTOR"
+    },
+    {
+      "key": "drone.badge.tour",
+      "value": "GUIDE DRONE — TOUR {0}/{1}"
+    },
+    {
+      "key": "drone.badge.lab",
+      "value": "LAB PROCTOR — {0}"
+    },
+    {
+      "key": "drone.ask.no_target_title",
+      "value": "No Equipment Targeted"
+    },
+    {
+      "key": "drone.ask.no_target_body",
+      "value": "Aim at any equipment and press [Q] for an explanation."
+    },
+    {
+      "key": "drone.follow_title",
+      "value": "Follow me to {0}"
+    },
+    {
+      "key": "drone.follow_body",
+      "value": "Move closer to {0} ({1} m away) for live specs, or press [N] to skip ahead."
+    },
+    {
+      "key": "drone.sandbox.title",
+      "value": "Substation Companion Ready"
+    },
+    {
+      "key": "drone.sandbox.body",
+      "value": "Sandbox Active — Bus A: {0} kV ({1} pu) | Bus B: {2} kV ({3} pu) | I_circ: {4} A.\nPress [G] to start the 17-stop Guided Switchyard Tour, or [F1] to pick a structured EE Lab."
+    },
+    {
+      "key": "drone.lab_complete_title",
+      "value": "LAB COMPLETE!"
+    },
+    {
+      "key": "drone.lab_complete_body",
+      "value": "All steps completed cleanly with {0} safety violation(s). Press [F1] to choose the next EE Lab or [G] for the Switchyard Tour."
+    },
+    {
+      "key": "drone.specs_prefix",
+      "value": "Specs: {0}"
+    },
+    {
+      "key": "drone.live_charger",
+      "value": "Live: {0} | {1}"
+    },
+    {
+      "key": "drone.live_charger_float",
+      "value": "FLOAT (AC OK)"
+    },
+    {
+      "key": "drone.live_charger_batt",
+      "value": "ON BATTERY / AC FAIL"
+    },
+    {
+      "key": "drone.live_dc_ok",
+      "value": "Live: 125 V DC Bus OK — breaker trip/close coils armed."
+    },
+    {
+      "key": "drone.live_dc_lost",
+      "value": "Live: 125 V DC LOST — breaker trip/close coils dead!"
+    },
+    {
+      "key": "drone.live_loto",
+      "value": " | LOTO LOCKED"
+    },
+    {
+      "key": "world.control_house_ext",
+      "value": "CONTROL HOUSE (DUAL BAY)"
+    },
+    {
+      "key": "world.fire_wall",
+      "value": "FIRE WALL"
+    },
+    {
+      "key": "world.battery_rack",
+      "value": "125 V DC STATION BATTERY"
+    },
+    {
+      "key": "world.battery_charger",
+      "value": "125 V DC\nBATTERY CHARGER"
+    },
+    {
+      "key": "world.dc_main",
+      "value": "DC-MAIN\n125 V DC BREAKER"
+    },
+    {
+      "key": "world.rack_1",
+      "value": "BAY 1 — 69kV L1 / TR-1"
+    },
+    {
+      "key": "world.rack_2",
+      "value": "BAY 2 — 69kV L2 / TR-2"
+    },
+    {
+      "key": "world.rack_3",
+      "value": "BAY 3 — 13.8kV BUS / TIE"
+    },
+    {
+      "key": "world.rack_4",
+      "value": "BAY 4 — FEEDERS / RTU"
+    },
+    {
+      "key": "world.exit",
+      "value": "EXIT"
+    },
+    {
+      "key": "world.cap_bank",
+      "value": "NODE_F3_CAP\n2.4 MVAR CAPACITOR BANK"
+    },
+    {
+      "key": "world.aux_tx",
+      "value": "NODE_F4_AUX\nSTATION AUX (AC/DC CHARGER)"
+    },
+    {
+      "key": "eq.src1.name",
+      "value": "69 kV Grid Incomer 1 (SRC_69KV_1)"
+    },
+    {
+      "key": "eq.src1.cat",
+      "value": "69 kV Transmission"
+    },
+    {
+      "key": "eq.src1.desc",
+      "value": "Primary high-voltage transmission take-off portal supplying Bay 1 from the utility grid. Provides the 0 deg phase reference ahead of the Dyn1 step-down transformer."
+    },
+    {
+      "key": "eq.src1.specs",
+      "value": "69 kV L-L | 3-Phase Overhead | Ref 0 deg"
+    },
+    {
+      "key": "eq.src2.name",
+      "value": "69 kV Grid Incomer 2 (SRC_69KV_2)"
+    },
+    {
+      "key": "eq.src2.cat",
+      "value": "69 kV Transmission"
+    },
+    {
+      "key": "eq.src2.desc",
+      "value": "Secondary high-voltage transmission take-off portal feeding Bay 2 and TR-2. Together with Line 1, enables N-1 utility supply redundancy."
+    },
+    {
+      "key": "eq.src2.specs",
+      "value": "69 kV L-L | 3-Phase Overhead | Ref 0 deg"
+    },
+    {
+      "key": "eq.89l1.name",
+      "value": "89-L1 — 69 kV Line Disconnector"
+    },
+    {
+      "key": "eq.89l1.cat",
+      "value": "69 kV Switchgear"
+    },
+    {
+      "key": "eq.89l1.desc",
+      "value": "Motorized air-break isolating switch providing a visible open gap on Bay 1. Must ONLY be operated with zero load current after 52-L1 is open."
+    },
+    {
+      "key": "eq.89l1.specs",
+      "value": "ANSI 89 | 69 kV | 1250 A | No-Load Only"
+    },
+    {
+      "key": "eq.89l2.name",
+      "value": "89-L2 — 69 kV Line Disconnector"
+    },
+    {
+      "key": "eq.89l2.cat",
+      "value": "69 kV Switchgear"
+    },
+    {
+      "key": "eq.89l2.desc",
+      "value": "Bay 2 line isolating disconnector. Inspect its terminal clamps with the Thermal IR Camera [4] to detect high-resistance loose-clamp heating under load."
+    },
+    {
+      "key": "eq.89l2.specs",
+      "value": "ANSI 89 | 69 kV | 1250 A | Check Hotspot [4]"
+    },
+    {
+      "key": "eq.89s.name",
+      "value": "89-S — 69 kV Bus Sectionalizer"
+    },
+    {
+      "key": "eq.89s.cat",
+      "value": "69 kV Switchgear"
+    },
+    {
+      "key": "eq.89s.desc",
+      "value": "Cross-bay air-break switch linking the 69 kV feeds of Bay 1 and Bay 2. Normally Open; interlocks block switching if significant transfer current would be broken."
+    },
+    {
+      "key": "eq.89s.specs",
+      "value": "ANSI 89 | 69 kV | Normally Open | Cross-Bay Tie"
+    },
+    {
+      "key": "eq.52l1.name",
+      "value": "52-L1 — 69 kV SF6 Circuit Breaker"
+    },
+    {
+      "key": "eq.52l1.cat",
+      "value": "69 kV Switchgear"
+    },
+    {
+      "key": "eq.52l1.desc",
+      "value": "Primary Bay 1 fault-interrupting breaker using pressurized SF6 gas to quench high-energy arcs. Trip and close coils require healthy 125 V DC station power."
+    },
+    {
+      "key": "eq.52l1.specs",
+      "value": "ANSI 52 | 69 kV | 31.5 kA Interrupt | 125 V DC Coils"
+    },
+    {
+      "key": "eq.52l2.name",
+      "value": "52-L2 — 69 kV SF6 Circuit Breaker"
+    },
+    {
+      "key": "eq.52l2.cat",
+      "value": "69 kV Switchgear"
+    },
+    {
+      "key": "eq.52l2.desc",
+      "value": "Bay 2 SF6 power circuit breaker protecting the TR-2 primary winding. Trips automatically under ANSI 50/51, 87T, or 63 Buchholz relay operations."
+    },
+    {
+      "key": "eq.52l2.specs",
+      "value": "ANSI 52 | 69 kV | 31.5 kA Interrupt | 125 V DC Coils"
+    },
+    {
+      "key": "eq.89g1.name",
+      "value": "89G-HV1 — 69 kV Earthing Switch"
+    },
+    {
+      "key": "eq.89g1.cat",
+      "value": "69 kV Safety Grounding"
+    },
+    {
+      "key": "eq.89g1.desc",
+      "value": "Connects the isolated TR-1 HV bus directly to the substation ground grid for safe maintenance. NEVER close until 52-L1/89-L1 are open and Hot Stick [2] confirms 0 V."
+    },
+    {
+      "key": "eq.89g1.specs",
+      "value": "ANSI 89G | 69 kV | Grounded Safety Interlock"
+    },
+    {
+      "key": "eq.89g2.name",
+      "value": "89G-HV2 — 69 kV Earthing Switch"
+    },
+    {
+      "key": "eq.89g2.cat",
+      "value": "69 kV Safety Grounding"
+    },
+    {
+      "key": "eq.89g2.desc",
+      "value": "Connects the isolated TR-2 HV bus directly to station earth during Bay 2 maintenance. Mechanically and electrically interlocked against live closing."
+    },
+    {
+      "key": "eq.89g2.specs",
+      "value": "ANSI 89G | 69 kV | Grounded Safety Interlock"
+    },
+    {
+      "key": "eq.tr1.name",
+      "value": "TR-1 — 10 MVA Power Transformer"
+    },
+    {
+      "key": "eq.tr1.cat",
+      "value": "Power Transformation"
+    },
+    {
+      "key": "eq.tr1.desc",
+      "value": "Steps 69 kV down to 13.8 kV for Main Bus A with a -30 deg Dyn1 phase shift. Its on-load tap changer (OLTC) regulates Bus A voltage automatically or manually."
+    },
+    {
+      "key": "eq.tr1.specs",
+      "value": "10 MVA | 69/13.8 kV Dyn1 | Z=7.5% | OLTC +/-8 Taps"
+    },
+    {
+      "key": "eq.tr2.name",
+      "value": "TR-2 — 10 MVA Power Transformer"
+    },
+    {
+      "key": "eq.tr2.cat",
+      "value": "Power Transformation"
+    },
+    {
+      "key": "eq.tr2.desc",
+      "value": "Supplies Main Bus B and the heavy 5.5 MW industrial feeder. Parallel with TR-1 only when OLTC taps match closely to avoid circulating reactive current."
+    },
+    {
+      "key": "eq.tr2.specs",
+      "value": "10 MVA | 69/13.8 kV Dyn1 | Z=7.5% | OLTC +/-8 Taps"
+    },
+    {
+      "key": "eq.firewall.name",
+      "value": "Transformer Oil-Blast Fire Wall"
+    },
+    {
+      "key": "eq.firewall.cat",
+      "value": "Substation Civil / Safety"
+    },
+    {
+      "key": "eq.firewall.desc",
+      "value": "Reinforced concrete barrier isolating TR-1 and TR-2 so an oil fire or catastrophic bushing rupture on one transformer cannot damage the adjacent unit."
+    },
+    {
+      "key": "eq.firewall.specs",
+      "value": "4.8 m Reinforced Concrete | Oil Containment Bund"
+    },
+    {
+      "key": "eq.52t1.name",
+      "value": "52-T1 — 13.8 kV TR-1 Secondary Breaker"
+    },
+    {
+      "key": "eq.52t1.cat",
+      "value": "13.8 kV Switchgear"
+    },
+    {
+      "key": "eq.52t1.desc",
+      "value": "Connects TR-1's 13.8 kV secondary winding to Main Bus A. Open both 52-T1 and 52-L1 to fully de-energize TR-1 and avoid backfeeding from Bus B through 52-T."
+    },
+    {
+      "key": "eq.52t1.specs",
+      "value": "ANSI 52 | 13.8 kV | 125 V DC Trip/Close"
+    },
+    {
+      "key": "eq.52t2.name",
+      "value": "52-T2 — 13.8 kV TR-2 Secondary Breaker"
+    },
+    {
+      "key": "eq.52t2.cat",
+      "value": "13.8 kV Switchgear"
+    },
+    {
+      "key": "eq.52t2.desc",
+      "value": "Connects TR-2's 13.8 kV secondary winding to Main Bus B. Trips alongside 52-L2 during a TR-2 87T differential or 63 Buchholz protection trip."
+    },
+    {
+      "key": "eq.52t2.specs",
+      "value": "ANSI 52 | 13.8 kV | 125 V DC Trip/Close"
+    },
+    {
+      "key": "eq.52t.name",
+      "value": "52-T — 13.8 kV Bus-Tie Breaker"
+    },
+    {
+      "key": "eq.52t.cat",
+      "value": "13.8 kV Switchgear"
+    },
+    {
+      "key": "eq.52t.desc",
+      "value": "Couples Main Bus A and Main Bus B for N-1 load transfer or parallel transformer operation. Supervised by ANSI 25 Synchrocheck (<= 3.5% voltage mismatch)."
+    },
+    {
+      "key": "eq.52t.specs",
+      "value": "ANSI 52 / 25 | 13.8 kV | Normally Open Tie"
+    },
+    {
+      "key": "eq.busa.name",
+      "value": "BUS_A_13KV — 13.8 kV Main Bus A"
+    },
+    {
+      "key": "eq.busa.cat",
+      "value": "13.8 kV Buswork"
+    },
+    {
+      "key": "eq.busa.desc",
+      "value": "Rigid tubular aluminum busbar collecting TR-1 power for Urban Feeder 52-F1 and Station Aux 52-F4. Use [X] X-Ray or [2] Hot Stick to verify energization state."
+    },
+    {
+      "key": "eq.busa.specs",
+      "value": "13.8 kV L-L | Tubular Aluminum | -30 deg Dyn1"
+    },
+    {
+      "key": "eq.busb.name",
+      "value": "BUS_B_13KV — 13.8 kV Main Bus B"
+    },
+    {
+      "key": "eq.busb.cat",
+      "value": "13.8 kV Buswork"
+    },
+    {
+      "key": "eq.busb.desc",
+      "value": "Rigid tubular aluminum busbar serving Industrial Feeder 52-F2 (0.78 PF lagging) and Switched Capacitor Bank 52-F3 for local reactive compensation."
+    },
+    {
+      "key": "eq.busb.specs",
+      "value": "13.8 kV L-L | Tubular Aluminum | -30 deg Dyn1"
+    },
+    {
+      "key": "eq.52f1.name",
+      "value": "52-F1 — Urban Feeder 1 Breaker"
+    },
+    {
+      "key": "eq.52f1.cat",
+      "value": "13.8 kV Feeders"
+    },
+    {
+      "key": "eq.52f1.desc",
+      "value": "Supplies the 4.5 MW, 0.90 PF lagging urban distribution load from Bus A. Protected by ANSI 50/51 overcurrent relaying."
+    },
+    {
+      "key": "eq.52f1.specs",
+      "value": "ANSI 52 / 50/51 | 4.5 MW Urban | 0.90 PF Lag"
+    },
+    {
+      "key": "eq.52f2.name",
+      "value": "52-F2 — Industrial Feeder 2 Breaker"
+    },
+    {
+      "key": "eq.52f2.cat",
+      "value": "13.8 kV Feeders"
+    },
+    {
+      "key": "eq.52f2.desc",
+      "value": "Feeds the heavy 5.5 MW, 0.78 PF lagging industrial load from Bus B. Low power factor causes noticeable Bus B voltage sag without capacitor bank 52-F3."
+    },
+    {
+      "key": "eq.52f2.specs",
+      "value": "ANSI 52 / 50/51 | 5.5 MW Industrial | 0.78 PF Lag"
+    },
+    {
+      "key": "eq.52f3.name",
+      "value": "52-F3 — Capacitor Bank Breaker"
+    },
+    {
+      "key": "eq.52f3.cat",
+      "value": "13.8 kV Reactive Control"
+    },
+    {
+      "key": "eq.52f3.desc",
+      "value": "Switches the 2.4 Mvar shunt capacitor bank onto Bus B to cancel inductive lag, boost voltage, and lower TR-2 current and heating."
+    },
+    {
+      "key": "eq.52f3.specs",
+      "value": "ANSI 52 | 13.8 kV | 2.4 Mvar Capacitive"
+    },
+    {
+      "key": "eq.52f4.name",
+      "value": "52-F4 — Auxiliary Services Breaker"
+    },
+    {
+      "key": "eq.52f4.cat",
+      "value": "13.8 kV Station Aux"
+    },
+    {
+      "key": "eq.52f4.desc",
+      "value": "Feeds the station auxiliary transformer (AuxTx_13kV) powering Control House lighting, HVAC, and the 125 V DC battery charger. Opening it triggers AC FAIL."
+    },
+    {
+      "key": "eq.52f4.specs",
+      "value": "ANSI 52 | 0.15 MW Aux | Feeds 125 V DC Charger"
+    },
+    {
+      "key": "eq.capbank.name",
+      "value": "2.4 Mvar Shunt Capacitor Bank"
+    },
+    {
+      "key": "eq.capbank.cat",
+      "value": "13.8 kV Reactive Control"
+    },
+    {
+      "key": "eq.capbank.desc",
+      "value": "Rack of switched MV capacitor cans supplying leading reactive power locally on Bus B. Check Phasor Probe [5] before and after closing 52-F3 to see phase shift."
+    },
+    {
+      "key": "eq.capbank.specs",
+      "value": "13.8 kV | 2.4 Mvar | Boosts PF & Voltage"
+    },
+    {
+      "key": "eq.auxtx.name",
+      "value": "AuxTx_13kV — Station Auxiliary Transformer"
+    },
+    {
+      "key": "eq.auxtx.cat",
+      "value": "13.8 kV Station Aux"
+    },
+    {
+      "key": "eq.auxtx.desc",
+      "value": "Steps 13.8 kV down to low-voltage AC station service supplying Control House lighting, HVAC, and the 125 V DC float battery charger."
+    },
+    {
+      "key": "eq.auxtx.specs",
+      "value": "13.8 kV / 220-127 V AC | Feeds Control House & Charger"
+    },
+    {
+      "key": "eq.f1portal.name",
+      "value": "F1 Outgoing Feeder Portal (Urban)"
+    },
+    {
+      "key": "eq.f1portal.cat",
+      "value": "13.8 kV Feeders"
+    },
+    {
+      "key": "eq.f1portal.desc",
+      "value": "Outgoing 13.8 kV overhead feeder take-off carrying 4.5 MW residential/commercial load at 0.90 PF lagging."
+    },
+    {
+      "key": "eq.f1portal.specs",
+      "value": "13.8 kV | 4.5 MW | 0.90 PF Lag"
+    },
+    {
+      "key": "eq.f2portal.name",
+      "value": "F2 Outgoing Feeder Portal (Industrial)"
+    },
+    {
+      "key": "eq.f2portal.cat",
+      "value": "13.8 kV Feeders"
+    },
+    {
+      "key": "eq.f2portal.desc",
+      "value": "Outgoing 13.8 kV overhead feeder carrying 5.5 MW industrial motor load at 0.78 PF lagging."
+    },
+    {
+      "key": "eq.f2portal.specs",
+      "value": "13.8 kV | 5.5 MW | 0.78 PF Lag"
+    },
+    {
+      "key": "eq.panel1.name",
+      "value": "Panel 1 — Bay 1 & Bus A Control"
+    },
+    {
+      "key": "eq.panel1.cat",
+      "value": "Control House Panels"
+    },
+    {
+      "key": "eq.panel1.desc",
+      "value": "Remote SCADA console for Bay 1 breakers (52-L1, 52-T1, 52-F1, 52-F4), TR-1 OLTC tap stepping, and live Bus A telemetry. Press [E] to enter Focus Mode."
+    },
+    {
+      "key": "eq.panel1.specs",
+      "value": "Focus Mode [E] | TR-1 OLTC & Bus A Metering"
+    },
+    {
+      "key": "eq.panel2.name",
+      "value": "Panel 2 — Bay 2 & Bus B Control"
+    },
+    {
+      "key": "eq.panel2.cat",
+      "value": "Control House Panels"
+    },
+    {
+      "key": "eq.panel2.desc",
+      "value": "Remote SCADA console for Bay 2 breakers (52-L2, 52-T2, 52-F2, 52-F3 Cap Bank), TR-2 OLTC tap stepping, and live Bus B telemetry."
+    },
+    {
+      "key": "eq.panel2.specs",
+      "value": "Focus Mode [E] | TR-2 OLTC & Bus B Metering"
+    },
+    {
+      "key": "eq.panel3.name",
+      "value": "Panel 3 — Station Tie, 125 V DC & Safety"
+    },
+    {
+      "key": "eq.panel3.cat",
+      "value": "Control House Panels"
+    },
+    {
+      "key": "eq.panel3.desc",
+      "value": "Controls Bus-Tie 52-T, 125 V DC battery breaker DC-MAIN, safety Interlocks ON/OFF bypass, and Station Reset."
+    },
+    {
+      "key": "eq.panel3.specs",
+      "value": "Focus Mode [E] | 52-T, DC-MAIN, Interlocks"
+    },
+    {
+      "key": "eq.panel4.name",
+      "value": "Panel 4 — ANSI Protection & Annunciator"
+    },
+    {
+      "key": "eq.panel4.cat",
+      "value": "Control House Panels"
+    },
+    {
+      "key": "eq.panel4.desc",
+      "value": "Houses the 10-tile ISA-18.1 alarm annunciator, ANSI 25 Synchrocheck status, ACK/RESET buttons, and Sandbox fault-injection tests."
+    },
+    {
+      "key": "eq.panel4.specs",
+      "value": "ANSI 50/51, 87T, 27/59, 25, 63 | 10-Tile Grid"
+    },
+    {
+      "key": "eq.rack1.name",
+      "value": "Relay Rack — Bay 1 (69 kV L1 / TR-1)"
+    },
+    {
+      "key": "eq.rack1.cat",
+      "value": "Control House Protection"
+    },
+    {
+      "key": "eq.rack1.desc",
+      "value": "19-inch rack hosting numerical IED relays for TR-1 differential (87T), Buchholz (63), and thermal overload (49). Green LED = DC OK; Red LED = Trip/Alarm."
+    },
+    {
+      "key": "eq.rack1.specs",
+      "value": "19-in Rack | ANSI 87T / 63 / 49 | 125 V DC Powered"
+    },
+    {
+      "key": "eq.rack2.name",
+      "value": "Relay Rack — Bay 2 (69 kV L2 / TR-2)"
+    },
+    {
+      "key": "eq.rack2.cat",
+      "value": "Control House Protection"
+    },
+    {
+      "key": "eq.rack2.desc",
+      "value": "Numerical protection rack for Bay 2 and TR-2. Monitors internal winding faults (87T), Buchholz gas (63), and thermal overload (49)."
+    },
+    {
+      "key": "eq.rack2.specs",
+      "value": "19-in Rack | ANSI 87T / 63 / 49 | 125 V DC Powered"
+    },
+    {
+      "key": "eq.rack3.name",
+      "value": "Relay Rack — Bay 3 (13.8 kV Bus / Tie)"
+    },
+    {
+      "key": "eq.rack3.cat",
+      "value": "Control House Protection"
+    },
+    {
+      "key": "eq.rack3.desc",
+      "value": "Monitors 13.8 kV bus voltage (27/59) and ANSI 25 Synchrocheck across Bus-Tie 52-T before paralleling Bus A and Bus B."
+    },
+    {
+      "key": "eq.rack3.specs",
+      "value": "19-in Rack | ANSI 27 / 59 / 25 | 125 V DC Powered"
+    },
+    {
+      "key": "eq.rack4.name",
+      "value": "Relay Rack — Bay 4 (Feeders / RTU)"
+    },
+    {
+      "key": "eq.rack4.cat",
+      "value": "Control House Protection"
+    },
+    {
+      "key": "eq.rack4.desc",
+      "value": "Houses feeder overcurrent relays (50/51), DC failure monitor (72), and the station SCADA RTU communicating with Panels 1-4."
+    },
+    {
+      "key": "eq.rack4.specs",
+      "value": "19-in Rack | ANSI 50/51 / 72 / SCADA RTU"
+    },
+    {
+      "key": "eq.charger.name",
+      "value": "125 V DC Float Battery Charger"
+    },
+    {
+      "key": "eq.charger.cat",
+      "value": "125 V DC System"
+    },
+    {
+      "key": "eq.charger.desc",
+      "value": "Rectifier powered by station aux AC (52-F4 / NODE_F4_AUX) keeping the station battery bank floated. If 52-F4 opens, amber AC FAIL pulses as the battery carries DC load."
+    },
+    {
+      "key": "eq.charger.specs",
+      "value": "AC Input: 52-F4 Aux | DC Output: 125 V DC Float"
+    },
+    {
+      "key": "eq.battery.name",
+      "value": "125 V DC Station Battery Bank"
+    },
+    {
+      "key": "eq.battery.cat",
+      "value": "125 V DC System"
+    },
+    {
+      "key": "eq.battery.desc",
+      "value": "Two-tier bank of industrial battery cells wired with copper inter-cell busbars. Supplies uninterrupted trip/close coil and relay power even during a total blackout."
+    },
+    {
+      "key": "eq.battery.specs",
+      "value": "125 V DC | 2 Tiers x 6 Cell Modules | Copper Busbars"
+    },
+    {
+      "key": "eq.dcmain.name",
+      "value": "DC-MAIN — 125 V DC Battery Breaker"
+    },
+    {
+      "key": "eq.dcmain.cat",
+      "value": "125 V DC System"
+    },
+    {
+      "key": "eq.dcmain.desc",
+      "value": "Main DC disconnect feeding all circuit breaker trip/close coils and protection relays. Opening DC-MAIN disables remote and electrical breaker switching."
+    },
+    {
+      "key": "eq.dcmain.specs",
+      "value": "ANSI 72 | 125 V DC Main Feed | LOTO Capable [L]"
+    },
+    {
+      "key": "eq.scada.name",
+      "value": "SCADA Operator Workstation"
+    },
+    {
+      "key": "eq.scada.cat",
+      "value": "Control House Operations"
+    },
+    {
+      "key": "eq.scada.desc",
+      "value": "Local operator desk with dual telemetry monitors and the station switching logbook used for switching orders, fault reviews, and shift handovers."
+    },
+    {
+      "key": "eq.scada.specs",
+      "value": "Dual SCADA Monitors | Switching Logbook"
+    },
+    {
+      "key": "prompt.test_voltage_node",
+      "value": "[LMB / E] Test Voltage ({0})"
+    },
+    {
+      "key": "prompt.loto_locked_tag",
+      "value": " [LOTO LOCKED]"
+    },
+    {
+      "key": "panel.name.bay1",
+      "value": "Panel 1 (Bay 1 & Bus A)"
+    },
+    {
+      "key": "panel.name.bay2",
+      "value": "Panel 2 (Bay 2 & Bus B)"
+    },
+    {
+      "key": "panel.name.tie_dc",
+      "value": "Panel 3 (Tie & 125 V DC)"
+    },
+    {
+      "key": "panel.name.protection",
+      "value": "Panel 4 (Protection & Annunciator)"
+    },
+    {
+      "key": "panel.name.default",
+      "value": "Control Panel"
+    },
+    {
+      "key": "drone.state.energized_69kv",
+      "value": "Energized (69 kV)"
+    },
+    {
+      "key": "drone.state.energized_13kv",
+      "value": "Energized (13.8 kV)"
+    },
+    {
+      "key": "drone.state.deenergized",
+      "value": "De-energized"
+    },
+    {
+      "key": "drone.state.grounded",
+      "value": "Grounded"
+    },
+    {
+      "key": "drone.mode.remote",
+      "value": "Remote"
+    },
+    {
+      "key": "drone.mode.local",
+      "value": "Local"
+    },
+    {
+      "key": "drone.tour.stop_01.title",
+      "value": "1/17: 69 kV Grid Incomer 1 (SRC_69KV_1)"
+    },
+    {
+      "key": "drone.tour.stop_01.desc",
+      "value": "Utility transmission feed at 69 kV L-L. Reference 0° phase angle before the Dyn1 step-down."
+    },
+    {
+      "key": "drone.tour.stop_02.title",
+      "value": "2/17: 69 kV Line Disconnector (89-L1)"
+    },
+    {
+      "key": "drone.tour.stop_02.desc",
+      "value": "Motorized air-break switch (ANSI 89): visible air gap for isolation only—NEVER open under load!"
+    },
+    {
+      "key": "drone.tour.stop_03.title",
+      "value": "3/17: 69 kV Bus Sectionalizer (89-S)"
+    },
+    {
+      "key": "drone.tour.stop_03.desc",
+      "value": "Links the 69 kV HV Bay 1 and Bay 2 feeds for transfer flexibility. Normally Open; operate only with zero transfer current."
+    },
+    {
+      "key": "drone.tour.stop_04.title",
+      "value": "4/17: 69 kV SF6 Circuit Breaker (52-L1)"
+    },
+    {
+      "key": "drone.tour.stop_04.desc",
+      "value": "High-voltage SF6 breaker (ANSI 52) rated to interrupt 31.5 kA fault currents via 125 V DC trip/close coils."
+    },
+    {
+      "key": "drone.tour.stop_05.title",
+      "value": "5/17: 69 kV Earthing Switches (89G-HV1 / HV2)"
+    },
+    {
+      "key": "drone.tour.stop_05.desc",
+      "value": "Safety ground switch (ANSI 89G): close ONLY after 52-L1/89-L1 are open and Hot Stick [2] confirms 0 V."
+    },
+    {
+      "key": "drone.tour.stop_06.title",
+      "value": "6/17: 10 MVA Power Transformer (TR-1)"
+    },
+    {
+      "key": "drone.tour.stop_06.desc",
+      "value": "69/13.8 kV Dyn1 (-30° phase shift), Z = 7.5%, OLTC ±8 taps (1.25%/step) to regulate Bus A voltage."
+    },
+    {
+      "key": "drone.tour.stop_07.title",
+      "value": "7/17: 13.8 kV Secondary Breaker (52-T1)"
+    },
+    {
+      "key": "drone.tour.stop_07.desc",
+      "value": "Isolates TR-1 from 13.8 kV Main Bus A. Open both 52-T1 and 52-L1 before opening 89-L1."
+    },
+    {
+      "key": "drone.tour.stop_08.title",
+      "value": "8/17: 13.8 kV Main Bus A (BUS_A_13KV)"
+    },
+    {
+      "key": "drone.tour.stop_08.desc",
+      "value": "Collects TR-1 power and distributes to Urban Feeder 52-F1 (4.5 MW) and Station Aux 52-F4."
+    },
+    {
+      "key": "drone.tour.stop_09.title",
+      "value": "9/17: Station Auxiliary Transformer (NODE_F4_AUX)"
+    },
+    {
+      "key": "drone.tour.stop_09.desc",
+      "value": "Steps 13.8 kV down to station AC service feeding the Control House lighting, HVAC, and 125 V DC battery charger."
+    },
+    {
+      "key": "drone.tour.stop_10.title",
+      "value": "10/17: 13.8 kV Bus-Tie Breaker (52-T)"
+    },
+    {
+      "key": "drone.tour.stop_10.desc",
+      "value": "Links Bus A and Bus B for N-1 transfer or parallel operation. Protected by ANSI 25 Synchrocheck."
+    },
+    {
+      "key": "drone.tour.stop_11.title",
+      "value": "11/17: 13.8 kV Main Bus B (BUS_B_13KV)"
+    },
+    {
+      "key": "drone.tour.stop_11.desc",
+      "value": "Collects TR-2 power and distributes to Industrial Feeder 52-F2 (5.5 MW) and Capacitor Bank 52-F3."
+    },
+    {
+      "key": "drone.tour.stop_12.title",
+      "value": "12/17: Capacitor Bank Breaker (52-F3)"
+    },
+    {
+      "key": "drone.tour.stop_12.desc",
+      "value": "Switched shunt capacitor bank (2.4 Mvar): cancels inductive lag, raises PF, and boosts Bus B voltage."
+    },
+    {
+      "key": "drone.tour.stop_13.title",
+      "value": "13/17: 2.4 Mvar Shunt Capacitor Bank (NODE_F3_CAP)"
+    },
+    {
+      "key": "drone.tour.stop_13.desc",
+      "value": "Supplies leading reactive power locally on Bus B, reducing TR-2 current, I²R losses, and industrial voltage sag."
+    },
+    {
+      "key": "drone.tour.stop_14.title",
+      "value": "14/17: Bay 2 Industrial Feed (TR-2 & 89-L2)"
+    },
+    {
+      "key": "drone.tour.stop_14.desc",
+      "value": "TR-2 supplies 5.5 MW Industrial Feeder 52-F2. Check 89-L2 with Thermal IR [4] to spot its loose-clamp hotspot!"
+    },
+    {
+      "key": "drone.tour.stop_15.title",
+      "value": "15/17: Control House Panels 1-4 & ANSI Protection"
+    },
+    {
+      "key": "drone.tour.stop_15.desc",
+      "value": "Panels 1-4 monitor bays, 52-T/DC-MAIN, and ANSI 50/51, 87T, 27/59, 25, 63 relays powered by the East-wall 125 V DC rack."
+    },
+    {
+      "key": "drone.tour.stop_16.title",
+      "value": "16/17: 19-inch Protection Relay & RTU Racks"
+    },
+    {
+      "key": "drone.tour.stop_16.desc",
+      "value": "Houses numerical IED relays (87T, 50/51, 27/59, 25) and SCADA RTU. LEDs show live DC health and trip/alarm targets."
+    },
+    {
+      "key": "drone.tour.stop_17.title",
+      "value": "17/17: 125 V DC Battery Charger & Station Battery"
+    },
+    {
+      "key": "drone.tour.stop_17.desc",
+      "value": "Keeps the 125 V DC station battery on float charge from Aux AC (52-F4) so breakers can trip even during a blackout."
+    },
+    {
+      "key": "drone.tour.dc_ok",
+      "value": "125 V DC OK"
+    },
+    {
+      "key": "drone.tour.dc_lost",
+      "value": "125 V DC LOST"
+    },
+    {
+      "key": "drone.tour.chg_on",
+      "value": "Charger ON"
+    },
+    {
+      "key": "drone.tour.chg_off",
+      "value": "Charger OFF"
+    },
+    {
+      "key": "drone.tour.racks_dc_ok",
+      "value": "DC Healthy (Green LED)"
+    },
+    {
+      "key": "drone.tour.racks_dc_lost",
+      "value": "DC Lost (LEDs Dark)"
+    },
+    {
+      "key": "drone.tour.charger_float",
+      "value": "FLOAT CHARGE (AC OK)"
+    },
+    {
+      "key": "drone.tour.charger_batt",
+      "value": "ON BATTERY / AC FAIL"
+    },
+    {
+      "key": "drone.tour.live.panel4",
+      "value": "Live Status: {0} | {1} | Unacked Alarms: {2}."
+    },
+    {
+      "key": "drone.tour.live.racks",
+      "value": "Live Status: {0} | Unacked Targets: {1}."
+    },
+    {
+      "key": "drone.tour.live.charger",
+      "value": "Live Status: {0} | DC-MAIN: {1}."
+    },
+    {
+      "key": "drone.tour.live.aux",
+      "value": "Aux Feed: {0} ({1} kV) | {2}."
+    },
+    {
+      "key": "drone.tour.live.capbank",
+      "value": "52-F3: {0} | Bus B: {1} kV ({2} pu)."
+    },
+    {
+      "key": "drone.tour.live.xfmr",
+      "value": "{0} MVA, Z={1}% | Load: {2}% ({3} MW, {4} Mvar) | Tap {5} | Hot-Spot: {6} °C{7}."
+    },
+    {
+      "key": "drone.tour.live.tr2_extra",
+      "value": " | 89-L2 Temp: {0} °C"
+    },
+    {
+      "key": "drone.tour.live.switch",
+      "value": "{0} kV | {1} A | Live: {2}{3}{4}, {5} A, {6} °C."
+    },
+    {
+      "key": "drone.tour.live.node",
+      "value": "Nominal {0} kV | Live: {1} | {2} kV ({3} pu) | Phase A: {4}°."
+    },
+    {
+      "key": "drone.live_xfmr",
+      "value": "Live: {0}% ({1} MW, {2} Mvar) | Tap {3} | Hot-Spot {4} °C"
+    },
+    {
+      "key": "drone.live_node",
+      "value": "{0} | {1} kV ({2} pu) | Phase A {3}°"
+    },
+    {
+      "key": "drone.badge.category",
+      "value": "GUIDE DRONE — {0}"
+    },
+    {
+      "key": "drone.badge.equipment_info",
+      "value": "GUIDE DRONE — EQUIPMENT INFO"
+    },
+    {
+      "key": "drone.ask.generic_desc",
+      "value": "Interactive substation equipment. Press [I] up close for nameplate specifications."
+    },
+    {
+      "key": "drone.proctor.ready_title",
+      "value": "Ready to Assist"
+    },
+    {
+      "key": "drone.proctor.ready_body",
+      "value": "Press [G] for the 17-stop Switchyard Tour or [F1] to launch an EE Lab."
+    },
+    {
+      "key": "drone.alert.blocked_title",
+      "value": "Blocked: {0}"
+    },
+    {
+      "key": "drone.alert.fault_title",
+      "value": "FAULT ON {0}"
+    },
+    {
+      "key": "drone.alert.fault_body",
+      "value": "{0} (Fault current: {1} kA). Check Panel 4 annunciator tiles, isolate faulted equipment with LOTO, and Reset or Restore via 52-T."
+    },
+    {
+      "key": "drone.alert.alarm_title",
+      "value": "ANSI {0}: {1}"
+    },
+    {
+      "key": "drone.interlock.ansi25",
+      "value": "ANSI 25 Synchrocheck blocked 52-T because Bus A and Bus B voltages differ by more than 3.5%. Match TR-1 and TR-2 OLTC taps on Panels 1 & 2 first."
+    },
+    {
+      "key": "drone.interlock.loto",
+      "value": "A personal LOTO padlock is securing {0}. Remove the padlock with [L] in the yard before operating this switch."
+    },
+    {
+      "key": "drone.interlock.mode",
+      "value": "{0} is in the wrong Local/Remote control mode for where you operated it. Toggle [M] at the breaker or click REM/LOC on its panel."
+    },
+    {
+      "key": "drone.interlock.dc_lost",
+      "value": "125 V DC auxiliary control power is dead (DC-MAIN is open), so breaker trip/close coils cannot energize. Close DC-MAIN on Panel 3 or the East battery wall."
+    },
+    {
+      "key": "drone.interlock.load_break",
+      "value": "Air-break disconnectors cannot interrupt load current without an arc flash! Open the series circuit breaker first before operating {0}."
+    },
+    {
+      "key": "drone.interlock.generic",
+      "value": "Safety interlock prevented switching {0}."
+    },
+    {
+      "key": "drone.alarm.5051",
+      "value": "Instantaneous/time overcurrent relay tripped the faulted bay. Clear the fault and inspect the breaker before reclosing."
+    },
+    {
+      "key": "drone.alarm.87t",
+      "value": "Transformer differential protection (87T) tripped both HV and LV breakers due to an internal winding fault. Isolate and lock out the unit."
+    },
+    {
+      "key": "drone.alarm.63",
+      "value": "Buchholz gas/pressure relay (63) detected overheating or internal gas accumulation. Check transformer loading and hot-spot temperature."
+    },
+    {
+      "key": "drone.alarm.25",
+      "value": "Synchrocheck (ANSI 25) detected excessive voltage difference across 52-T. Align TR-1 and TR-2 OLTC taps within 2 steps."
+    },
+    {
+      "key": "drone.alarm.27",
+      "value": "Bus undervoltage (< 0.92 pu) detected. Raise OLTC taps or switch in the 52-F3 capacitor bank to support bus voltage."
+    },
+    {
+      "key": "drone.alarm.59",
+      "value": "Bus overvoltage (> 1.06 pu) detected. Step OLTC taps down or open capacitor bank 52-F3."
+    },
+    {
+      "key": "drone.alarm.72",
+      "value": "125 V DC station battery bus lost! Breaker trip/close coils are dead until DC-MAIN is closed."
+    },
+    {
+      "key": "drone.alarm.generic",
+      "value": "Relay alarm active. Review Panel 4 annunciator tiles and click ACK ALARMS once acknowledged."
+    }
+  ]
+}

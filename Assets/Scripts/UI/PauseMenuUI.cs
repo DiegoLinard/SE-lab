@@ -33,6 +33,8 @@ namespace SELab.UI
         [SerializeField] private Text volumeValueText;
         [SerializeField] private Slider droneVoiceSlider;
         [SerializeField] private Text droneVoiceValueText;
+        [SerializeField] private Button languageButton;
+        [SerializeField] private Text languageButtonText;
         [SerializeField] private Button resetStationButton;
         [SerializeField] private Button mainMenuButton;
         [SerializeField] private Button quitButton;
@@ -62,11 +64,13 @@ namespace SELab.UI
         private void OnEnable()
         {
             _escapeAction?.Enable();
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
             _escapeAction?.Disable();
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
         }
 
         private void OnDestroy()
@@ -122,9 +126,11 @@ namespace SELab.UI
             UpdateDroneVoiceLabel(savedVoice);
 
             WireButton(resumeButton, Close);
+            WireButton(languageButton, LocalizationManager.ToggleLanguage);
             WireButton(resetStationButton, HandleResetStationClicked);
             WireButton(mainMenuButton, HandleMainMenuClicked);
             WireButton(quitButton, HandleQuitClicked);
+            UpdateLanguageButtonLabel();
 
             if (menuRoot != null)
             {
@@ -180,7 +186,9 @@ namespace SELab.UI
             Button quitBtn,
             GuideDroneVoicePlayer voicePlayer = null,
             Slider voiceSlider = null,
-            Text voiceTxt = null)
+            Text voiceTxt = null,
+            Button langBtn = null,
+            Text langTxt = null)
         {
             substationController = controller;
             firstPersonController = fps;
@@ -203,6 +211,21 @@ namespace SELab.UI
             droneVoicePlayer = voicePlayer;
             droneVoiceSlider = voiceSlider;
             droneVoiceValueText = voiceTxt;
+            languageButton = langBtn;
+            languageButtonText = langTxt;
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            UpdateLanguageButtonLabel();
+        }
+
+        private void UpdateLanguageButtonLabel()
+        {
+            if (languageButtonText != null)
+            {
+                languageButtonText.text = LocalizationManager.GetLanguageButtonLabel();
+            }
         }
 
         public void Open()

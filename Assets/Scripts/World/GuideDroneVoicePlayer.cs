@@ -12,13 +12,16 @@ namespace SELab.World
     /// </summary>
     public sealed class GuideDroneVoicePlayer : MonoBehaviour
     {
-        private const string ResourcesFolder = "Audio/DroneVoice/";
+        private const string EnResourcesFolder = "Audio/DroneVoice/";
+        private const string PtBrResourcesFolder = "Audio/DroneVoice/pt-br/";
         private const float SequenceGapSeconds = 0.18f;
 
         [SerializeField] private AudioSource voiceAudioSource;
 
-        private readonly Dictionary<string, AudioClip> _clipCache = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
-        private readonly HashSet<string> _missingClipIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, AudioClip> _enClipCache = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
+        private readonly Dictionary<string, AudioClip> _ptBrClipCache = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
+        private readonly HashSet<string> _enMissingClipIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _ptBrMissingClipIds = new HashSet<string>(StringComparer.Ordinal);
 
         private Coroutine _sequenceCoroutine;
         private bool _isSequencePlaying;
@@ -41,6 +44,22 @@ namespace SELab.World
             }
 
             Volume = SessionLaunchConfig.DroneVoiceVolume;
+        }
+
+        private void OnEnable()
+        {
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
+        }
+
+        private void OnDisable()
+        {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            // Stop any active or queued speech immediately so hover-hum ducking never sticks.
+            StopVoice();
         }
 
         public void Configure(AudioSource audioSource)
@@ -191,21 +210,39 @@ namespace SELab.World
 
         private AudioClip LoadClip(string clipId)
         {
-            if (!_clipCache.TryGetValue(clipId, out AudioClip clip))
+            if (LocalizationManager.CurrentLanguage == AppLanguage.PtBR)
             {
-                if (_missingClipIds.Contains(clipId))
+                AudioClip ptClip = LoadFromFolder(clipId, PtBrResourcesFolder, _ptBrClipCache, _ptBrMissingClipIds);
+                if (ptClip != null)
+                {
+                    return ptClip;
+                }
+            }
+
+            return LoadFromFolder(clipId, EnResourcesFolder, _enClipCache, _enMissingClipIds);
+        }
+
+        private static AudioClip LoadFromFolder(
+            string clipId,
+            string folder,
+            Dictionary<string, AudioClip> cache,
+            HashSet<string> missingIds)
+        {
+            if (!cache.TryGetValue(clipId, out AudioClip clip))
+            {
+                if (missingIds.Contains(clipId))
                 {
                     return null;
                 }
 
-                clip = Resources.Load<AudioClip>(ResourcesFolder + clipId);
+                clip = Resources.Load<AudioClip>(folder + clipId);
                 if (clip == null)
                 {
-                    _missingClipIds.Add(clipId);
+                    missingIds.Add(clipId);
                     return null;
                 }
 
-                _clipCache[clipId] = clip;
+                cache[clipId] = clip;
             }
 
             return clip;

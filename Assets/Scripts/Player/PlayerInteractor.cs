@@ -1,5 +1,6 @@
 using System;
 using SELab.Sim;
+using SELab.UI;
 using SELab.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -66,10 +67,12 @@ namespace SELab.Player
             _inspectAction?.Enable();
             _lotoAction?.Enable();
             _controlModeAction?.Enable();
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             _interactAction?.Disable();
             _inspectAction?.Disable();
             _lotoAction?.Disable();
@@ -267,10 +270,18 @@ namespace SELab.Player
 
             if (activeTool == ToolType.VoltageDetector && IsUnityObjectAlive(_currentVoltageTestable))
             {
-                return $"[LMB / E] Test Voltage ({_currentVoltageTestable.NodeId})";
+                return LocalizationManager.Format("prompt.test_voltage_node", _currentVoltageTestable.NodeId);
             }
 
             return string.Empty;
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            if (!IsInteractionBlocked())
+            {
+                SetPrompt(BuildCurrentPrompt(GetActiveTool()));
+            }
         }
 
         private void EmitVoltageTest(IVoltageTestable testable)

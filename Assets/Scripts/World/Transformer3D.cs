@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SELab.Sim;
+using SELab.UI;
 using UnityEngine;
 
 namespace SELab.World
@@ -117,26 +118,28 @@ namespace SELab.World
         {
             if (substationController == null || !substationController.Engine.TryGetTransformer(transformerId, out TransformerDevice xfmr))
             {
-                return $"[I] Inspect {transformerId} Nameplate";
+                return LocalizationManager.Format("prompt.xfmr_inspect", transformerId);
             }
 
             if (activeTool == ToolType.VoltageDetector)
             {
-                return $"[LMB / E] Test Voltage ({voltageTestNodeId})  |  [I] Nameplate";
+                return LocalizationManager.Format("prompt.test_voltage", voltageTestNodeId);
             }
 
             if (activeTool == ToolType.ThermalCamera)
             {
-                return $"[IR SCAN] {transformerId}  |  [I] Nameplate";
+                return LocalizationManager.Format("prompt.ir_scan", transformerId);
             }
 
             if (activeTool == ToolType.PhasorProbe)
             {
-                return $"[LMB / E] Pin/Unpin Phasor Probe ({transformerId})  |  [I] Nameplate";
+                return LocalizationManager.Format("prompt.phasor_pin", transformerId);
             }
 
-            string overloadTag = xfmr.IsOverloaded ? " [OVERLOAD!]" : string.Empty;
-            return $"{transformerId}: Tap {xfmr.TapPosition:+0;-0;0} | {xfmr.LoadingMva:F2} MVA ({xfmr.LoadingPercent:F0}%){overloadTag}  |  [I] Nameplate";
+            string overloadTag = xfmr.IsOverloaded ? LocalizationManager.Get("prompt.overload_tag") : string.Empty;
+            return LocalizationManager.Format("prompt.xfmr",
+                transformerId, xfmr.TapPosition.ToString("+0;-0;0"),
+                xfmr.LoadingMva.ToString("F2"), xfmr.LoadingPercent.ToString("F0"), overloadTag);
         }
 
         public void Interact(ToolType activeTool)

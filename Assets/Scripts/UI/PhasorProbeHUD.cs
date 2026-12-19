@@ -87,10 +87,13 @@ namespace SELab.UI
                 substationController.OnGridUpdated += HandleGridUpdated;
                 substationController.OnStationReset += HandleGridUpdated;
             }
+
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             if (toolManager != null) toolManager.OnToolChanged -= HandleToolChanged;
             if (focusCameraController != null) focusCameraController.OnFocusModeChanged -= HandleFocusChanged;
             if (playerInteractor != null) playerInteractor.OnPhasorProbePinToggled -= HandlePinToggled;
@@ -168,6 +171,14 @@ namespace SELab.UI
         private void HandleFocusChanged(bool isFocused)
         {
             RefreshVisibility();
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            if (panelRoot != null && panelRoot.activeSelf)
+            {
+                RefreshProbeDisplay();
+            }
         }
 
         private void HandleGridUpdated(SubstationEngine engine)
@@ -263,8 +274,8 @@ namespace SELab.UI
 
             if (headerText != null)
             {
-                string modeTag = _isPinned ? "[PINNED — LMB/E Unpin]" : "[LIVE — LMB/E Pin]";
-                headerText.text = $"3-PHASE PHASOR PROBE  {modeTag}";
+                string modeTag = LocalizationManager.Get(_isPinned ? "phasor.pinned" : "phasor.live");
+                headerText.text = LocalizationManager.Format("phasor.header", modeTag);
             }
 
             PhasorReading vPhasor = PhasorReading.Zero();
@@ -323,25 +334,20 @@ namespace SELab.UI
             {
                 if (kind == ProbeTargetKind.None)
                 {
-                    readoutText.text =
-                        "Target: (Aim at busbar, switch, or transformer)\n" +
-                        "V_LL:   0.000 kV (0.000 pu)\n" +
-                        "I_RMS:  0.0 A   |   Freq: 0.00 Hz\n" +
-                        "PF:     --      |   Va: --   Ia: --";
+                    readoutText.text = LocalizationManager.Get("phasor.target_empty");
                 }
                 else
                 {
                     string pfStr = currentAmps > 0.1
-                        ? $"{iPhasor.PowerFactor:F2} {(iPhasor.IsLeading ? "LEAD" : "LAG")}"
+                        ? $"{iPhasor.PowerFactor:F2} {LocalizationManager.Get(iPhasor.IsLeading ? "phasor.lead" : "phasor.lag")}"
                         : "--";
                     string iaStr = currentAmps > 0.1 ? $"{iPhasor.PhaseAAngleDeg:F1}°" : "--";
                     string vaStr = isEnergized ? $"{vPhasor.PhaseAAngleDeg:F1}°" : "--";
                     string freqStr = isEnergized ? "60.00 Hz" : "0.00 Hz";
 
-                    readoutText.text =
-                        $"Target: {targetId}   |   Freq: {freqStr}\n" +
-                        $"V_LL:   {voltageKv:F3} kV ({voltagePu:F3} pu)   |   I_RMS: {currentAmps:F1} A\n" +
-                        $"PF:     {pfStr}   |   Va: {vaStr}   |   Ia: {iaStr}";
+                    readoutText.text = LocalizationManager.Format("phasor.readout",
+                        targetId, freqStr, voltageKv.ToString("F3"), voltagePu.ToString("F3"),
+                        currentAmps.ToString("F1"), pfStr, vaStr, iaStr);
                 }
             }
 

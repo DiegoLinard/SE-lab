@@ -21,6 +21,8 @@ namespace SELab.UI
         [SerializeField] private Button btnLabsMenu;
         [SerializeField] private Button btnSandbox;
         [SerializeField] private Button btnControls;
+        [SerializeField] private Button btnLanguage;
+        [SerializeField] private Text btnLanguageText;
         [SerializeField] private Button btnQuit;
 
         [Header("Labs Sub-Panel")]
@@ -50,11 +52,13 @@ namespace SELab.UI
         private void OnEnable()
         {
             _escapeAction?.Enable();
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
             _escapeAction?.Disable();
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
         }
 
         private void OnDestroy()
@@ -85,7 +89,9 @@ namespace SELab.UI
             WireButton(btnSandbox, () => LaunchSubstation(SessionEntryMode.Sandbox));
             WireButton(btnLabsMenu, ShowLabsSubPanel);
             WireButton(btnControls, ShowControlsModal);
+            WireButton(btnLanguage, LocalizationManager.ToggleLanguage);
             WireButton(btnQuit, QuitApplication);
+            UpdateLanguageButtonLabel();
 
             WireButton(btnLab1, () => LaunchSubstation(SessionEntryMode.Lab1));
             WireButton(btnLab2, () => LaunchSubstation(SessionEntryMode.Lab2));
@@ -122,7 +128,9 @@ namespace SELab.UI
             Button lab4Btn,
             Button labsBackBtn,
             Button controlsCloseBtn,
-            Transform camTransform)
+            Transform camTransform,
+            Button languageBtn = null,
+            Text languageBtnText = null)
         {
             mainButtonsRoot = mainRoot;
             labsSubPanel = labsPanel;
@@ -131,6 +139,8 @@ namespace SELab.UI
             btnLabsMenu = labsMenuBtn;
             btnSandbox = sandboxBtn;
             btnControls = controlsBtn;
+            btnLanguage = languageBtn;
+            btnLanguageText = languageBtnText;
             btnQuit = quitBtn;
             btnLab1 = lab1Btn;
             btnLab2 = lab2Btn;
@@ -139,6 +149,19 @@ namespace SELab.UI
             btnLabsBack = labsBackBtn;
             btnControlsClose = controlsCloseBtn;
             backgroundCameraTransform = camTransform;
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            UpdateLanguageButtonLabel();
+        }
+
+        private void UpdateLanguageButtonLabel()
+        {
+            if (btnLanguageText != null)
+            {
+                btnLanguageText.text = LocalizationManager.GetLanguageButtonLabel();
+            }
         }
 
         private void OnEscapePerformed(InputAction.CallbackContext ctx)

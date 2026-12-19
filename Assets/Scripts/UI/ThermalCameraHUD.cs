@@ -76,7 +76,7 @@ namespace SELab.UI
             }
 
             Ray ray = targetCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            string targetLabel = "AMBIENT SURFACE";
+            string targetLabel = LocalizationManager.Get("thermal.ambient");
             string rawId = string.Empty;
             double spotTempC = ThermalModel.AmbientTemperatureC;
 
@@ -101,7 +101,7 @@ namespace SELab.UI
                 }
                 else if (xfmrEq != null && engine.TryGetTransformer(xfmrEq.TransformerId, out TransformerDevice xfmr))
                 {
-                    targetLabel = $"{xfmr.Id} (Hot-Spot)";
+                    targetLabel = LocalizationManager.Format("thermal.xfmr_hotspot", xfmr.Id);
                     rawId = xfmr.Id;
                     spotTempC = xfmr.HotSpotTemperatureC;
                 }
@@ -124,7 +124,7 @@ namespace SELab.UI
 
             if (spotReadoutText != null)
             {
-                spotReadoutText.text = $"IR SPOT: {targetLabel}   |   {spotTempC:F1} °C";
+                spotReadoutText.text = LocalizationManager.Format("thermal.spot", targetLabel, spotTempC.ToString("F1"));
             }
 
             bool isHotspot = spotTempC >= HotspotThresholdC;
@@ -140,7 +140,7 @@ namespace SELab.UI
                     }
                     if (hotspotAlertText != null)
                     {
-                        hotspotAlertText.text = $"HOTSPOT DETECTED: {targetLabel} ({spotTempC:F1} °C)";
+                        hotspotAlertText.text = LocalizationManager.Format("thermal.hotspot", targetLabel, spotTempC.ToString("F1"));
                     }
                 }
             }

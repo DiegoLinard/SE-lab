@@ -66,10 +66,13 @@ namespace SELab.UI
             {
                 substationController.OnLabStateUpdated += HandleLabStateUpdated;
             }
+
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             _toggleMenuAction?.Disable();
             _escapeAction?.Disable();
             if (substationController != null)
@@ -241,6 +244,11 @@ namespace SELab.UI
             }
         }
 
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            RefreshChecklist();
+        }
+
         private void HandleLabStateUpdated(LabScenarioEngine labEngine)
         {
             RefreshChecklist();
@@ -262,11 +270,12 @@ namespace SELab.UI
                 return;
             }
 
+            string labTitle = LocalizationManager.GetLabTitle(lab.ActiveScenario, lab.ActiveLabTitle);
             if (checklistHeaderText != null)
             {
                 checklistHeaderText.text = lab.IsLabComplete
-                    ? $"{lab.ActiveLabTitle} — COMPLETE!"
-                    : lab.ActiveLabTitle;
+                    ? labTitle + LocalizationManager.Get("lab.checklist.complete_suffix")
+                    : labTitle;
             }
 
             if (checklistBodyText != null)
@@ -276,19 +285,20 @@ namespace SELab.UI
                 {
                     LabStep step = lab.Steps[i];
                     string marker = step.IsCompleted ? "[OK]" : (i == lab.CurrentStepIndex ? "[>]" : "[ ]");
-                    sb.AppendLine($"{marker} {step.Title}");
+                    sb.AppendLine($"{marker} {LocalizationManager.GetLabStepTitle(step.StepId, step.Title)}");
                 }
 
                 sb.AppendLine();
-                sb.AppendLine($"Safety Violations: {lab.SafetyViolations}");
+                sb.AppendLine(LocalizationManager.Format("lab.checklist.violations", lab.SafetyViolations));
 
                 if (lab.IsLabComplete)
                 {
-                    sb.Append("ALL OBJECTIVES COMPLETE! Press [F1] for next lab.");
+                    sb.Append(LocalizationManager.Get("lab.checklist.all_done"));
                 }
                 else if (lab.CurrentStep != null)
                 {
-                    sb.Append($"Hint: {lab.CurrentStep.Hint}");
+                    sb.Append(LocalizationManager.Format("lab.checklist.hint",
+                        LocalizationManager.GetLabStepHint(lab.CurrentStep.StepId, lab.CurrentStep.Hint)));
                 }
 
                 checklistBodyText.text = sb.ToString();

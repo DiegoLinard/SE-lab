@@ -141,68 +141,86 @@ namespace SELab.Editor
             CreatePanel("AccentBar", card.transform, new Color(0.95f, 0.78f, 0.16f, 1f),
                 new Vector2(0.00f, 0.00f), new Vector2(0.018f, 1.00f));
 
-            CreateUiText("Title", card.transform, font, "SE-Lab 69/13.8 kV",
+            Text titleTxt = CreateUiText("Title", card.transform, font, "SE-Lab 69/13.8 kV",
                 42, FontStyle.Bold, new Color(0.96f, 0.88f, 0.40f, 1f), TextAnchor.MiddleLeft,
                 new Vector2(0.07f, 0.83f), new Vector2(0.95f, 0.94f));
-            CreateUiText("Subtitle", card.transform, font, "Virtual Electrical Substation Laboratory\nDual-Transformer Switchyard • Protection • Diagnostics",
+            AttachLoc(titleTxt, "menu.title");
+            Text subTxt = CreateUiText("Subtitle", card.transform, font, "Virtual Electrical Substation Laboratory\nDual-Transformer Switchyard • Protection • Diagnostics",
                 17, FontStyle.Normal, new Color(0.76f, 0.88f, 0.96f, 1f), TextAnchor.UpperLeft,
                 new Vector2(0.07f, 0.72f), new Vector2(0.95f, 0.83f));
+            AttachLoc(subTxt, "menu.subtitle");
 
             // Main Buttons Panel
             GameObject mainRoot = CreatePanel("MainButtonsRoot", card.transform, new Color(0f, 0f, 0f, 0f),
-                new Vector2(0.07f, 0.06f), new Vector2(0.93f, 0.68f));
+                new Vector2(0.07f, 0.05f), new Vector2(0.93f, 0.69f));
             mainRoot.GetComponent<Image>().raycastTarget = false;
 
-            Button btnTour = CreateUiButton("BtnGuidedTour", mainRoot.transform, font, "START GUIDED TOUR (11-STOP DRONE)",
-                new Color(0.14f, 0.46f, 0.62f, 1f), new Vector2(0f, 0.81f), new Vector2(1f, 0.96f));
+            Button btnTour = CreateUiButton("BtnGuidedTour", mainRoot.transform, font, "START GUIDED TOUR (17-STOP DRONE)",
+                new Color(0.14f, 0.46f, 0.62f, 1f), new Vector2(0f, 0.84f), new Vector2(1f, 0.97f));
+            AttachLoc(btnTour.GetComponentInChildren<Text>(), "menu.btn.tour");
             Button btnLabs = CreateUiButton("BtnLabs", mainRoot.transform, font, "STRUCTURED EE LABS (1–4)",
-                new Color(0.16f, 0.48f, 0.30f, 1f), new Vector2(0f, 0.62f), new Vector2(1f, 0.77f));
+                new Color(0.16f, 0.48f, 0.30f, 1f), new Vector2(0f, 0.68f), new Vector2(1f, 0.81f));
+            AttachLoc(btnLabs.GetComponentInChildren<Text>(), "menu.btn.labs");
             Button btnSandbox = CreateUiButton("BtnSandbox", mainRoot.transform, font, "FREE SANDBOX MODE",
-                new Color(0.22f, 0.34f, 0.48f, 1f), new Vector2(0f, 0.43f), new Vector2(1f, 0.58f));
+                new Color(0.22f, 0.34f, 0.48f, 1f), new Vector2(0f, 0.52f), new Vector2(1f, 0.65f));
+            AttachLoc(btnSandbox.GetComponentInChildren<Text>(), "menu.btn.sandbox");
             Button btnControls = CreateUiButton("BtnControls", mainRoot.transform, font, "CONTROLS & SAFETY REFERENCE",
-                new Color(0.28f, 0.30f, 0.40f, 1f), new Vector2(0f, 0.24f), new Vector2(1f, 0.39f));
+                new Color(0.28f, 0.30f, 0.40f, 1f), new Vector2(0f, 0.36f), new Vector2(1f, 0.49f));
+            AttachLoc(btnControls.GetComponentInChildren<Text>(), "menu.btn.controls");
+            Button btnLanguage = CreateUiButton("BtnLanguage", mainRoot.transform, font, "Language: English (Switch to PT-BR)",
+                new Color(0.18f, 0.38f, 0.46f, 1f), new Vector2(0f, 0.20f), new Vector2(1f, 0.33f));
+            Text btnLanguageText = btnLanguage.GetComponentInChildren<Text>();
             Button btnQuit = CreateUiButton("BtnQuit", mainRoot.transform, font, "QUIT",
-                new Color(0.50f, 0.18f, 0.18f, 1f), new Vector2(0f, 0.05f), new Vector2(1f, 0.20f));
+                new Color(0.50f, 0.18f, 0.18f, 1f), new Vector2(0f, 0.04f), new Vector2(1f, 0.17f));
+            AttachLoc(btnQuit.GetComponentInChildren<Text>(), "menu.btn.quit");
 
             // Labs Sub-Panel
             GameObject labsPanel = CreatePanel("LabsSubPanel", card.transform, new Color(0f, 0f, 0f, 0f),
-                new Vector2(0.07f, 0.06f), new Vector2(0.93f, 0.68f));
+                new Vector2(0.07f, 0.05f), new Vector2(0.93f, 0.69f));
             labsPanel.GetComponent<Image>().raycastTarget = false;
 
             Button btnLab1 = CreateUiButton("BtnLab1", labsPanel.transform, font, "LAB 1 — Safe N-1 Isolation & Grounding (TR-1)",
                 new Color(0.16f, 0.46f, 0.30f, 1f), new Vector2(0f, 0.81f), new Vector2(1f, 0.96f));
+            AttachLoc(btnLab1.GetComponentInChildren<Text>(), "lab.1.title");
             Button btnLab2 = CreateUiButton("BtnLab2", labsPanel.transform, font, "LAB 2 — Peak Voltage & Power Factor Regulation",
                 new Color(0.16f, 0.46f, 0.30f, 1f), new Vector2(0f, 0.62f), new Vector2(1f, 0.77f));
+            AttachLoc(btnLab2.GetComponentInChildren<Text>(), "lab.2.title");
             Button btnLab3 = CreateUiButton("BtnLab3", labsPanel.transform, font, "LAB 3 — Thermal & Protection Fault Hunting",
                 new Color(0.16f, 0.46f, 0.30f, 1f), new Vector2(0f, 0.43f), new Vector2(1f, 0.58f));
+            AttachLoc(btnLab3.GetComponentInChildren<Text>(), "lab.3.title");
             Button btnLab4 = CreateUiButton("BtnLab4", labsPanel.transform, font, "LAB 4 — Parallel Operation & Synchrocheck (ANSI 25)",
                 new Color(0.16f, 0.46f, 0.30f, 1f), new Vector2(0f, 0.24f), new Vector2(1f, 0.39f));
+            AttachLoc(btnLab4.GetComponentInChildren<Text>(), "lab.4.title");
             Button btnLabsBack = CreateUiButton("BtnLabsBack", labsPanel.transform, font, "BACK [Esc]",
                 new Color(0.34f, 0.26f, 0.26f, 1f), new Vector2(0f, 0.05f), new Vector2(1f, 0.20f));
+            AttachLoc(btnLabsBack.GetComponentInChildren<Text>(), "menu.btn.back");
             labsPanel.SetActive(false);
 
             // Controls & Safety Reference Modal
             GameObject controlsModal = CreatePanel("ControlsModal", canvasGo.transform, new Color(0.05f, 0.08f, 0.13f, 0.97f),
                 new Vector2(0.18f, 0.14f), new Vector2(0.82f, 0.86f));
-            CreateUiText("CtrlHdr", controlsModal.transform, font, "CONTROLS & SUBSTATION SAFETY REFERENCE",
+            Text ctrlHdr = CreateUiText("CtrlHdr", controlsModal.transform, font, "CONTROLS & SUBSTATION SAFETY REFERENCE",
                 24, FontStyle.Bold, new Color(0.96f, 0.88f, 0.40f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.86f), new Vector2(0.95f, 0.96f));
-            CreateUiText("CtrlBody", controlsModal.transform, font,
+            AttachLoc(ctrlHdr, "menu.controls.title");
+            Text ctrlBody = CreateUiText("CtrlBody", controlsModal.transform, font,
                 "MOVEMENT & INSPECTION\n" +
-                "  [WASD] Walk   [Shift] Sprint   [Mouse] Look   [E / LMB] Operate / Focus Panel   [I] Nameplate\n\n" +
+                "  [WASD] Walk   [Shift] Sprint   [Mouse] Look   [E / LMB] Operate / Focus Panel   [I] Nameplate   [H] Labels\n\n" +
                 "FIELD TOOLS & DIAGNOSTICS\n" +
                 "  [1] Hands   [2] Voltage Detector (Hot Stick)   [Tab / 3] Live 2D Tablet SLD\n" +
                 "  [4] Thermal IR Camera   [5] 3-Phase Phasor Probe   [X] Engineering X-Ray Overlay\n\n" +
                 "LOCKOUT / TAGOUT & LABS\n" +
                 "  [L] Apply / Remove LOTO Padlock   [M] Toggle Local / Remote Mode   [F1] EE Lab Selector\n\n" +
                 "FLYING GUIDE DRONE\n" +
-                "  [T] Summon / Dismiss   [G] Guided Tour / Proctor   [N] Next Stop   [R] Repeat / Hint\n\n" +
+                "  [T] Summon / Dismiss   [G] Guided Tour / Proctor   [N] Next Stop   [R] Repeat / Hint   [Q] Ask Drone\n\n" +
                 "SYSTEM\n" +
                 "  [Esc] Exit Focus Mode / Close Modal / Open Pause & Settings Menu",
                 16, FontStyle.Normal, Color.white, TextAnchor.UpperLeft,
                 new Vector2(0.06f, 0.16f), new Vector2(0.94f, 0.84f));
+            AttachLoc(ctrlBody, "menu.controls.body");
             Button btnControlsClose = CreateUiButton("BtnControlsClose", controlsModal.transform, font, "CLOSE [Esc]",
                 new Color(0.24f, 0.36f, 0.52f, 1f), new Vector2(0.35f, 0.04f), new Vector2(0.65f, 0.13f));
+            AttachLoc(btnControlsClose.GetComponentInChildren<Text>(), "menu.btn.close");
             controlsModal.SetActive(false);
 
             MainMenuUI menuUi = canvasGo.AddComponent<MainMenuUI>();
@@ -210,7 +228,14 @@ namespace SELab.Editor
                 mainRoot, labsPanel, controlsModal,
                 btnTour, btnLabs, btnSandbox, btnControls, btnQuit,
                 btnLab1, btnLab2, btnLab3, btnLab4, btnLabsBack, btnControlsClose,
-                camTransform);
+                camTransform, btnLanguage, btnLanguageText);
+        }
+
+        private static void AttachLoc(Text text, string key)
+        {
+            if (text == null || string.IsNullOrEmpty(key)) return;
+            LocalizedText loc = text.gameObject.AddComponent<LocalizedText>();
+            loc.Configure(text, key, text.text);
         }
 
         private static void BuildEventSystem()

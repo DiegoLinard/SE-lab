@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SELab.Sim;
+using SELab.UI;
 using UnityEngine;
 
 namespace SELab.World
@@ -140,25 +141,28 @@ namespace SELab.World
 
             if (activeTool == ToolType.VoltageDetector)
             {
-                return $"[LMB / E] Test Voltage ({voltageTestNodeId})  |  [I] Nameplate";
+                return LocalizationManager.Format("prompt.test_voltage", voltageTestNodeId);
             }
 
             if (activeTool == ToolType.ThermalCamera)
             {
-                return $"[IR SCAN] {deviceId}  |  [I] Nameplate";
+                return LocalizationManager.Format("prompt.ir_scan", deviceId);
             }
 
             if (activeTool == ToolType.PhasorProbe)
             {
-                return $"[LMB / E] Pin/Unpin Phasor Probe ({deviceId})  |  [I] Nameplate";
+                return LocalizationManager.Format("prompt.phasor_pin", deviceId);
             }
 
             SwitchDevice sw = substationController.Engine.GetSwitch(deviceId);
-            string action = sw.IsClosed ? "Open" : "Close";
-            string lotoTag = sw.IsLockedOut ? " [LOTO]" : string.Empty;
-            string modeTag = sw.SupportsRemoteControl ? $" [{(sw.ControlMode == ControlMode.Remote ? "REM" : "LOC")}]" : string.Empty;
-            string modeHint = sw.SupportsRemoteControl ? "  [M] Loc/Rem" : string.Empty;
-            return $"[LMB / E] {action} {deviceId} ({sw.State}){lotoTag}{modeTag}  |  [L] LOTO{modeHint}  [I] Nameplate";
+            string action = LocalizationManager.Get(sw.IsClosed ? "prompt.switch_open" : "prompt.switch_close");
+            string lotoTag = sw.IsLockedOut ? LocalizationManager.Get("prompt.loto_locked_tag", " [LOTO]") : string.Empty;
+            string modeTag = sw.SupportsRemoteControl
+                ? $" [{LocalizationManager.Get(sw.ControlMode == ControlMode.Remote ? "state.rem" : "state.loc")}]"
+                : string.Empty;
+            string modeHint = sw.SupportsRemoteControl ? LocalizationManager.Get("prompt.mode_hint") : string.Empty;
+            return LocalizationManager.Format("prompt.switch_action",
+                action, deviceId, LocalizationManager.TranslateSwitchState(sw.State), lotoTag, modeTag, modeHint);
         }
 
         public void Interact(ToolType activeTool)

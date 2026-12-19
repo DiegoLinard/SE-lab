@@ -45,10 +45,13 @@ namespace SELab.UI
             {
                 toolManager.OnToolChanged += HandleToolChanged;
             }
+
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             if (droneController != null)
             {
                 droneController.OnDialogueUpdated -= HandleDialogueUpdated;
@@ -62,16 +65,26 @@ namespace SELab.UI
 
         private void Start()
         {
-            if (footerText != null)
-            {
-                footerText.text = "[Q] Ask  |  [N] Next Stop  |  [R] Repeat / Hint  |  [G] Tour / Proctor  |  [T] Dismiss";
-            }
+            RefreshFooter();
 
             ApplyToolLayout(toolManager != null ? toolManager.ActiveTool : ToolType.Hands);
 
             if (cardRoot != null)
             {
                 cardRoot.SetActive(droneController != null && droneController.State != GuideDroneState.Dismissed);
+            }
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            RefreshFooter();
+        }
+
+        private void RefreshFooter()
+        {
+            if (footerText != null)
+            {
+                footerText.text = LocalizationManager.Get("drone.footer");
             }
         }
 

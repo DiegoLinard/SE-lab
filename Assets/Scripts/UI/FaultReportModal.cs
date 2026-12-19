@@ -26,6 +26,7 @@ namespace SELab.UI
         [SerializeField] private Button dismissButton;
 
         private bool _isOpen;
+        private FaultEvent _currentFault;
 
         public bool IsOpen => _isOpen;
         public int LastClosedFrame { get; private set; } = -1;
@@ -64,10 +65,13 @@ namespace SELab.UI
             {
                 substationController.OnFaultTriggered += Open;
             }
+
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             if (substationController != null)
             {
                 substationController.OnFaultTriggered -= Open;
@@ -129,33 +133,8 @@ namespace SELab.UI
                 return;
             }
 
-            if (headerText != null)
-            {
-                headerText.text = $"FAULT REPORT — {fault.FaultType}";
-            }
-
-            if (summaryText != null)
-            {
-                summaryText.text = fault.Summary;
-            }
-
-            if (detailsText != null)
-            {
-                string tripped = fault.TrippedBreakerIds != null && fault.TrippedBreakerIds.Count > 0
-                    ? string.Join(", ", fault.TrippedBreakerIds)
-                    : "None";
-
-                detailsText.text =
-                    $"Triggering Device:  {fault.TriggeringDeviceId} (-> {fault.AttemptedState})\n" +
-                    $"Fault Location:     {fault.FaultLocationNodeId}\n" +
-                    $"Fault Current:      {fault.FaultCurrentKa:F3} kA\n" +
-                    $"Tripped Breakers:   {tripped}";
-            }
-
-            if (postMortemText != null)
-            {
-                postMortemText.text = $"Engineering Post-Mortem:\n{fault.EngineeringPostMortem}";
-            }
+            _currentFault = fault;
+            RenderFault(fault);
 
             _isOpen = true;
             if (modalRoot != null)
@@ -176,6 +155,42 @@ namespace SELab.UI
 
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            if (_isOpen && _currentFault != null)
+            {
+                RenderFault(_currentFault);
+            }
+        }
+
+        private void RenderFault(FaultEvent fault)
+        {
+            if (headerText != null)
+            {
+                headerText.text = LocalizationManager.Format("modal.fr.title", fault.FaultType);
+            }
+
+            if (summaryText != null)
+            {
+                summaryText.text = fault.Summary;
+            }
+
+            if (detailsText != null)
+            {
+                string tripped = fault.TrippedBreakerIds != null && fault.TrippedBreakerIds.Count > 0
+                    ? string.Join(", ", fault.TrippedBreakerIds)
+                    : LocalizationManager.Get("modal.fr.none");
+
+                detailsText.text = LocalizationManager.Format("modal.fr.details",
+                    fault.TriggeringDeviceId, fault.AttemptedState, fault.FaultLocationNodeId, fault.FaultCurrentKa.ToString("F3"), tripped);
+            }
+
+            if (postMortemText != null)
+            {
+                postMortemText.text = LocalizationManager.Format("modal.fr.postmortem", fault.EngineeringPostMortem);
+            }
         }
 
         public void Close()

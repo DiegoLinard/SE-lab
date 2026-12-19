@@ -109,10 +109,13 @@ namespace SELab.UI
                 substationController.OnThermalUpdated += HandleEngineUpdated;
                 substationController.OnStationReset += HandleEngineUpdated;
             }
+
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             _toggleAction?.Disable();
             _escapeAction?.Disable();
 
@@ -256,6 +259,14 @@ namespace SELab.UI
             if (_isOpen && Time.frameCount > _openedFrame)
             {
                 Close();
+            }
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            if (_isOpen)
+            {
+                RefreshAll();
             }
         }
 
@@ -548,7 +559,8 @@ namespace SELab.UI
 
                 if (sb.StateText != null)
                 {
-                    sb.StateText.text = $"{sw.Id}\n{(sw.IsClosed ? "CLS" : "OPN")}";
+                    string st = LocalizationManager.Get(sw.IsClosed ? "state.cls_short" : "state.opn_short");
+                    sb.StateText.text = $"{sw.Id}\n{st}";
                 }
 
                 if (sb.LotoBadge != null)
@@ -596,16 +608,17 @@ namespace SELab.UI
             SubstationEngine engine = substationController.Engine;
             if (string.IsNullOrEmpty(_selectedTargetId))
             {
-                inspectorTitleText.text = "LIVE TELEMETRY INSPECTOR";
-                inspectorBodyText.text = "Click any bus, breaker, disconnector, or transformer on the SLD to inspect live telemetry.";
+                inspectorTitleText.text = LocalizationManager.Get("sld.inspector.title");
+                inspectorBodyText.text = LocalizationManager.Get("sld.inspector.empty");
                 return;
             }
 
             if (engine.TryGetTransformer(_selectedTargetId, out TransformerDevice xfmr))
             {
-                inspectorTitleText.text = $"TRANSFORMER — {xfmr.Id}";
+                string enStr = LocalizationManager.Get(xfmr.IsEnergized ? "state.yes" : "state.no");
+                inspectorTitleText.text = LocalizationManager.Format("sld.inspector.xfmr", xfmr.Id);
                 inspectorBodyText.text =
-                    $"Energized: {xfmr.IsEnergized}   |   OLTC Tap: {xfmr.TapPosition:+0;-0;0}\n" +
+                    $"Energized: {enStr}   |   OLTC Tap: {xfmr.TapPosition:+0;-0;0}\n" +
                     $"Power: {xfmr.ActivePowerMw:F2} MW  /  {xfmr.ReactivePowerMvar:F2} Mvar\n" +
                     $"Loading: {xfmr.LoadingMva:F2} MVA ({xfmr.LoadingPercent:F1}%){(xfmr.IsOverloaded ? " [OVERLOAD]" : string.Empty)}\n" +
                     $"HV Current: {xfmr.PrimaryCurrentAmps:F1} A   |   LV Current: {xfmr.SecondaryCurrentAmps:F1} A\n" +

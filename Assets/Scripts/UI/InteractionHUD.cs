@@ -85,10 +85,13 @@ namespace SELab.UI
                 substationController.OnInterlocksChanged += HandleInterlocksChanged;
                 substationController.OnStationReset += HandleStationReset;
             }
+
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             if (playerInteractor != null)
             {
                 playerInteractor.OnPromptChanged -= HandlePromptChanged;
@@ -171,11 +174,21 @@ namespace SELab.UI
             warningBadgeText = warningTxt;
         }
 
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            UpdateStatusBar();
+            UpdateWarningBadge();
+            if (focusCameraController != null && focusCameraController.IsFocused)
+            {
+                SetPromptVisible(LocalizationManager.Get("hud.focus_prompt"));
+            }
+        }
+
         private void HandlePromptChanged(string prompt)
         {
             if (focusCameraController != null && focusCameraController.IsFocused)
             {
-                SetPromptVisible("FOCUS MODE — Click panel controls  |  [Esc / RMB] Exit");
+                SetPromptVisible(LocalizationManager.Get("hud.focus_prompt"));
                 return;
             }
 
@@ -188,7 +201,7 @@ namespace SELab.UI
 
             if (isFocused)
             {
-                SetPromptVisible("FOCUS MODE — Click panel controls  |  [Esc / RMB] Exit");
+                SetPromptVisible(LocalizationManager.Get("hud.focus_prompt"));
             }
             else
             {
@@ -217,14 +230,14 @@ namespace SELab.UI
         private void HandleXRayToggled(bool enabled)
         {
             UpdateStatusBar();
-            ShowToast(enabled ? "Engineering X-Ray: ON (Red=69kV, Amber=13.8kV, Blue=Dead, Green=GND)" : "Engineering X-Ray: OFF", ToastInfoColor);
+            ShowToast(LocalizationManager.Get(enabled ? "hud.toast.xray_on" : "hud.toast.xray_off"), ToastInfoColor);
         }
 
         private void HandleInterlocksChanged(bool enabled)
         {
             UpdateStatusBar();
             ShowToast(
-                enabled ? "Interlocks ENABLED (Safe Mode)" : "WARNING: Interlocks BYPASSED (Sandbox Mode)",
+                LocalizationManager.Get(enabled ? "hud.toast.interlocks_on" : "hud.toast.interlocks_off"),
                 enabled ? ToastSafeColor : ToastBlockedColor);
         }
 
@@ -237,14 +250,14 @@ namespace SELab.UI
         {
             UpdateStatusBar();
             UpdateWarningBadge();
-            ShowToast("Substation Reset to Normal Energized State", ToastInfoColor);
+            ShowToast(LocalizationManager.Get("hud.toast.reset"), ToastInfoColor);
         }
 
         private void HandleOperationBlocked(InterlockResult result)
         {
             if (result != null)
             {
-                ShowToast(result.Reason, ToastBlockedColor);
+                ShowToast(LocalizationManager.TranslateInterlockReason(result.Reason, result.DeviceId), ToastBlockedColor);
             }
         }
 
@@ -256,20 +269,20 @@ namespace SELab.UI
             switch (state)
             {
                 case EnergizationState.Energized69kV:
-                    msg = $"VOLTAGE DETECTOR [{nodeId}]: LIVE 69 kV — DANGER!";
+                    msg = LocalizationManager.Format("hud.toast.vdet_69", nodeId);
                     color = ToastLiveColor;
                     break;
                 case EnergizationState.Energized13kV:
-                    msg = $"VOLTAGE DETECTOR [{nodeId}]: LIVE 13.8 kV — DANGER!";
+                    msg = LocalizationManager.Format("hud.toast.vdet_13", nodeId);
                     color = ToastLiveColor;
                     break;
                 case EnergizationState.Grounded:
-                    msg = $"VOLTAGE DETECTOR [{nodeId}]: DEAD / EARTHED (0 V)";
+                    msg = LocalizationManager.Format("hud.toast.vdet_gnd", nodeId);
                     color = ToastSafeColor;
                     break;
                 case EnergizationState.DeEnergized:
                 default:
-                    msg = $"VOLTAGE DETECTOR [{nodeId}]: DE-ENERGIZED (0 V)";
+                    msg = LocalizationManager.Format("hud.toast.vdet_dead", nodeId);
                     color = ToastSafeColor;
                     break;
             }
@@ -323,28 +336,27 @@ namespace SELab.UI
             switch (activeTool)
             {
                 case ToolType.VoltageDetector:
-                    toolLabel = "[2] Voltage Detector";
+                    toolLabel = LocalizationManager.Get("hud.tool.hotstick");
                     break;
                 case ToolType.ThermalCamera:
-                    toolLabel = "[4] Thermal IR";
+                    toolLabel = LocalizationManager.Get("hud.tool.thermal");
                     break;
                 case ToolType.PhasorProbe:
-                    toolLabel = "[5] Phasor Probe";
+                    toolLabel = LocalizationManager.Get("hud.tool.phasor");
                     break;
                 case ToolType.Hands:
                 default:
-                    toolLabel = "[1] Hands";
+                    toolLabel = LocalizationManager.Get("hud.tool.hands");
                     break;
             }
 
-            string xrayLabel = toolManager != null && toolManager.IsXRayEnabled ? "ON" : "OFF";
-            string interlockLabel = substationController != null && substationController.Engine.InterlocksEnabled
-                ? "ON"
-                : "OFF (BYPASSED)";
+            string xrayLabel = LocalizationManager.Get(toolManager != null && toolManager.IsXRayEnabled ? "hud.on" : "hud.off");
+            string interlockLabel = LocalizationManager.Get(
+                substationController != null && substationController.Engine.InterlocksEnabled
+                    ? "hud.on"
+                    : "hud.off_bypassed");
 
-            statusBarText.text =
-                $"SE-Lab 69/13.8 kV   |   Tool: {toolLabel}   |   X-Ray [X]: {xrayLabel}   |   Interlocks: {interlockLabel}\n" +
-                "Keys: [1] Hands  [2] Hot Stick  [Tab/3] SLD  [4] Thermal IR  [5] Phasor  [F1] Labs  [L] LOTO  [M] Loc/Rem  [I] Info  [T] Drone  [Q] Ask Drone";
+            statusBarText.text = LocalizationManager.Format("hud.statusbar", toolLabel, xrayLabel, interlockLabel);
         }
 
         private void UpdateWarningBadge()
@@ -359,18 +371,18 @@ namespace SELab.UI
 
             if (!engine.IsDcControlPowerAvailable)
             {
-                alarms.Add("125 V DC LOST — BREAKER COILS DEAD");
+                alarms.Add(LocalizationManager.Get("hud.alarm.dc_lost"));
             }
 
             foreach (TransformerDevice xfmr in engine.Transformers.Values)
             {
                 if (xfmr.IsOverloaded)
                 {
-                    alarms.Add($"{xfmr.Id} OVERLOAD ({xfmr.LoadingPercent:F0}%)");
+                    alarms.Add(LocalizationManager.Format("hud.alarm.overload", xfmr.Id, xfmr.LoadingPercent.ToString("F0")));
                 }
                 else if (xfmr.IsThermalWarning)
                 {
-                    alarms.Add($"{xfmr.Id} HOT-SPOT {xfmr.HotSpotTemperatureC:F0}°C");
+                    alarms.Add(LocalizationManager.Format("hud.alarm.hotspot", xfmr.Id, xfmr.HotSpotTemperatureC.ToString("F0")));
                 }
             }
 
@@ -386,7 +398,7 @@ namespace SELab.UI
 
                 if (warningBadgeText != null)
                 {
-                    warningBadgeText.text = "ALARM: " + string.Join("   |   ", alarms);
+                    warningBadgeText.text = LocalizationManager.Format("hud.alarm.prefix", string.Join("   |   ", alarms));
                 }
             }
         }

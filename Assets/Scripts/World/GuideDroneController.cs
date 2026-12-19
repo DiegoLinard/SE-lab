@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SELab.Player;
 using SELab.Sim;
 using SELab.Sim.Labs;
+using SELab.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -24,14 +25,19 @@ namespace SELab.World
         private sealed class TourStop
         {
             public readonly string DeviceOrNodeId;
+            public readonly string KeyPrefix;
             public readonly string Title;
             public readonly Vector3 HoverOffset;
             public readonly string Takeaway;
             public readonly string ClipId;
 
-            public TourStop(string id, string title, Vector3 hoverOffset, string takeaway, string clipId)
+            public string LocalizedTitle => LocalizationManager.Get($"{KeyPrefix}.title", Title);
+            public string LocalizedTakeaway => LocalizationManager.Get($"{KeyPrefix}.desc", Takeaway);
+
+            public TourStop(string id, string keyPrefix, string title, Vector3 hoverOffset, string takeaway, string clipId)
             {
                 DeviceOrNodeId = id;
+                KeyPrefix = keyPrefix;
                 Title = title;
                 HoverOffset = hoverOffset;
                 Takeaway = takeaway;
@@ -78,39 +84,39 @@ namespace SELab.World
 
         private readonly TourStop[] _tourStops =
         {
-            new TourStop("SRC_69KV_1", "1/17: 69 kV Grid Incomer 1 (SRC_69KV_1)", new Vector3(2.4f, 0.4f, -2.5f),
+            new TourStop("SRC_69KV_1", "drone.tour.stop_01", "1/17: 69 kV Grid Incomer 1 (SRC_69KV_1)", new Vector3(2.4f, 0.4f, -2.5f),
                 "Utility transmission feed at 69 kV L-L. Reference 0 deg phase angle before the Dyn1 step-down.", "tour_01_src69kv"),
-            new TourStop("89-L1", "2/17: 69 kV Line Disconnector (89-L1)", new Vector3(2.3f, 0.5f, -1.8f),
+            new TourStop("89-L1", "drone.tour.stop_02", "2/17: 69 kV Line Disconnector (89-L1)", new Vector3(2.3f, 0.5f, -1.8f),
                 "Motorized air-break switch (ANSI 89): visible air gap for isolation only—NEVER open under load!", "tour_02_89l1"),
-            new TourStop("89-S", "3/17: 69 kV Bus Sectionalizer (89-S)", new Vector3(0.0f, 0.6f, -2.4f),
+            new TourStop("89-S", "drone.tour.stop_03", "3/17: 69 kV Bus Sectionalizer (89-S)", new Vector3(0.0f, 0.6f, -2.4f),
                 "Links the 69 kV HV Bay 1 and Bay 2 feeds for transfer flexibility. Normally Open; operate only with zero transfer current.", "explain_ds_89s"),
-            new TourStop("52-L1", "4/17: 69 kV SF6 Circuit Breaker (52-L1)", new Vector3(2.3f, 0.5f, -1.8f),
+            new TourStop("52-L1", "drone.tour.stop_04", "4/17: 69 kV SF6 Circuit Breaker (52-L1)", new Vector3(2.3f, 0.5f, -1.8f),
                 "High-voltage SF6 breaker (ANSI 52) rated to interrupt 31.5 kA fault currents via 125 V DC trip/close coils.", "tour_03_52l1"),
-            new TourStop("89G-HV1", "5/17: 69 kV Earthing Switches (89G-HV1 / HV2)", new Vector3(2.2f, 0.5f, -1.6f),
+            new TourStop("89G-HV1", "drone.tour.stop_05", "5/17: 69 kV Earthing Switches (89G-HV1 / HV2)", new Vector3(2.2f, 0.5f, -1.6f),
                 "Safety ground switch (ANSI 89G): close ONLY after 52-L1/89-L1 are open and Hot Stick [2] confirms 0 V.", "tour_04_89ghv1"),
-            new TourStop("TR-1", "6/17: 10 MVA Power Transformer (TR-1)", new Vector3(2.8f, 0.8f, -2.6f),
+            new TourStop("TR-1", "drone.tour.stop_06", "6/17: 10 MVA Power Transformer (TR-1)", new Vector3(2.8f, 0.8f, -2.6f),
                 "69/13.8 kV Dyn1 (-30 deg phase shift), Z=7.5%, OLTC +/-8 taps (1.25%/step) to regulate Bus A voltage.", "tour_05_tr1"),
-            new TourStop("52-T1", "7/17: 13.8 kV Secondary Breaker (52-T1)", new Vector3(2.2f, 0.4f, -1.8f),
+            new TourStop("52-T1", "drone.tour.stop_07", "7/17: 13.8 kV Secondary Breaker (52-T1)", new Vector3(2.2f, 0.4f, -1.8f),
                 "Isolates TR-1 from 13.8 kV Main Bus A. Open both 52-T1 and 52-L1 before opening 89-L1.", "tour_06_52t1"),
-            new TourStop("BUS_A_13KV", "8/17: 13.8 kV Main Bus A (BUS_A_13KV)", new Vector3(2.4f, 0.6f, -2.0f),
+            new TourStop("BUS_A_13KV", "drone.tour.stop_08", "8/17: 13.8 kV Main Bus A (BUS_A_13KV)", new Vector3(2.4f, 0.6f, -2.0f),
                 "Collects TR-1 power and distributes to Urban Feeder 52-F1 (4.5 MW) and Station Aux 52-F4.", "tour_07_busa"),
-            new TourStop("AuxTx_13kV", "9/17: Station Auxiliary Transformer (NODE_F4_AUX)", new Vector3(2.4f, 0.4f, 1.4f),
+            new TourStop("AuxTx_13kV", "drone.tour.stop_09", "9/17: Station Auxiliary Transformer (NODE_F4_AUX)", new Vector3(2.4f, 0.4f, 1.4f),
                 "Steps 13.8 kV down to station AC service feeding the Control House lighting, HVAC, and 125 V DC battery charger.", "explain_aux_tx"),
-            new TourStop("52-T", "10/17: 13.8 kV Bus-Tie Breaker (52-T)", new Vector3(0.0f, 0.6f, -2.4f),
+            new TourStop("52-T", "drone.tour.stop_10", "10/17: 13.8 kV Bus-Tie Breaker (52-T)", new Vector3(0.0f, 0.6f, -2.4f),
                 "Links Bus A and Bus B for N-1 transfer or parallel operation. Protected by ANSI 25 Synchrocheck.", "tour_08_52t"),
-            new TourStop("BUS_B_13KV", "11/17: 13.8 kV Main Bus B (BUS_B_13KV)", new Vector3(-2.4f, 0.6f, -2.0f),
+            new TourStop("BUS_B_13KV", "drone.tour.stop_11", "11/17: 13.8 kV Main Bus B (BUS_B_13KV)", new Vector3(-2.4f, 0.6f, -2.0f),
                 "Collects TR-2 power and distributes to Industrial Feeder 52-F2 (5.5 MW) and Capacitor Bank 52-F3.", "explain_bus_13kv"),
-            new TourStop("52-F3", "12/17: Capacitor Bank Breaker (52-F3)", new Vector3(-2.6f, 0.5f, -1.8f),
+            new TourStop("52-F3", "drone.tour.stop_12", "12/17: Capacitor Bank Breaker (52-F3)", new Vector3(-2.6f, 0.5f, -1.8f),
                 "Switched shunt capacitor bank (-2.4 Mvar): cancels inductive lag, raises PF, and boosts Bus B voltage.", "tour_09_52f3"),
-            new TourStop("CapBank_13kV", "13/17: 2.4 Mvar Shunt Capacitor Bank (NODE_F3_CAP)", new Vector3(-2.4f, 0.5f, -1.6f),
+            new TourStop("CapBank_13kV", "drone.tour.stop_13", "13/17: 2.4 Mvar Shunt Capacitor Bank (NODE_F3_CAP)", new Vector3(-2.4f, 0.5f, -1.6f),
                 "Supplies leading reactive power locally on Bus B, reducing TR-2 current, I2R losses, and industrial voltage sag.", "explain_capbank_13kv"),
-            new TourStop("TR-2", "14/17: Bay 2 Industrial Feed (TR-2 & 89-L2)", new Vector3(-2.8f, 0.8f, -2.4f),
+            new TourStop("TR-2", "drone.tour.stop_14", "14/17: Bay 2 Industrial Feed (TR-2 & 89-L2)", new Vector3(-2.8f, 0.8f, -2.4f),
                 "TR-2 supplies 5.5 MW Industrial Feeder 52-F2. Check 89-L2 with Thermal IR [4] to spot its loose-clamp hotspot!", "tour_10_tr2_89l2"),
-            new TourStop("ControlPanel_4_Protection", "15/17: Control House Panels 1-4 & ANSI Protection", new Vector3(-1.6f, 0.7f, -1.8f),
+            new TourStop("ControlPanel_4_Protection", "drone.tour.stop_15", "15/17: Control House Panels 1-4 & ANSI Protection", new Vector3(-1.6f, 0.7f, -1.8f),
                 "Panels 1-4 monitor bays, 52-T/DC-MAIN, and ANSI 50/51, 87T, 27/59, 25, 63 relays powered by the East-wall 125 V DC rack.", "tour_11_panel4"),
-            new TourStop("RelayRacks_West", "16/17: 19-inch Protection Relay & RTU Racks", new Vector3(0.0f, 0.0f, 0.0f),
+            new TourStop("RelayRacks_West", "drone.tour.stop_16", "16/17: 19-inch Protection Relay & RTU Racks", new Vector3(0.0f, 0.0f, 0.0f),
                 "Houses numerical IED relays (87T, 50/51, 27/59, 25) and SCADA RTU. LEDs show live DC health and trip/alarm targets.", "explain_relay_rack"),
-            new TourStop("BatteryCharger_125V", "17/17: 125 V DC Battery Charger & Station Battery", new Vector3(0.0f, 0.0f, 0.0f),
+            new TourStop("BatteryCharger_125V", "drone.tour.stop_17", "17/17: 125 V DC Battery Charger & Station Battery", new Vector3(0.0f, 0.0f, 0.0f),
                 "Keeps the 125 V DC station battery on float charge from Aux AC (52-F4) so breakers can trip even during a blackout.", "explain_battery_charger")
         };
 
@@ -135,6 +141,7 @@ namespace SELab.World
         private string _alertBadge;
         private string _alertTitle;
         private string _alertBody;
+        private Func<(string badge, string title, string body)> _alertBuilder;
         private Color _alertAccent = AmberColor;
 
         private LabScenarioId _lastScenario = LabScenarioId.Sandbox;
@@ -241,10 +248,13 @@ namespace SELab.World
                 substationController.OnAlarmsUpdated += HandleAlarmsUpdated;
                 substationController.OnStationReset += HandleStationReset;
             }
+
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             _toggleDroneAction?.Disable();
             _toggleTourAction?.Disable();
             _nextStopAction?.Disable();
@@ -338,6 +348,7 @@ namespace SELab.World
                 if (_alertTimer <= 0f)
                 {
                     _alertTimer = 0f;
+                    _alertBuilder = null;
                     ApplyMoodVisuals(VisorMood.NormalCyan);
                     EmitDialogue();
                 }
@@ -548,9 +559,9 @@ namespace SELab.World
                 _explainHasTarget = false;
                 _explainEquipment = null;
                 _explainTimer = 3.0f;
-                _explainBadge = "GUIDE DRONE — ASK [Q]";
-                _explainTitle = "No Equipment Targeted";
-                _explainBody = "Aim at any equipment and press [Q] for an explanation.";
+                _explainBadge = LocalizationManager.Get("drone.badge.ask");
+                _explainTitle = LocalizationManager.Get("drone.ask.no_target_title");
+                _explainBody = LocalizationManager.Get("drone.ask.no_target_body");
                 PlayChirp(_chirpNextClip);
                 EmitDialogue();
                 return;
@@ -581,21 +592,21 @@ namespace SELab.World
 
             if (foundExplainable != null)
             {
-                _explainBadge = $"GUIDE DRONE — {foundExplainable.Category.ToUpperInvariant()}";
-                _explainTitle = foundExplainable.DisplayName;
+                _explainBadge = LocalizationManager.Format("drone.badge.category", foundExplainable.LocalizedCategory.ToUpperInvariant());
+                _explainTitle = foundExplainable.LocalizedDisplayName;
                 _explainLinkedId = foundExplainable.LinkedDeviceOrNodeId;
                 _explainVoiceClipId = !string.IsNullOrEmpty(foundExplainable.VoiceClipId)
                     ? foundExplainable.VoiceClipId
                     : ResolveFallbackExplainClipId(_explainLinkedId);
-                _explainBody = BuildExplainBody(foundExplainable.Description, foundExplainable.SpecsLine, _explainLinkedId);
+                _explainBody = BuildExplainBody(foundExplainable.LocalizedDescription, foundExplainable.LocalizedSpecsLine, _explainLinkedId);
             }
             else
             {
-                _explainBadge = "GUIDE DRONE — EQUIPMENT INFO";
+                _explainBadge = LocalizationManager.Get("drone.badge.equipment_info");
                 _explainTitle = fallbackTitle;
                 _explainLinkedId = fallbackLinkedId;
                 _explainVoiceClipId = ResolveFallbackExplainClipId(fallbackLinkedId);
-                _explainBody = BuildExplainBody("Interactive substation equipment. Press [I] up close for nameplate specifications.", string.Empty, _explainLinkedId);
+                _explainBody = BuildExplainBody(LocalizationManager.Get("drone.ask.generic_desc"), string.Empty, _explainLinkedId);
             }
 
             string statusClipId = ResolveStatusVoiceClipId(_explainLinkedId);
@@ -696,7 +707,7 @@ namespace SELab.World
             if (!string.IsNullOrEmpty(specsLine))
             {
                 if (sb.Length > 0) sb.Append('\n');
-                sb.Append("Specs: ").Append(specsLine);
+                sb.Append(LocalizationManager.Format("drone.specs_prefix", specsLine));
             }
             if (!string.IsNullOrEmpty(liveLine))
             {
@@ -716,36 +727,53 @@ namespace SELab.World
             SubstationEngine engine = substationController.Engine;
             if (string.Equals(linkedId, "CHARGER_125V", System.StringComparison.OrdinalIgnoreCase))
             {
-                string mode = engine.IsBatteryChargerEnergized ? "FLOAT (AC OK)" : "ON BATTERY / AC FAIL";
-                string dcStr = engine.IsDcControlPowerAvailable ? "DC BUS OK" : "DC-MAIN OPEN";
-                return $"Live: {mode} | {dcStr}";
+                string mode = LocalizationManager.Get(engine.IsBatteryChargerEnergized ? "drone.live_charger_float" : "drone.live_charger_batt");
+                string dcStr = LocalizationManager.Get(engine.IsDcControlPowerAvailable ? "panel.dc_ok" : "panel.dc_lost");
+                return LocalizationManager.Format("drone.live_charger", mode, dcStr);
             }
 
             if (string.Equals(linkedId, "BUS_DC_125V", System.StringComparison.OrdinalIgnoreCase))
             {
-                return engine.IsDcControlPowerAvailable
-                    ? "Live: 125 V DC Bus OK — breaker trip/close coils armed."
-                    : "Live: 125 V DC LOST — breaker trip/close coils dead!";
+                return LocalizationManager.Get(engine.IsDcControlPowerAvailable ? "drone.live_dc_ok" : "drone.live_dc_lost");
             }
 
             if (engine.TryGetTransformer(linkedId, out TransformerDevice xfmr))
             {
-                return $"Live: {xfmr.LoadingPercent:F1}% ({xfmr.ActivePowerMw:F2} MW, {xfmr.ReactivePowerMvar:F2} Mvar) | Tap {xfmr.TapPosition:+#;-#;0} | Hot-Spot {xfmr.HotSpotTemperatureC:F1} C";
+                return LocalizationManager.Format("drone.live_xfmr",
+                    xfmr.LoadingPercent.ToString("F1"),
+                    xfmr.ActivePowerMw.ToString("F2"),
+                    xfmr.ReactivePowerMvar.ToString("F2"),
+                    xfmr.TapPosition.ToString("+#;-#;0"),
+                    xfmr.HotSpotTemperatureC.ToString("F1"));
             }
 
             if (engine.TryGetSwitch(linkedId, out SwitchDevice sw))
             {
-                string mode = sw.SupportsRemoteControl ? $" [{sw.ControlMode}]" : string.Empty;
-                string loto = sw.IsLockedOut ? " | LOTO LOCKED" : string.Empty;
-                return $"Live: {sw.State}{mode}{loto} | {sw.CurrentAmps:F1} A | {sw.TemperatureC:F1} C";
+                string mode = sw.SupportsRemoteControl
+                    ? $" [{LocalizationManager.Get(sw.ControlMode == ControlMode.Remote ? "state.rem" : "state.loc")}]"
+                    : string.Empty;
+                string loto = sw.IsLockedOut ? LocalizationManager.Get("drone.live_loto") : string.Empty;
+                return $"{LocalizationManager.TranslateSwitchState(sw.State)}{mode}{loto} | {sw.CurrentAmps:F1} A | {sw.TemperatureC:F1} °C";
             }
 
             if (engine.TryGetNode(linkedId, out BusNode node))
             {
-                return $"Live: {node.State} | {node.VoltageKv:F2} kV ({node.VoltagePu:F3} pu) | Phase A {node.VoltagePhasor.PhaseAAngleDeg:F1} deg";
+                return LocalizationManager.Format("drone.live_node",
+                    FormatDroneEnergizationState(node.State),
+                    node.VoltageKv.ToString("F2"),
+                    node.VoltagePu.ToString("F3"),
+                    node.VoltagePhasor.PhaseAAngleDeg.ToString("F1"));
             }
 
             return string.Empty;
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            if (State != GuideDroneState.Dismissed)
+            {
+                EmitDialogue();
+            }
         }
 
         private bool IsModalBlockingInput()
@@ -794,12 +822,12 @@ namespace SELab.World
         {
             if (State == GuideDroneState.Dismissed || result == null) return;
 
-            string msg = BuildInterlockExplanation(result);
             string clipId = GetInterlockVoiceClipId(result.Reason);
             ShowTemporaryAlert(
-                "GUIDE DRONE — INTERLOCK",
-                $"Blocked: {result.DeviceId}",
-                msg,
+                () => (
+                    LocalizationManager.Get("drone.badge.interlock"),
+                    LocalizationManager.Format("drone.alert.blocked_title", result.DeviceId),
+                    BuildInterlockExplanation(result)),
                 AmberColor,
                 VisorMood.WarningAmber,
                 6.5f,
@@ -810,13 +838,12 @@ namespace SELab.World
         {
             if (State == GuideDroneState.Dismissed || fault == null) return;
 
-            string msg = $"{fault.Summary} (Fault current: {fault.FaultCurrentKa:F2} kA). " +
-                         "Check Panel 4 annunciator tiles, isolate faulted equipment with LOTO, and Reset or Restore via 52-T.";
             string clipId = GetFaultVoiceClipId(fault.FaultType);
             ShowTemporaryAlert(
-                "GUIDE DRONE — FAULT ALERT",
-                $"FAULT ON {fault.TriggeringDeviceId}",
-                msg,
+                () => (
+                    LocalizationManager.Get("drone.badge.fault"),
+                    LocalizationManager.Format("drone.alert.fault_title", fault.TriggeringDeviceId),
+                    LocalizationManager.Format("drone.alert.fault_body", fault.Summary, fault.FaultCurrentKa.ToString("F2"))),
                 RedColor,
                 VisorMood.FaultRed,
                 7.5f,
@@ -849,14 +876,16 @@ namespace SELab.World
             {
                 VisorMood mood = newestUnacked.IsTripCritical ? VisorMood.FaultRed : VisorMood.WarningAmber;
                 Color accent = newestUnacked.IsTripCritical ? RedColor : AmberColor;
+                AlarmTile capturedTile = newestUnacked;
                 ShowTemporaryAlert(
-                    "GUIDE DRONE — RELAY ALARM",
-                    $"ANSI {newestUnacked.AnsiCode}: {newestUnacked.Label}",
-                    BuildAlarmExplanation(newestUnacked),
+                    () => (
+                        LocalizationManager.Get("drone.badge.alarm"),
+                        LocalizationManager.Format("drone.alert.alarm_title", capturedTile.AnsiCode, LocalizationManager.TranslateAlarmLabel(capturedTile.TileId, capturedTile.Label)),
+                        BuildAlarmExplanation(capturedTile)),
                     accent,
                     mood,
                     7.0f,
-                    GetAlarmVoiceClipId(newestUnacked.AnsiCode));
+                    GetAlarmVoiceClipId(capturedTile.AnsiCode));
             }
         }
 
@@ -864,23 +893,24 @@ namespace SELab.World
         {
             _knownUnackedTileIds.Clear();
             _alertTimer = 0f;
+            _alertBuilder = null;
             _lastSpokenLabKey = string.Empty;
             ApplyMoodVisuals(VisorMood.NormalCyan);
             EmitDialogue();
         }
 
         private void ShowTemporaryAlert(
-            string badge,
-            string title,
-            string body,
+            Func<(string badge, string title, string body)> alertBuilder,
             Color accent,
             VisorMood mood,
             float duration,
             string voiceClipId = null)
         {
-            _alertBadge = badge;
-            _alertTitle = title;
-            _alertBody = body;
+            _alertBuilder = alertBuilder;
+            (string badge, string title, string body) content = alertBuilder();
+            _alertBadge = content.badge;
+            _alertTitle = content.title;
+            _alertBody = content.body;
             _alertAccent = accent;
             _alertTimer = duration;
             ApplyMoodVisuals(mood);
@@ -902,6 +932,13 @@ namespace SELab.World
 
             if (_alertTimer > 0f)
             {
+                if (_alertBuilder != null)
+                {
+                    (string badge, string title, string body) content = _alertBuilder();
+                    _alertBadge = content.badge;
+                    _alertTitle = content.title;
+                    _alertBody = content.body;
+                }
                 OnDialogueUpdated?.Invoke(_alertBadge, _alertTitle, _alertBody, _alertAccent, true);
                 return;
             }
@@ -910,15 +947,22 @@ namespace SELab.World
             {
                 if (_explainHasTarget)
                 {
-                    string title = _explainEquipment != null ? _explainEquipment.DisplayName : _explainTitle;
+                    string badge = _explainEquipment != null
+                        ? LocalizationManager.Format("drone.badge.category", _explainEquipment.LocalizedCategory.ToUpperInvariant())
+                        : LocalizationManager.Get("drone.badge.equipment_info");
+                    string title = _explainEquipment != null ? _explainEquipment.LocalizedDisplayName : _explainTitle;
                     string body = _explainEquipment != null
-                        ? BuildExplainBody(_explainEquipment.Description, _explainEquipment.SpecsLine, _explainEquipment.LinkedDeviceOrNodeId)
-                        : _explainBody;
-                    OnDialogueUpdated?.Invoke(_explainBadge, title, body, CyanColor, true);
+                        ? BuildExplainBody(_explainEquipment.LocalizedDescription, _explainEquipment.LocalizedSpecsLine, _explainEquipment.LinkedDeviceOrNodeId)
+                        : BuildExplainBody(LocalizationManager.Get("drone.ask.generic_desc"), string.Empty, _explainLinkedId);
+                    OnDialogueUpdated?.Invoke(badge, title, body, CyanColor, true);
                 }
                 else
                 {
-                    OnDialogueUpdated?.Invoke(_explainBadge, _explainTitle, _explainBody, CyanColor, true);
+                    OnDialogueUpdated?.Invoke(
+                        LocalizationManager.Get("drone.badge.ask"),
+                        LocalizationManager.Get("drone.ask.no_target_title"),
+                        LocalizationManager.Get("drone.ask.no_target_body"),
+                        CyanColor, true);
                 }
                 return;
             }
@@ -936,7 +980,8 @@ namespace SELab.World
         private void EmitGuidedTourDialogue()
         {
             TourStop stop = _tourStops[CurrentTourIndex];
-            string badge = $"GUIDE DRONE — TOUR {CurrentTourIndex + 1}/{_tourStops.Length}";
+            string badge = LocalizationManager.Format("drone.badge.tour", CurrentTourIndex + 1, _tourStops.Length);
+            string localizedTitle = stop.LocalizedTitle;
 
             if (playerTransform != null && TryGetTargetPosition(stop.DeviceOrNodeId, out Vector3 stopPos))
             {
@@ -953,8 +998,8 @@ namespace SELab.World
 
                     OnDialogueUpdated?.Invoke(
                         badge,
-                        $"Follow me to {stop.DeviceOrNodeId}",
-                        $"Move closer to {stop.Title} ({dist:F0} m away) for live specs, or press [N] to skip ahead.",
+                        LocalizationManager.Format("drone.follow_title", stop.DeviceOrNodeId),
+                        LocalizationManager.Format("drone.follow_body", localizedTitle, dist.ToString("F0")),
                         CyanColor,
                         true);
                     return;
@@ -975,14 +1020,18 @@ namespace SELab.World
             }
 
             string body = BuildTourStopBody(stop);
-            OnDialogueUpdated?.Invoke(badge, stop.Title, body, CyanColor, true);
+            OnDialogueUpdated?.Invoke(badge, localizedTitle, body, CyanColor, true);
         }
 
         private void EmitProctorDialogue()
         {
             if (substationController == null)
             {
-                OnDialogueUpdated?.Invoke("GUIDE DRONE — PROCTOR", "Ready to Assist", "Press [G] for the 11-stop Switchyard Tour or [F1] to launch an EE Lab.", CyanColor, true);
+                OnDialogueUpdated?.Invoke(
+                    LocalizationManager.Get("drone.badge.proctor"),
+                    LocalizationManager.Get("drone.proctor.ready_title"),
+                    LocalizationManager.Get("drone.proctor.ready_body"),
+                    CyanColor, true);
                 return;
             }
 
@@ -992,13 +1041,19 @@ namespace SELab.World
                 SubstationEngine engine = substationController.Engine;
                 BusNode busA = engine.GetNode("BUS_A_13KV");
                 BusNode busB = engine.GetNode("BUS_B_13KV");
-                string body = $"Sandbox Active — Bus A: {busA.VoltageKv:F2} kV ({busA.VoltagePu:F3} pu) | Bus B: {busB.VoltageKv:F2} kV ({busB.VoltagePu:F3} pu) | I_circ: {engine.CirculatingCurrentAmps:F1} A.\n" +
-                              "Press [G] to start the 11-stop Guided Switchyard Tour, or [F1] to pick a structured EE Lab.";
-                OnDialogueUpdated?.Invoke("GUIDE DRONE — SANDBOX PROCTOR", "Substation Companion Ready", body, CyanColor, true);
+                string body = LocalizationManager.Format("drone.sandbox.body",
+                    busA.VoltageKv.ToString("F2"), busA.VoltagePu.ToString("F3"),
+                    busB.VoltageKv.ToString("F2"), busB.VoltagePu.ToString("F3"),
+                    engine.CirculatingCurrentAmps.ToString("F1"));
+                OnDialogueUpdated?.Invoke(
+                    LocalizationManager.Get("drone.badge.proctor"),
+                    LocalizationManager.Get("drone.sandbox.title"),
+                    body, CyanColor, true);
                 return;
             }
 
-            string labBadge = $"LAB PROCTOR — {lab.ActiveLabTitle.ToUpperInvariant()}";
+            string labBadge = LocalizationManager.Format("drone.badge.lab",
+                LocalizationManager.GetLabTitle(lab.ActiveScenario, lab.ActiveLabTitle).ToUpperInvariant());
             if (lab.IsLabComplete)
             {
                 const string completeKey = "lab_complete";
@@ -1008,9 +1063,8 @@ namespace SELab.World
                     voicePlayer?.PlayClip(completeKey);
                 }
 
-                string doneBody = $"All steps completed cleanly with {lab.SafetyViolations} safety violation(s). " +
-                                  "Press [F1] to choose the next EE Lab or [G] for the Switchyard Tour.";
-                OnDialogueUpdated?.Invoke(labBadge, "LAB COMPLETE!", doneBody, GreenColor, true);
+                string doneBody = LocalizationManager.Format("drone.lab_complete_body", lab.SafetyViolations);
+                OnDialogueUpdated?.Invoke(labBadge, LocalizationManager.Get("drone.lab_complete_title"), doneBody, GreenColor, true);
                 return;
             }
 
@@ -1027,16 +1081,17 @@ namespace SELab.World
                 voicePlayer?.PlayClip(labClipId);
             }
 
-            string stepTitle = $"Step {lab.CurrentStepIndex + 1}/{lab.Steps.Count}: {step.Title}";
-            string hintBody = $"{step.Hint}\nFollow the cyan pointer beam toward {step.FocusDeviceId}.";
+            string stepTitle = $"{lab.CurrentStepIndex + 1}/{lab.Steps.Count}: {LocalizationManager.GetLabStepTitle(step.StepId, step.Title)}";
+            string hintBody = $"{LocalizationManager.GetLabStepHint(step.StepId, step.Hint)}\n→ {step.FocusDeviceId}";
             OnDialogueUpdated?.Invoke(labBadge, stepTitle, hintBody, CyanColor, true);
         }
 
         private string BuildTourStopBody(TourStop stop)
         {
+            string takeaway = stop.LocalizedTakeaway;
             if (substationController == null)
             {
-                return stop.Takeaway;
+                return takeaway;
             }
 
             SubstationEngine engine = substationController.Engine;
@@ -1044,32 +1099,34 @@ namespace SELab.World
 
             if (string.Equals(id, "ControlPanel_4_Protection", StringComparison.Ordinal))
             {
-                string dcStr = engine.IsDcControlPowerAvailable ? "125 V DC OK" : "125 V DC LOST";
-                string chgStr = engine.IsBatteryChargerEnergized ? "Charger ON" : "Charger OFF";
+                string dcStr = LocalizationManager.Get(engine.IsDcControlPowerAvailable ? "drone.tour.dc_ok" : "drone.tour.dc_lost");
+                string chgStr = LocalizationManager.Get(engine.IsBatteryChargerEnergized ? "drone.tour.chg_on" : "drone.tour.chg_off");
                 int unacked = CountUnackedAlarms(engine.Annunciator);
-                return $"Live Status: {dcStr} | {chgStr} | Unacked Alarms: {unacked}.\n{stop.Takeaway}";
+                return $"{LocalizationManager.Format("drone.tour.live.panel4", dcStr, chgStr, unacked)}\n{takeaway}";
             }
 
             if (string.Equals(id, "RelayRacks_West", StringComparison.Ordinal))
             {
-                string dcStr = engine.IsDcControlPowerAvailable ? "DC Healthy (Green LED)" : "DC Lost (LEDs Dark)";
+                string dcStr = LocalizationManager.Get(engine.IsDcControlPowerAvailable ? "drone.tour.racks_dc_ok" : "drone.tour.racks_dc_lost");
                 int unacked = CountUnackedAlarms(engine.Annunciator);
-                return $"Live Status: {dcStr} | Unacked Targets: {unacked}.\n{stop.Takeaway}";
+                return $"{LocalizationManager.Format("drone.tour.live.racks", dcStr, unacked)}\n{takeaway}";
             }
 
             if (string.Equals(id, "BatteryCharger_125V", StringComparison.Ordinal))
             {
-                string mode = engine.IsBatteryChargerEnergized ? "FLOAT CHARGE (AC OK)" : "ON BATTERY / AC FAIL";
-                string dcStr = engine.TryGetSwitch("DC-MAIN", out SwitchDevice dcSw) ? dcSw.State.ToString() : "Closed";
-                return $"Live Status: {mode} | DC-MAIN: {dcStr}.\n{stop.Takeaway}";
+                string mode = LocalizationManager.Get(engine.IsBatteryChargerEnergized ? "drone.tour.charger_float" : "drone.tour.charger_batt");
+                string dcStr = engine.TryGetSwitch("DC-MAIN", out SwitchDevice dcSw)
+                    ? LocalizationManager.TranslateSwitchState(dcSw.State)
+                    : LocalizationManager.Get("state.closed");
+                return $"{LocalizationManager.Format("drone.tour.live.charger", mode, dcStr)}\n{takeaway}";
             }
 
             if (string.Equals(id, "AuxTx_13kV", StringComparison.Ordinal))
             {
                 if (engine.TryGetNode("NODE_F4_AUX", out BusNode auxNode))
                 {
-                    string chgStr = engine.IsBatteryChargerEnergized ? "Charger ON" : "Charger OFF";
-                    return $"Aux Feed: {auxNode.State} ({auxNode.VoltageKv:F2} kV) | {chgStr}.\n{stop.Takeaway}";
+                    string chgStr = LocalizationManager.Get(engine.IsBatteryChargerEnergized ? "drone.tour.chg_on" : "drone.tour.chg_off");
+                    return $"{LocalizationManager.Format("drone.tour.live.aux", FormatDroneEnergizationState(auxNode.State), auxNode.VoltageKv.ToString("F2"), chgStr)}\n{takeaway}";
                 }
             }
 
@@ -1077,31 +1134,75 @@ namespace SELab.World
             {
                 if (engine.TryGetSwitch("52-F3", out SwitchDevice f3Sw) && engine.TryGetNode("BUS_B_13KV", out BusNode busB))
                 {
-                    return $"52-F3: {f3Sw.State} | Bus B: {busB.VoltageKv:F2} kV ({busB.VoltagePu:F3} pu).\n{stop.Takeaway}";
+                    return $"{LocalizationManager.Format("drone.tour.live.capbank", LocalizationManager.TranslateSwitchState(f3Sw.State), busB.VoltageKv.ToString("F2"), busB.VoltagePu.ToString("F3"))}\n{takeaway}";
                 }
             }
 
             if (engine.TryGetTransformer(id, out TransformerDevice xfmr))
             {
                 string extra = string.Equals(id, "TR-2", StringComparison.Ordinal) && engine.TryGetSwitch("89-L2", out SwitchDevice swL2)
-                    ? $" | 89-L2 Temp: {swL2.TemperatureC:F1} C"
+                    ? LocalizationManager.Format("drone.tour.live.tr2_extra", swL2.TemperatureC.ToString("F1"))
                     : string.Empty;
-                return $"{xfmr.Nameplate.RatedPowerOrCurrent}, {xfmr.Nameplate.ImpedanceSpec} | Load: {xfmr.LoadingPercent:F1}% ({xfmr.ActivePowerMw:F2} MW, {xfmr.ReactivePowerMvar:F2} Mvar) | Tap {xfmr.TapPosition:+#;-#;0} | Hot-Spot: {xfmr.HotSpotTemperatureC:F1} C{extra}.\n{stop.Takeaway}";
+                string line = LocalizationManager.Format("drone.tour.live.xfmr",
+                    xfmr.RatedPowerMva.ToString("0.#"),
+                    xfmr.ImpedancePercent.ToString("0.#"),
+                    xfmr.LoadingPercent.ToString("F1"),
+                    xfmr.ActivePowerMw.ToString("F2"),
+                    xfmr.ReactivePowerMvar.ToString("F2"),
+                    xfmr.TapPosition.ToString("+#;-#;0"),
+                    xfmr.HotSpotTemperatureC.ToString("F1"),
+                    extra);
+                return $"{line}\n{takeaway}";
             }
 
             if (engine.TryGetSwitch(id, out SwitchDevice sw))
             {
-                string loto = sw.IsLockedOut ? " | LOTO LOCKED" : string.Empty;
-                string mode = sw.SupportsRemoteControl ? $" [{sw.ControlMode}]" : string.Empty;
-                return $"{sw.Nameplate.RatedVoltage} | {sw.Nameplate.RatedPowerOrCurrent} | Live: {sw.State}{mode}{loto}, {sw.CurrentAmps:F1} A, {sw.TemperatureC:F1} C.\n{stop.Takeaway}";
+                string nominalKv = engine.TryGetNode(sw.FromNodeId, out BusNode fromNode)
+                    ? fromNode.NominalVoltageKv.ToString("0.#")
+                    : "0";
+                string loto = sw.IsLockedOut ? LocalizationManager.Get("drone.live_loto") : string.Empty;
+                string mode = sw.SupportsRemoteControl
+                    ? $" [{LocalizationManager.Get(sw.ControlMode == ControlMode.Remote ? "drone.mode.remote" : "drone.mode.local")}]"
+                    : string.Empty;
+                string line = LocalizationManager.Format("drone.tour.live.switch",
+                    nominalKv,
+                    sw.RatedCurrentAmps.ToString("0"),
+                    LocalizationManager.TranslateSwitchState(sw.State),
+                    mode,
+                    loto,
+                    sw.CurrentAmps.ToString("F1"),
+                    sw.TemperatureC.ToString("F1"));
+                return $"{line}\n{takeaway}";
             }
 
             if (engine.TryGetNode(id, out BusNode node))
             {
-                return $"Nominal {node.NominalVoltageKv:F1} kV | Live: {node.State} | {node.VoltageKv:F2} kV ({node.VoltagePu:F3} pu) | Phase A: {node.VoltagePhasor.PhaseAAngleDeg:F1} deg.\n{stop.Takeaway}";
+                string line = LocalizationManager.Format("drone.tour.live.node",
+                    node.NominalVoltageKv.ToString("F1"),
+                    FormatDroneEnergizationState(node.State),
+                    node.VoltageKv.ToString("F2"),
+                    node.VoltagePu.ToString("F3"),
+                    node.VoltagePhasor.PhaseAAngleDeg.ToString("F1"));
+                return $"{line}\n{takeaway}";
             }
 
-            return stop.Takeaway;
+            return takeaway;
+        }
+
+        private static string FormatDroneEnergizationState(EnergizationState state)
+        {
+            switch (state)
+            {
+                case EnergizationState.Energized69kV:
+                    return LocalizationManager.Get("drone.state.energized_69kv");
+                case EnergizationState.Energized13kV:
+                    return LocalizationManager.Get("drone.state.energized_13kv");
+                case EnergizationState.Grounded:
+                    return LocalizationManager.Get("drone.state.grounded");
+                case EnergizationState.DeEnergized:
+                default:
+                    return LocalizationManager.Get("drone.state.deenergized");
+            }
         }
 
         private void UpdateHoverBobAndAudio()
@@ -1557,27 +1658,27 @@ namespace SELab.World
             string r = result.Reason ?? string.Empty;
             if (r.IndexOf("ANSI 25", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return "ANSI 25 Synchrocheck blocked 52-T because Bus A and Bus B voltages differ by more than 3.5%. Match TR-1 and TR-2 OLTC taps on Panels 1 & 2 first.";
+                return LocalizationManager.Get("drone.interlock.ansi25");
             }
             if (r.IndexOf("LOTO", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return $"A personal LOTO padlock is securing {result.DeviceId}. Remove the padlock with [L] in the yard before operating this switch.";
+                return LocalizationManager.Format("drone.interlock.loto", result.DeviceId);
             }
             if (r.IndexOf("Local", StringComparison.OrdinalIgnoreCase) >= 0 || r.IndexOf("Remote", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return $"{result.DeviceId} is in the wrong Local/Remote control mode for where you operated it. Toggle [M] at the breaker or click REM/LOC on its panel.";
+                return LocalizationManager.Format("drone.interlock.mode", result.DeviceId);
             }
             if (r.IndexOf("125 V DC", StringComparison.OrdinalIgnoreCase) >= 0 || r.IndexOf("DC-MAIN", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return "125 V DC auxiliary control power is dead (DC-MAIN is open), so breaker trip/close coils cannot energize. Close DC-MAIN on Panel 3 or the East battery wall.";
+                return LocalizationManager.Get("drone.interlock.dc_lost");
             }
             if (r.IndexOf("load", StringComparison.OrdinalIgnoreCase) >= 0 || r.IndexOf("breaker", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return $"Air-break disconnectors cannot interrupt load current without an arc flash! Open the series circuit breaker first before operating {result.DeviceId}.";
+                return LocalizationManager.Format("drone.interlock.load_break", result.DeviceId);
             }
 
             return string.IsNullOrEmpty(r)
-                ? $"Safety interlock prevented switching {result.DeviceId}."
+                ? LocalizationManager.Format("drone.interlock.generic", result.DeviceId)
                 : r;
         }
 
@@ -1586,22 +1687,22 @@ namespace SELab.World
             switch (tile.AnsiCode)
             {
                 case "50/51":
-                    return "Instantaneous/time overcurrent relay tripped the faulted bay. Clear the fault and inspect the breaker before reclosing.";
+                    return LocalizationManager.Get("drone.alarm.5051");
                 case "87T":
-                    return "Transformer differential protection (87T) tripped both HV and LV breakers due to an internal winding fault. Isolate and lock out the unit.";
+                    return LocalizationManager.Get("drone.alarm.87t");
                 case "63":
-                    return "Buchholz gas/pressure relay (63) detected overheating or internal gas accumulation. Check transformer loading and hot-spot temperature.";
+                    return LocalizationManager.Get("drone.alarm.63");
                 case "25":
-                    return "Synchrocheck (ANSI 25) detected excessive voltage difference across 52-T. Align TR-1 and TR-2 OLTC taps within 2 steps.";
+                    return LocalizationManager.Get("drone.alarm.25");
                 case "27":
-                    return "Bus undervoltage (< 0.92 pu) detected. Raise OLTC taps or switch in the 52-F3 capacitor bank to support bus voltage.";
+                    return LocalizationManager.Get("drone.alarm.27");
                 case "59":
-                    return "Bus overvoltage (> 1.06 pu) detected. Step OLTC taps down or open capacitor bank 52-F3.";
+                    return LocalizationManager.Get("drone.alarm.59");
                 case "72":
-                    return "125 V DC station battery bus lost! Breaker trip/close coils are dead until DC-MAIN is closed.";
+                    return LocalizationManager.Get("drone.alarm.72");
                 default:
                     return string.IsNullOrEmpty(tile.DetailMessage)
-                        ? "Relay alarm active. Review Panel 4 annunciator tiles and click ACK ALARMS once acknowledged."
+                        ? LocalizationManager.Get("drone.alarm.generic")
                         : tile.DetailMessage;
             }
         }

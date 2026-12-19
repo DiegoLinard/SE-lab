@@ -25,6 +25,7 @@ namespace SELab.UI
         private InputAction _closeAction;
         private bool _isOpen;
         private int _openedFrame = -1;
+        private EquipmentNameplate _currentNameplate;
 
         public bool IsOpen => _isOpen;
         public int LastClosedFrame { get; private set; } = -1;
@@ -64,10 +65,13 @@ namespace SELab.UI
             {
                 playerInteractor.OnInspectNameplate += Open;
             }
+
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             _closeAction?.Disable();
             if (playerInteractor != null)
             {
@@ -127,24 +131,8 @@ namespace SELab.UI
                 return;
             }
 
-            if (titleText != null)
-            {
-                titleText.text = $"NAMEPLATE — {nameplate.EquipmentId} ({nameplate.DisplayName})";
-            }
-
-            if (specsText != null)
-            {
-                specsText.text =
-                    $"ANSI Device Code:  {nameplate.AnsiCode}\n" +
-                    $"Rated Voltage:     {nameplate.RatedVoltage}\n" +
-                    $"Rating:            {nameplate.RatedPowerOrCurrent}\n" +
-                    $"Impedance / Type:  {nameplate.ImpedanceSpec}";
-            }
-
-            if (noteText != null)
-            {
-                noteText.text = $"Engineering Note:\n{nameplate.EngineeringNote}";
-            }
+            _currentNameplate = nameplate;
+            RenderNameplate(nameplate);
 
             _isOpen = true;
             _openedFrame = Time.frameCount;
@@ -167,6 +155,33 @@ namespace SELab.UI
 
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            if (_isOpen && _currentNameplate != null)
+            {
+                RenderNameplate(_currentNameplate);
+            }
+        }
+
+        private void RenderNameplate(EquipmentNameplate nameplate)
+        {
+            if (titleText != null)
+            {
+                titleText.text = LocalizationManager.Format("modal.np.title", nameplate.EquipmentId, nameplate.DisplayName);
+            }
+
+            if (specsText != null)
+            {
+                specsText.text = LocalizationManager.Format("modal.np.specs",
+                    nameplate.AnsiCode, nameplate.RatedVoltage, nameplate.RatedPowerOrCurrent, nameplate.ImpedanceSpec);
+            }
+
+            if (noteText != null)
+            {
+                noteText.text = LocalizationManager.Format("modal.np.note", nameplate.EngineeringNote);
+            }
         }
 
         public void Close()

@@ -1,0 +1,1840 @@
+{
+  "entries": [
+    {
+      "key": "lang.btn.enus",
+      "value": "Idioma: Português (Mudar para EN)"
+    },
+    {
+      "key": "lang.btn.ptbr",
+      "value": "Idioma: Português (Mudar para EN)"
+    },
+    {
+      "key": "state.closed",
+      "value": "FECHADO"
+    },
+    {
+      "key": "state.open",
+      "value": "ABERTO"
+    },
+    {
+      "key": "state.locked",
+      "value": "BLOQUEADO"
+    },
+    {
+      "key": "state.cls_short",
+      "value": "FEC"
+    },
+    {
+      "key": "state.opn_short",
+      "value": "ABE"
+    },
+    {
+      "key": "state.energized_69kv",
+      "value": "ENERGIZADO 69 kV"
+    },
+    {
+      "key": "state.energized_13kv",
+      "value": "ENERGIZADO 13,8 kV"
+    },
+    {
+      "key": "state.deenergized",
+      "value": "DESENERGIZADO"
+    },
+    {
+      "key": "state.grounded",
+      "value": "ATERRADO"
+    },
+    {
+      "key": "state.rem",
+      "value": "REM"
+    },
+    {
+      "key": "state.loc",
+      "value": "LOC"
+    },
+    {
+      "key": "state.man",
+      "value": "MAN"
+    },
+    {
+      "key": "state.yes",
+      "value": "Sim"
+    },
+    {
+      "key": "state.no",
+      "value": "Não"
+    },
+    {
+      "key": "menu.title",
+      "value": "SE-Lab 69/13,8 kV"
+    },
+    {
+      "key": "menu.subtitle",
+      "value": "Laboratório Virtual de Subestação Elétrica\nPátio Duplo Transformador • Proteção • Diagnóstico"
+    },
+    {
+      "key": "menu.btn.tour",
+      "value": "INICIAR TOUR GUIADO (17 PARADAS)"
+    },
+    {
+      "key": "menu.btn.labs",
+      "value": "LABORATÓRIOS ESTRUTURADOS (1–4)"
+    },
+    {
+      "key": "menu.btn.sandbox",
+      "value": "MODO LIVRE (SANDBOX)"
+    },
+    {
+      "key": "menu.btn.controls",
+      "value": "CONTROLES E SEGURANÇA"
+    },
+    {
+      "key": "menu.btn.quit",
+      "value": "SAIR"
+    },
+    {
+      "key": "menu.btn.back",
+      "value": "VOLTAR [Esc]"
+    },
+    {
+      "key": "menu.btn.close",
+      "value": "FECHAR [Esc]"
+    },
+    {
+      "key": "menu.controls.title",
+      "value": "CONTROLES E REFERÊNCIA DE SEGURANÇA"
+    },
+    {
+      "key": "menu.controls.body",
+      "value": "MOVIMENTAÇÃO E INSPEÇÃO\n  [WASD] Andar   [Shift] Correr   [Mouse] Olhar   [E / LMB] Operar / Foco no Painel   [I] Placa   [H] Rótulos\n\nFERRAMENTAS DE CAMPO E DIAGNÓSTICO\n  [1] Mãos   [2] Bastão de Manobra (Detector de Tensão)   [Tab / 3] Diagrama Unifilar 2D\n  [4] Termografia IR   [5] Sonda Fasorial Trifásica   [X] Raio-X de Energização\n\nBLOQUEIO LOTO E LABORATÓRIOS\n  [L] Aplicar / Remover Cadeado LOTO   [M] Alternar Local / Remoto   [F1] Seletor de Laboratórios\n\nDRONE GUIA INTERATIVO\n  [T] Chamar / Dispensar   [G] Tour Guiado / Tutor   [N] Próxima Parada   [R] Repetir / Dica   [Q] Perguntar ao Drone\n\nSISTEMA\n  [Esc] Sair do Modo Foco / Fechar Janela / Menu de Pausa e Configurações"
+    },
+    {
+      "key": "pause.title",
+      "value": "PAUSADO — CONFIGURAÇÕES E SESSÃO"
+    },
+    {
+      "key": "pause.btn.resume",
+      "value": "CONTINUAR [Esc]"
+    },
+    {
+      "key": "pause.label.sens",
+      "value": "Sensibilidade do Mouse"
+    },
+    {
+      "key": "pause.label.vol",
+      "value": "Volume Geral"
+    },
+    {
+      "key": "pause.label.voice",
+      "value": "Voz do Drone"
+    },
+    {
+      "key": "pause.btn.reset",
+      "value": "REINICIAR SUBESTAÇÃO"
+    },
+    {
+      "key": "pause.btn.menu",
+      "value": "VOLTAR AO MENU PRINCIPAL"
+    },
+    {
+      "key": "pause.btn.quit",
+      "value": "SAIR"
+    },
+    {
+      "key": "hud.tool.hands",
+      "value": "[1] Mãos"
+    },
+    {
+      "key": "hud.tool.hotstick",
+      "value": "[2] Bastão de Manobra"
+    },
+    {
+      "key": "hud.tool.thermal",
+      "value": "[4] Termografia IR"
+    },
+    {
+      "key": "hud.tool.phasor",
+      "value": "[5] Fasorial"
+    },
+    {
+      "key": "hud.on",
+      "value": "LIGADO"
+    },
+    {
+      "key": "hud.off",
+      "value": "DESLIGADO"
+    },
+    {
+      "key": "hud.off_bypassed",
+      "value": "DESLIGADO (BYPASS)"
+    },
+    {
+      "key": "hud.statusbar",
+      "value": "SE-Lab 69/13,8 kV   |   Ferramenta: {0}   |   Raio-X [X]: {1}   |   Intertravamentos: {2}\nTeclas: [1] Mãos  [2] Bastão  [Tab/3] Unifilar  [4] Termografia IR  [5] Fasorial  [F1] Labs  [L] LOTO  [M] Loc/Rem  [I] Placa  [T] Drone  [Q] Perguntar ao Drone"
+    },
+    {
+      "key": "hud.focus_prompt",
+      "value": "MODO FOCO — Clique nos controles do painel  |  [Esc / Botão Dir.] Sair"
+    },
+    {
+      "key": "hud.toast.xray_on",
+      "value": "Raio-X de Engenharia: LIGADO (Vermelho=69kV, Âmbar=13,8kV, Azul=Morto, Verde=Terra)"
+    },
+    {
+      "key": "hud.toast.xray_off",
+      "value": "Raio-X de Engenharia: DESLIGADO"
+    },
+    {
+      "key": "hud.toast.interlocks_on",
+      "value": "Intertravamentos ATIVADOS (Modo Seguro)"
+    },
+    {
+      "key": "hud.toast.interlocks_off",
+      "value": "AVISO: Intertravamentos EM BYPASS (Modo Livre)"
+    },
+    {
+      "key": "hud.toast.reset",
+      "value": "Subestação reiniciada para o estado normal energizado"
+    },
+    {
+      "key": "hud.toast.vdet_69",
+      "value": "BASTÃO DE MANOBRA [{0}]: VIVO 69 kV — PERIGO!"
+    },
+    {
+      "key": "hud.toast.vdet_13",
+      "value": "BASTÃO DE MANOBRA [{0}]: VIVO 13,8 kV — PERIGO!"
+    },
+    {
+      "key": "hud.toast.vdet_gnd",
+      "value": "BASTÃO DE MANOBRA [{0}]: MORTO / ATERRADO (0 V)"
+    },
+    {
+      "key": "hud.toast.vdet_dead",
+      "value": "BASTÃO DE MANOBRA [{0}]: DESENERGIZADO (0 V)"
+    },
+    {
+      "key": "hud.alarm.prefix",
+      "value": "ALARME: {0}"
+    },
+    {
+      "key": "hud.alarm.dc_lost",
+      "value": "125 Vcc PERDIDO — BOBINAS DOS DISJUNTORES MORTAS"
+    },
+    {
+      "key": "hud.alarm.overload",
+      "value": "{0} SOBRECARGA ({1}%)"
+    },
+    {
+      "key": "hud.alarm.hotspot",
+      "value": "{0} PONTO QUENTE {1}°C"
+    },
+    {
+      "key": "prompt.test_voltage",
+      "value": "[Clique / E] Testar Tensão ({0})  |  [I] Placa"
+    },
+    {
+      "key": "prompt.ir_scan",
+      "value": "[TERMOGRAFIA IR] {0}  |  [I] Placa"
+    },
+    {
+      "key": "prompt.phasor_pin",
+      "value": "[Clique / E] Fixar/Soltar Fasorial ({0})  |  [I] Placa"
+    },
+    {
+      "key": "prompt.switch_open",
+      "value": "Abrir"
+    },
+    {
+      "key": "prompt.switch_close",
+      "value": "Fechar"
+    },
+    {
+      "key": "prompt.switch_action",
+      "value": "[Clique / E] {0} {1} ({2}){3}{4}  |  [L] LOTO{5}  [I] Placa"
+    },
+    {
+      "key": "prompt.mode_hint",
+      "value": "  [M] Loc/Rem"
+    },
+    {
+      "key": "prompt.xfmr",
+      "value": "{0}: Tap {1} | {2} MVA ({3}%){4}  |  [I] Placa"
+    },
+    {
+      "key": "prompt.xfmr_inspect",
+      "value": "[I] Inspecionar Placa de {0}"
+    },
+    {
+      "key": "prompt.overload_tag",
+      "value": " [SOBRECARGA!]"
+    },
+    {
+      "key": "prompt.panel_focus",
+      "value": "[Clique / E] Operar {0} (Modo Foco)"
+    },
+    {
+      "key": "panel.1.title",
+      "value": "PAINEL 1 (VÃO 1 E BARRA A)"
+    },
+    {
+      "key": "panel.2.title",
+      "value": "PAINEL 2 (VÃO 2 E BARRA B)"
+    },
+    {
+      "key": "panel.3.title",
+      "value": "PAINEL 3 — INTERLIGAÇÃO, 125 Vcc E SEGURANÇA"
+    },
+    {
+      "key": "panel.4.title",
+      "value": "PAINEL 4 — PROTEÇÃO ANSI E ANUNCIADOR"
+    },
+    {
+      "key": "panel.btn.close",
+      "value": "FECHAR"
+    },
+    {
+      "key": "panel.btn.trip",
+      "value": "ABRIR"
+    },
+    {
+      "key": "panel.btn.reset_station",
+      "value": "REINICIAR SUBESTAÇÃO"
+    },
+    {
+      "key": "panel.btn.ack",
+      "value": "RECONHECER ALARMES"
+    },
+    {
+      "key": "panel.btn.reset_targets",
+      "value": "REPOR BANDEIRAS"
+    },
+    {
+      "key": "panel.btn.clear_faults",
+      "value": "LIMPAR FALTAS"
+    },
+    {
+      "key": "panel.interlocks.on",
+      "value": "INTERTRAV.: LIGADO (SEGURO)"
+    },
+    {
+      "key": "panel.interlocks.off",
+      "value": "INTERTRAV.: DESLIG. (BYPASS)"
+    },
+    {
+      "key": "panel.tap",
+      "value": "TAP: {0} ({1}%)"
+    },
+    {
+      "key": "panel.row.52_f1",
+      "value": "52-F1 (Urbano)"
+    },
+    {
+      "key": "panel.row.52_f2",
+      "value": "52-F2 (Ind.)"
+    },
+    {
+      "key": "panel.row.52_f3",
+      "value": "52-F3 (Capacitor)"
+    },
+    {
+      "key": "panel.row.52_f4",
+      "value": "52-F4 (Auxiliar)"
+    },
+    {
+      "key": "panel.row.52_t",
+      "value": "52-T (Interligação)"
+    },
+    {
+      "key": "panel.row.dc_main",
+      "value": "DC-MAIN (125 Vcc)"
+    },
+    {
+      "key": "panel.dc_ok",
+      "value": "125 Vcc OK"
+    },
+    {
+      "key": "panel.dc_lost",
+      "value": "125 Vcc PERDIDO — BOBINAS MORTAS"
+    },
+    {
+      "key": "panel.chg_on",
+      "value": "CARREGADOR CA LIGADO (52-F4)"
+    },
+    {
+      "key": "panel.chg_off",
+      "value": "CARREGADOR CA DESL. (NA BATERIA)"
+    },
+    {
+      "key": "panel.banner.normal",
+      "value": "STATUS NORMAL — 125 Vcc OK  |  I_circ PARALELO: 0,0 A"
+    },
+    {
+      "key": "panel.banner.dc_lost",
+      "value": "ALARME: 125 Vcc PERDIDO — BOBINAS 52-* MORTAS"
+    },
+    {
+      "key": "panel.banner.overload",
+      "value": "ALARME: SOBRECARGA NO TRAFO (>100% MVA) — ALIVIE CARGA OU FECHE 52-F3"
+    },
+    {
+      "key": "panel.banner.icirc",
+      "value": "AVISO: DIVERGÊNCIA DE TAP EM PARALELO — I_circ = {0} A"
+    },
+    {
+      "key": "panel.sync_in",
+      "value": "EM SINCRONISMO (52-T LIBERADO)"
+    },
+    {
+      "key": "panel.sync_out",
+      "value": "FORA DE SINCRONISMO (52-T BLOQUEADO)"
+    },
+    {
+      "key": "panel.sync_line",
+      "value": "SINCRONISMO ANSI 25 (BARRA A x B): ΔV = {0}%  —  {1}"
+    },
+    {
+      "key": "alarm.ALM_50_51",
+      "value": "SOBRECORRENTE"
+    },
+    {
+      "key": "alarm.ALM_87T_TR1",
+      "value": "DIFERENCIAL TR-1"
+    },
+    {
+      "key": "alarm.ALM_87T_TR2",
+      "value": "DIFERENCIAL TR-2"
+    },
+    {
+      "key": "alarm.ALM_63_TR1",
+      "value": "BUCHHOLZ TR-1"
+    },
+    {
+      "key": "alarm.ALM_63_TR2",
+      "value": "BUCHHOLZ TR-2"
+    },
+    {
+      "key": "alarm.ALM_27_UV",
+      "value": "SUBTENSÃO BARRA"
+    },
+    {
+      "key": "alarm.ALM_59_OV",
+      "value": "SOBRETENSÃO BARRA"
+    },
+    {
+      "key": "alarm.ALM_25_SYNC",
+      "value": "BLOQ. SINCRONISMO"
+    },
+    {
+      "key": "alarm.ALM_DC_FAIL",
+      "value": "FALHA 125 Vcc"
+    },
+    {
+      "key": "alarm.ALM_OVLD",
+      "value": "SOBRECARGA TRAFO"
+    },
+    {
+      "key": "sld.title",
+      "value": "TABLET DE CAMPO — DIAGRAMA UNIFILAR 69/13,8 kV (TELEMETRIA)"
+    },
+    {
+      "key": "sld.close",
+      "value": "FECHAR [Tab / Esc]"
+    },
+    {
+      "key": "sld.inspector.title",
+      "value": "INSPETOR DE TELEMETRIA"
+    },
+    {
+      "key": "sld.inspector.empty",
+      "value": "Clique em qualquer barramento, disjuntor, seccionadora ou transformador no diagrama unifilar."
+    },
+    {
+      "key": "sld.inspector.xfmr",
+      "value": "TRANSFORMADOR — {0}"
+    },
+    {
+      "key": "sld.inspector.switch",
+      "value": "CHAVE / DISJUNTOR — {0}"
+    },
+    {
+      "key": "sld.inspector.bus",
+      "value": "BARRAMENTO — {0}"
+    },
+    {
+      "key": "thermal.badge",
+      "value": "TERMOGRAFIA IR [FLIR IRONBOW]"
+    },
+    {
+      "key": "thermal.ambient",
+      "value": "SUPERFÍCIE AMBIENTE"
+    },
+    {
+      "key": "thermal.spot",
+      "value": "PONTO IR: {0}   |   {1} °C"
+    },
+    {
+      "key": "thermal.hotspot",
+      "value": "PONTO QUENTE DETECTADO: {0} ({1} °C)"
+    },
+    {
+      "key": "thermal.xfmr_hotspot",
+      "value": "{0} (Ponto Quente)"
+    },
+    {
+      "key": "phasor.header",
+      "value": "SONDA FASORIAL TRIFÁSICA  {0}"
+    },
+    {
+      "key": "phasor.pinned",
+      "value": "[FIXADA — LMB/E Soltar]"
+    },
+    {
+      "key": "phasor.live",
+      "value": "[AO VIVO — LMB/E Fixar]"
+    },
+    {
+      "key": "phasor.lead",
+      "value": "ADIANT."
+    },
+    {
+      "key": "phasor.lag",
+      "value": "ATRAS."
+    },
+    {
+      "key": "phasor.target_empty",
+      "value": "Alvo: (Aponte para barramento, chave ou transformador)\nV_LL:   0,000 kV (0,000 pu)\nI_RMS:  0,0 A   |   Freq: 0,00 Hz\nFP:     --      |   Va: --   Ia: --"
+    },
+    {
+      "key": "phasor.readout",
+      "value": "Alvo: {0}   |   Freq: {1}\nV_LL:   {2} kV ({3} pu)   |   I_RMS: {4} A\nFP:     {5}   |   Va: {6}   |   Ia: {7}"
+    },
+    {
+      "key": "modal.np.title",
+      "value": "PLACA DE DADOS — {0} ({1})"
+    },
+    {
+      "key": "modal.np.specs",
+      "value": "Código ANSI:       {0}\nTensão Nominal:    {1}\nCapacidade:        {2}\nImpedância / Tipo: {3}"
+    },
+    {
+      "key": "modal.np.note",
+      "value": "Nota de Engenharia:\n{0}"
+    },
+    {
+      "key": "modal.np.close",
+      "value": "FECHAR [I / Esc]"
+    },
+    {
+      "key": "modal.fr.title",
+      "value": "RELATÓRIO DE FALTA — {0}"
+    },
+    {
+      "key": "modal.fr.details",
+      "value": "Dispositivo:        {0} (-> {1})\nLocal da Falta:     {2}\nCorrente de Falta:  {3} kA\nDisjuntores Atuados:{4}"
+    },
+    {
+      "key": "modal.fr.postmortem",
+      "value": "Análise Pós-Falta:\n{0}"
+    },
+    {
+      "key": "modal.fr.reset",
+      "value": "REINICIAR SUBESTAÇÃO"
+    },
+    {
+      "key": "modal.fr.dismiss",
+      "value": "FECHAR (MANTER DESARMADO)"
+    },
+    {
+      "key": "modal.fr.none",
+      "value": "Nenhum"
+    },
+    {
+      "key": "lab.modal.title",
+      "value": "SELECIONAR LABORATÓRIO [F1]"
+    },
+    {
+      "key": "lab.modal.close",
+      "value": "FECHAR [F1 / Esc]"
+    },
+    {
+      "key": "lab.sandbox.title",
+      "value": "Modo Livre (Operação Aberta)"
+    },
+    {
+      "key": "lab.sandbox.btn",
+      "value": "MODO LIVRE — Operação Aberta da Subestação"
+    },
+    {
+      "key": "lab.1.title",
+      "value": "Lab 1 — Isolamento N-1 e Aterramento Seguro (TR-1)"
+    },
+    {
+      "key": "lab.2.title",
+      "value": "Lab 2 — Regulação de Tensão e Fator de Potência"
+    },
+    {
+      "key": "lab.3.title",
+      "value": "Lab 3 — Caça a Falhas Térmicas e de Proteção"
+    },
+    {
+      "key": "lab.4.title",
+      "value": "Lab 4 — Paralelismo e Sincronismo (ANSI 25)"
+    },
+    {
+      "key": "lab.checklist.complete_suffix",
+      "value": " — CONCLUÍDO!"
+    },
+    {
+      "key": "lab.checklist.violations",
+      "value": "Violações de Segurança: {0}"
+    },
+    {
+      "key": "lab.checklist.all_done",
+      "value": "TODOS OS OBJETIVOS CONCLUÍDOS! Pressione [F1] para o próximo lab."
+    },
+    {
+      "key": "lab.checklist.hint",
+      "value": "Dica: {0}"
+    },
+    {
+      "key": "lab.step.L1_TIE.title",
+      "value": "Fechar Disjuntor de Interligação 52-T"
+    },
+    {
+      "key": "lab.step.L1_TIE.hint",
+      "value": "Use o Painel 3 na Casa de Comando para fechar 52-T (transferência N-1)."
+    },
+    {
+      "key": "lab.step.L1_BRK.title",
+      "value": "Abrir 52-T1 e 52-L1"
+    },
+    {
+      "key": "lab.step.L1_BRK.hint",
+      "value": "Use o Painel 1 na Casa de Comando para abrir 52-T1 e 52-L1."
+    },
+    {
+      "key": "lab.step.L1_DISC.title",
+      "value": "Abrir Chave Seccionadora 89-L1 no Pátio"
+    },
+    {
+      "key": "lab.step.L1_DISC.hint",
+      "value": "Vá ao Vão 1 e pressione [E] em 89-L1 para criar abertura visível."
+    },
+    {
+      "key": "lab.step.L1_LOTO.title",
+      "value": "Aplicar Cadeado LOTO em 89-L1"
+    },
+    {
+      "key": "lab.step.L1_LOTO.hint",
+      "value": "Aponte para 89-L1 aberta e pressione [L] para aplicar o bloqueio LOTO."
+    },
+    {
+      "key": "lab.step.L1_DEAD.title",
+      "value": "Verificar Ausência de Tensão em NODE_TR1_HV"
+    },
+    {
+      "key": "lab.step.L1_DEAD.hint",
+      "value": "Equipe o Bastão de Manobra [2] e teste NODE_TR1_HV (0 V)."
+    },
+    {
+      "key": "lab.step.L1_GND.title",
+      "value": "Fechar Chave de Aterramento 89G-HV1"
+    },
+    {
+      "key": "lab.step.L1_GND.hint",
+      "value": "Volte para Mãos [1] e feche 89G-HV1 para aterrar o lado AT de TR-1."
+    },
+    {
+      "key": "lab.step.L2_CAP.title",
+      "value": "Fechar Banco de Capacitores 52-F3"
+    },
+    {
+      "key": "lab.step.L2_CAP.hint",
+      "value": "Use o Painel 2 na Casa de Comando para fechar 52-F3 (-2,4 Mvar)."
+    },
+    {
+      "key": "lab.step.L2_REG.title",
+      "value": "Regular Barras A e B (0,98–1,02 pu)"
+    },
+    {
+      "key": "lab.step.L2_REG.hint",
+      "value": "Ajuste os taps OLTC de TR-1 e TR-2 nos Painéis 1 e 2 até ambas as barras ficarem em 0,98–1,02 pu com I_circ < 5 A."
+    },
+    {
+      "key": "lab.step.L3_IR.title",
+      "value": "Escanear Ponto Quente em 89-L2 [4]"
+    },
+    {
+      "key": "lab.step.L3_IR.hint",
+      "value": "Equipe a Termografia IR [4] e aponte para 89-L2 no Vão 2 para detectar o conector frouxo (+45 °C)."
+    },
+    {
+      "key": "lab.step.L3_ACK.title",
+      "value": "Reconhecer Alarmes 87T/63 no Painel 4"
+    },
+    {
+      "key": "lab.step.L3_ACK.hint",
+      "value": "Vá ao Painel 4 na Casa de Comando e clique em RECONHECER ALARMES."
+    },
+    {
+      "key": "lab.step.L3_ISO.title",
+      "value": "Abrir 89-L1 e Aplicar LOTO"
+    },
+    {
+      "key": "lab.step.L3_ISO.hint",
+      "value": "Vá ao Vão 1, abra 89-L1 e pressione [L] para bloquear."
+    },
+    {
+      "key": "lab.step.L3_TIE.title",
+      "value": "Fechar 52-T para Restaurar Barra A"
+    },
+    {
+      "key": "lab.step.L3_TIE.hint",
+      "value": "Use o Painel 3 para fechar 52-T e reenergizar a Barra A por TR-2."
+    },
+    {
+      "key": "lab.step.L4_BLK.title",
+      "value": "Tentar Fechar 52-T (Ver Bloqueio ANSI 25)"
+    },
+    {
+      "key": "lab.step.L4_BLK.hint",
+      "value": "No Painel 3, clique FECHAR em 52-T com TR-1 (+4) e TR-2 (0) fora de sincronismo."
+    },
+    {
+      "key": "lab.step.L4_SYNC.title",
+      "value": "Igualar Taps de TR-1 e TR-2 (≤ 3,5%)"
+    },
+    {
+      "key": "lab.step.L4_SYNC.hint",
+      "value": "Ajuste os taps de TR-1 e TR-2 nos Painéis 1 e 2 até o Painel 4 indicar EM SINCRONISMO."
+    },
+    {
+      "key": "lab.step.L4_TIE.title",
+      "value": "Fechar 52-T para Paralelar Transformadores"
+    },
+    {
+      "key": "lab.step.L4_TIE.hint",
+      "value": "No Painel 3, feche 52-T normalmente."
+    },
+    {
+      "key": "lab.step.L4_ZERO.title",
+      "value": "Zerar Corrente Circulante (< 2 A)"
+    },
+    {
+      "key": "lab.step.L4_ZERO.hint",
+      "value": "Iguale os taps de TR-1 e TR-2 para que I_circ fique abaixo de 2 A."
+    },
+    {
+      "key": "interlock.ansi25",
+      "value": "Sincronismo ANSI 25 bloqueou 52-T: diferença entre Barra A e B excede 3,5%. Iguale os taps OLTC de TR-1 e TR-2 primeiro."
+    },
+    {
+      "key": "interlock.loto",
+      "value": "Um cadeado LOTO (Bloqueio) está protegendo {0}. Remova-o com [L] antes de operar."
+    },
+    {
+      "key": "interlock.dc_lost",
+      "value": "Alimentação auxiliar 125 Vcc perdida (DC-MAIN aberto): bobinas de abertura/fechamento inoperantes. Feche DC-MAIN no Painel 3 ou na parede Leste."
+    },
+    {
+      "key": "interlock.mode",
+      "value": "{0} está no modo LOCAL/REMOTO incorreto para o local de operação. Alterne com [M] no disjuntor ou REM/LOC no painel."
+    },
+    {
+      "key": "interlock.load_break",
+      "value": "Chaves seccionadoras não interrompem corrente de carga sem arco elétrico! Abra o disjuntor em série antes de operar {0}."
+    },
+    {
+      "key": "interlock.generic",
+      "value": "Intertravamento de segurança bloqueou a manobra de {0}."
+    },
+    {
+      "key": "drone.footer",
+      "value": "[Q] Perguntar  |  [N] Próxima  |  [R] Repetir / Dica  |  [G] Tour / Tutor  |  [T] Dispensar"
+    },
+    {
+      "key": "drone.badge.ask",
+      "value": "DRONE GUIA — PERGUNTAR [Q]"
+    },
+    {
+      "key": "drone.badge.interlock",
+      "value": "DRONE GUIA — INTERTRAVAMENTO"
+    },
+    {
+      "key": "drone.badge.fault",
+      "value": "DRONE GUIA — ALERTA DE FALTA"
+    },
+    {
+      "key": "drone.badge.alarm",
+      "value": "DRONE GUIA — ALARME DE RELÉ"
+    },
+    {
+      "key": "drone.badge.proctor",
+      "value": "DRONE GUIA — TUTOR LIVRE"
+    },
+    {
+      "key": "drone.badge.tour",
+      "value": "DRONE GUIA — TOUR {0}/{1}"
+    },
+    {
+      "key": "drone.badge.lab",
+      "value": "TUTOR DE LAB — {0}"
+    },
+    {
+      "key": "drone.ask.no_target_title",
+      "value": "Nenhum Equipamento Mirado"
+    },
+    {
+      "key": "drone.ask.no_target_body",
+      "value": "Aponte para qualquer equipamento e pressione [Q] para ouvir a explicação."
+    },
+    {
+      "key": "drone.follow_title",
+      "value": "Siga-me até {0}"
+    },
+    {
+      "key": "drone.follow_body",
+      "value": "Aproxime-se de {0} ({1} m) para ver os dados ao vivo, ou pressione [N] para pular."
+    },
+    {
+      "key": "drone.sandbox.title",
+      "value": "Assistente da Subestação Pronto"
+    },
+    {
+      "key": "drone.sandbox.body",
+      "value": "Modo Livre — Barra A: {0} kV ({1} pu) | Barra B: {2} kV ({3} pu) | I_circ: {4} A.\nPressione [G] para o Tour Guiado (17 paradas) ou [F1] para iniciar um Laboratório."
+    },
+    {
+      "key": "drone.lab_complete_title",
+      "value": "LABORATÓRIO CONCLUÍDO!"
+    },
+    {
+      "key": "drone.lab_complete_body",
+      "value": "Todas as etapas concluídas com {0} violação(ões) de segurança. Pressione [F1] para o próximo laboratório ou [G] para o Tour."
+    },
+    {
+      "key": "drone.specs_prefix",
+      "value": "Especificações: {0}"
+    },
+    {
+      "key": "drone.live_charger",
+      "value": "Ao vivo: {0} | {1}"
+    },
+    {
+      "key": "drone.live_charger_float",
+      "value": "FLUTUAÇÃO (CA OK)"
+    },
+    {
+      "key": "drone.live_charger_batt",
+      "value": "NA BATERIA / FALHA CA"
+    },
+    {
+      "key": "drone.live_dc_ok",
+      "value": "Ao vivo: Barramento 125 Vcc OK — bobinas armadas."
+    },
+    {
+      "key": "drone.live_dc_lost",
+      "value": "Ao vivo: 125 Vcc PERDIDO — bobinas mortas!"
+    },
+    {
+      "key": "drone.live_loto",
+      "value": " | LOTO (BLOQUEADO)"
+    },
+    {
+      "key": "world.control_house_ext",
+      "value": "CASA DE COMANDO (DUPLO VÃO)"
+    },
+    {
+      "key": "world.fire_wall",
+      "value": "PAREDE CORTA-FOGO"
+    },
+    {
+      "key": "world.battery_rack",
+      "value": "BANCO DE BATERIAS 125 Vcc"
+    },
+    {
+      "key": "world.battery_charger",
+      "value": "CARREGADOR\n125 Vcc"
+    },
+    {
+      "key": "world.dc_main",
+      "value": "DC-MAIN\nDISJUNTOR 125 Vcc"
+    },
+    {
+      "key": "world.rack_1",
+      "value": "VÃO 1 — 69kV L1 / TR-1"
+    },
+    {
+      "key": "world.rack_2",
+      "value": "VÃO 2 — 69kV L2 / TR-2"
+    },
+    {
+      "key": "world.rack_3",
+      "value": "VÃO 3 — BARRA 13,8kV / TIE"
+    },
+    {
+      "key": "world.rack_4",
+      "value": "VÃO 4 — ALIMENTADORES / RTU"
+    },
+    {
+      "key": "world.exit",
+      "value": "SAÍDA"
+    },
+    {
+      "key": "world.cap_bank",
+      "value": "NODE_F3_CAP\nBANCO DE CAPACITORES 2,4 Mvar"
+    },
+    {
+      "key": "world.aux_tx",
+      "value": "NODE_F4_AUX\nSERVIÇOS AUXILIARES (125 Vcc)"
+    },
+    {
+      "key": "eq.src1.name",
+      "value": "Entrada de Linha 69 kV 1 (SRC_69KV_1)"
+    },
+    {
+      "key": "eq.src1.cat",
+      "value": "Transmissão 69 kV"
+    },
+    {
+      "key": "eq.src1.desc",
+      "value": "Pórtico de entrada de linha em alta tensão que alimenta o Vão 1 a partir da concessionária. Fornece a referência angular de 0° antes do transformador Dyn1."
+    },
+    {
+      "key": "eq.src1.specs",
+      "value": "69 kV L-L | Aérea Trifásica | Ref. 0°"
+    },
+    {
+      "key": "eq.src2.name",
+      "value": "Entrada de Linha 69 kV 2 (SRC_69KV_2)"
+    },
+    {
+      "key": "eq.src2.cat",
+      "value": "Transmissão 69 kV"
+    },
+    {
+      "key": "eq.src2.desc",
+      "value": "Pórtico secundário de alta tensão que alimenta o Vão 2 e o TR-2. Junto à Linha 1, garante redundância N-1."
+    },
+    {
+      "key": "eq.src2.specs",
+      "value": "69 kV L-L | Aérea Trifásica | Ref. 0°"
+    },
+    {
+      "key": "eq.89l1.name",
+      "value": "89-L1 — Chave Seccionadora 69 kV"
+    },
+    {
+      "key": "eq.89l1.cat",
+      "value": "Manobra 69 kV"
+    },
+    {
+      "key": "eq.89l1.desc",
+      "value": "Chave seccionadora motorizada a ar que cria abertura visível no Vão 1. Deve ser operada SOMENTE sem corrente após abrir 52-L1."
+    },
+    {
+      "key": "eq.89l1.specs",
+      "value": "ANSI 89 | 69 kV | 1250 A | Sem Carga"
+    },
+    {
+      "key": "eq.89l2.name",
+      "value": "89-L2 — Chave Seccionadora 69 kV"
+    },
+    {
+      "key": "eq.89l2.cat",
+      "value": "Manobra 69 kV"
+    },
+    {
+      "key": "eq.89l2.desc",
+      "value": "Chave seccionadora do Vão 2. Inspecione os conectores com Termografia IR [4] para localizar aquecimento por mau contato."
+    },
+    {
+      "key": "eq.89l2.specs",
+      "value": "ANSI 89 | 69 kV | 1250 A | Checar Ponto Quente [4]"
+    },
+    {
+      "key": "eq.89s.name",
+      "value": "89-S — Seccionadora de Transferência 69 kV"
+    },
+    {
+      "key": "eq.89s.cat",
+      "value": "Manobra 69 kV"
+    },
+    {
+      "key": "eq.89s.desc",
+      "value": "Seccionadora de transferência que interliga os lados de 69 kV dos Vãos 1 e 2. Normalmente aberta; intertravada contra manobra sob corrente."
+    },
+    {
+      "key": "eq.89s.specs",
+      "value": "ANSI 89 | 69 kV | Normalmente Aberta"
+    },
+    {
+      "key": "eq.52l1.name",
+      "value": "52-L1 — Disjuntor SF6 69 kV"
+    },
+    {
+      "key": "eq.52l1.cat",
+      "value": "Manobra 69 kV"
+    },
+    {
+      "key": "eq.52l1.desc",
+      "value": "Disjuntor principal do Vão 1 com câmara em SF6 para extinção de arco. As bobinas de abertura e fechamento exigem 125 Vcc."
+    },
+    {
+      "key": "eq.52l1.specs",
+      "value": "ANSI 52 | 69 kV | 31,5 kA | Bobinas 125 Vcc"
+    },
+    {
+      "key": "eq.52l2.name",
+      "value": "52-L2 — Disjuntor SF6 69 kV"
+    },
+    {
+      "key": "eq.52l2.cat",
+      "value": "Manobra 69 kV"
+    },
+    {
+      "key": "eq.52l2.desc",
+      "value": "Disjuntor SF6 do Vão 2 protegendo o primário de TR-2. Desarma automaticamente pelas proteções ANSI 50/51, 87T ou 63."
+    },
+    {
+      "key": "eq.52l2.specs",
+      "value": "ANSI 52 | 69 kV | 31,5 kA | Bobinas 125 Vcc"
+    },
+    {
+      "key": "eq.89g1.name",
+      "value": "89G-HV1 — Chave de Aterramento 69 kV"
+    },
+    {
+      "key": "eq.89g1.cat",
+      "value": "Aterramento de Segurança"
+    },
+    {
+      "key": "eq.89g1.desc",
+      "value": "Conecta o barramento AT isolado de TR-1 à malha de terra. NUNCA feche sem abrir 52-L1/89-L1 e confirmar 0 V com o Bastão de Manobra [2]."
+    },
+    {
+      "key": "eq.89g1.specs",
+      "value": "ANSI 89G | 69 kV | Intertravada à Terra"
+    },
+    {
+      "key": "eq.89g2.name",
+      "value": "89G-HV2 — Chave de Aterramento 69 kV"
+    },
+    {
+      "key": "eq.89g2.cat",
+      "value": "Aterramento de Segurança"
+    },
+    {
+      "key": "eq.89g2.desc",
+      "value": "Aterra o lado AT isolado de TR-2 durante manutenção no Vão 2. Intertravada contra fechamento sob tensão."
+    },
+    {
+      "key": "eq.89g2.specs",
+      "value": "ANSI 89G | 69 kV | Intertravada à Terra"
+    },
+    {
+      "key": "eq.tr1.name",
+      "value": "TR-1 — Transformador de Potência 10 MVA"
+    },
+    {
+      "key": "eq.tr1.cat",
+      "value": "Transformação"
+    },
+    {
+      "key": "eq.tr1.desc",
+      "value": "Rebaixa 69 kV para 13,8 kV na Barra A com defasagem Dyn1 (-30°). O comutador sob carga (OLTC) regula a tensão."
+    },
+    {
+      "key": "eq.tr1.specs",
+      "value": "10 MVA | 69/13,8 kV Dyn1 | Z=7,5% | OLTC ±8"
+    },
+    {
+      "key": "eq.tr2.name",
+      "value": "TR-2 — Transformador de Potência 10 MVA"
+    },
+    {
+      "key": "eq.tr2.cat",
+      "value": "Transformação"
+    },
+    {
+      "key": "eq.tr2.desc",
+      "value": "Alimenta a Barra B e a carga industrial de 5,5 MW. Só opere em paralelo com TR-1 com taps alinhados para evitar corrente circulante."
+    },
+    {
+      "key": "eq.tr2.specs",
+      "value": "10 MVA | 69/13,8 kV Dyn1 | Z=7,5% | OLTC ±8"
+    },
+    {
+      "key": "eq.firewall.name",
+      "value": "Parede Corta-Fogo dos Transformadores"
+    },
+    {
+      "key": "eq.firewall.cat",
+      "value": "Civil / Segurança"
+    },
+    {
+      "key": "eq.firewall.desc",
+      "value": "Barreira de concreto armado entre TR-1 e TR-2 que impede propagação de incêndio de óleo ou explosão de bucha."
+    },
+    {
+      "key": "eq.firewall.specs",
+      "value": "Concreto Armado 4,8 m | Bacia de Contenção"
+    },
+    {
+      "key": "eq.52t1.name",
+      "value": "52-T1 — Disjuntor Secundário TR-1 (13,8 kV)"
+    },
+    {
+      "key": "eq.52t1.cat",
+      "value": "Manobra 13,8 kV"
+    },
+    {
+      "key": "eq.52t1.desc",
+      "value": "Conecta o secundário de TR-1 à Barra A. Abra 52-T1 e 52-L1 para evitar retroalimentação pela Barra B via 52-T."
+    },
+    {
+      "key": "eq.52t1.specs",
+      "value": "ANSI 52 | 13,8 kV | Bobinas 125 Vcc"
+    },
+    {
+      "key": "eq.52t2.name",
+      "value": "52-T2 — Disjuntor Secundário TR-2 (13,8 kV)"
+    },
+    {
+      "key": "eq.52t2.cat",
+      "value": "Manobra 13,8 kV"
+    },
+    {
+      "key": "eq.52t2.desc",
+      "value": "Conecta o secundário de TR-2 à Barra B. Desarma junto com 52-L2 em atuação diferencial 87T ou Buchholz 63."
+    },
+    {
+      "key": "eq.52t2.specs",
+      "value": "ANSI 52 | 13,8 kV | Bobinas 125 Vcc"
+    },
+    {
+      "key": "eq.52t.name",
+      "value": "52-T — Disjuntor de Interligação 13,8 kV"
+    },
+    {
+      "key": "eq.52t.cat",
+      "value": "Manobra 13,8 kV"
+    },
+    {
+      "key": "eq.52t.desc",
+      "value": "Interliga as Barras A e B para transferência N-1 ou paralelismo. Supervisionado pelo relé de sincronismo ANSI 25 (ΔV ≤ 3,5%)."
+    },
+    {
+      "key": "eq.52t.specs",
+      "value": "ANSI 52 / 25 | 13,8 kV | Normalmente Aberto"
+    },
+    {
+      "key": "eq.busa.name",
+      "value": "BUS_A_13KV — Barramento Principal A (13,8 kV)"
+    },
+    {
+      "key": "eq.busa.cat",
+      "value": "Barramento 13,8 kV"
+    },
+    {
+      "key": "eq.busa.desc",
+      "value": "Barramento tubular rígido de alumínio que alimenta o Alimentador Urbano 52-F1 e Serviços Auxiliares 52-F4."
+    },
+    {
+      "key": "eq.busa.specs",
+      "value": "13,8 kV L-L | Alumínio Tubular | -30° Dyn1"
+    },
+    {
+      "key": "eq.busb.name",
+      "value": "BUS_B_13KV — Barramento Principal B (13,8 kV)"
+    },
+    {
+      "key": "eq.busb.cat",
+      "value": "Barramento 13,8 kV"
+    },
+    {
+      "key": "eq.busb.desc",
+      "value": "Barramento tubular rígido de alumínio que atende o Alimentador Industrial 52-F2 (FP 0,78 atras.) e o Banco de Capacitores 52-F3."
+    },
+    {
+      "key": "eq.busb.specs",
+      "value": "13,8 kV L-L | Alumínio Tubular | -30° Dyn1"
+    },
+    {
+      "key": "eq.52f1.name",
+      "value": "52-F1 — Disjuntor Alimentador Urbano 1"
+    },
+    {
+      "key": "eq.52f1.cat",
+      "value": "Alimentadores 13,8 kV"
+    },
+    {
+      "key": "eq.52f1.desc",
+      "value": "Alimenta a carga urbana de 4,5 MW (FP 0,90 atras.) a partir da Barra A. Protegido por sobrecorrente ANSI 50/51."
+    },
+    {
+      "key": "eq.52f1.specs",
+      "value": "ANSI 52 / 50/51 | 4,5 MW Urbano | FP 0,90 atras."
+    },
+    {
+      "key": "eq.52f2.name",
+      "value": "52-F2 — Disjuntor Alimentador Industrial 2"
+    },
+    {
+      "key": "eq.52f2.cat",
+      "value": "Alimentadores 13,8 kV"
+    },
+    {
+      "key": "eq.52f2.desc",
+      "value": "Alimenta a carga industrial de 5,5 MW (FP 0,78 atras.) na Barra B. Baixo fator de potência causa queda de tensão sem 52-F3."
+    },
+    {
+      "key": "eq.52f2.specs",
+      "value": "ANSI 52 / 50/51 | 5,5 MW Industrial | FP 0,78 atras."
+    },
+    {
+      "key": "eq.52f3.name",
+      "value": "52-F3 — Disjuntor do Banco de Capacitores"
+    },
+    {
+      "key": "eq.52f3.cat",
+      "value": "Controle de Reativos"
+    },
+    {
+      "key": "eq.52f3.desc",
+      "value": "Manobra o banco de capacitores de 2,4 Mvar na Barra B para compensar reativo indutivo, elevar tensão e reduzir corrente em TR-2."
+    },
+    {
+      "key": "eq.52f3.specs",
+      "value": "ANSI 52 | 13,8 kV | 2,4 Mvar Capacitivo"
+    },
+    {
+      "key": "eq.52f4.name",
+      "value": "52-F4 — Disjuntor de Serviços Auxiliares"
+    },
+    {
+      "key": "eq.52f4.cat",
+      "value": "Serviços Auxiliares"
+    },
+    {
+      "key": "eq.52f4.desc",
+      "value": "Alimenta o Transformador de Serviços Auxiliares (AuxTx_13kV) e o Carregador de Baterias 125 Vcc. Abri-lo dispara FALHA CA."
+    },
+    {
+      "key": "eq.52f4.specs",
+      "value": "ANSI 52 | 0,15 MW Aux. | Alimenta Carregador 125 Vcc"
+    },
+    {
+      "key": "eq.capbank.name",
+      "value": "Banco de Capacitores Shunt 2,4 Mvar"
+    },
+    {
+      "key": "eq.capbank.cat",
+      "value": "Controle de Reativos"
+    },
+    {
+      "key": "eq.capbank.desc",
+      "value": "Banco de capacitores em média tensão fornecendo reativo capacitivo local na Barra B. Veja a mudança angular na Sonda Fasorial [5]."
+    },
+    {
+      "key": "eq.capbank.specs",
+      "value": "13,8 kV | 2,4 Mvar | Melhora FP e Tensão"
+    },
+    {
+      "key": "eq.auxtx.name",
+      "value": "AuxTx_13kV — Transformador de Serviços Auxiliares"
+    },
+    {
+      "key": "eq.auxtx.cat",
+      "value": "Serviços Auxiliares"
+    },
+    {
+      "key": "eq.auxtx.desc",
+      "value": "Rebaixa 13,8 kV para baixa tensão CA da Casa de Comando, iluminação, HVAC e Carregador de Baterias 125 Vcc."
+    },
+    {
+      "key": "eq.auxtx.specs",
+      "value": "13,8 kV / 220-127 Vca | Casa de Comando e Carregador"
+    },
+    {
+      "key": "eq.f1portal.name",
+      "value": "Pórtico de Saída F1 (Urbano)"
+    },
+    {
+      "key": "eq.f1portal.cat",
+      "value": "Alimentadores 13,8 kV"
+    },
+    {
+      "key": "eq.f1portal.desc",
+      "value": "Saída aérea de 13,8 kV do alimentador urbano de 4,5 MW (FP 0,90 atrasado)."
+    },
+    {
+      "key": "eq.f1portal.specs",
+      "value": "13,8 kV | 4,5 MW | FP 0,90 atras."
+    },
+    {
+      "key": "eq.f2portal.name",
+      "value": "Pórtico de Saída F2 (Industrial)"
+    },
+    {
+      "key": "eq.f2portal.cat",
+      "value": "Alimentadores 13,8 kV"
+    },
+    {
+      "key": "eq.f2portal.desc",
+      "value": "Saída aérea de 13,8 kV do alimentador industrial de 5,5 MW (FP 0,78 atrasado)."
+    },
+    {
+      "key": "eq.f2portal.specs",
+      "value": "13,8 kV | 5,5 MW | FP 0,78 atras."
+    },
+    {
+      "key": "eq.panel1.name",
+      "value": "Painel 1 — Controle Vão 1 e Barra A"
+    },
+    {
+      "key": "eq.panel1.cat",
+      "value": "Casa de Comando"
+    },
+    {
+      "key": "eq.panel1.desc",
+      "value": "Console SCADA do Vão 1 (52-L1, 52-T1, 52-F1, 52-F4), tap OLTC de TR-1 e telemetria da Barra A. Pressione [E] para Modo Foco."
+    },
+    {
+      "key": "eq.panel1.specs",
+      "value": "Modo Foco [E] | OLTC TR-1 e Medição Barra A"
+    },
+    {
+      "key": "eq.panel2.name",
+      "value": "Painel 2 — Controle Vão 2 e Barra B"
+    },
+    {
+      "key": "eq.panel2.cat",
+      "value": "Casa de Comando"
+    },
+    {
+      "key": "eq.panel2.desc",
+      "value": "Console SCADA do Vão 2 (52-L2, 52-T2, 52-F2, 52-F3), tap OLTC de TR-2 e telemetria da Barra B."
+    },
+    {
+      "key": "eq.panel2.specs",
+      "value": "Modo Foco [E] | OLTC TR-2 e Medição Barra B"
+    },
+    {
+      "key": "eq.panel3.name",
+      "value": "Painel 3 — Interligação, 125 Vcc e Segurança"
+    },
+    {
+      "key": "eq.panel3.cat",
+      "value": "Casa de Comando"
+    },
+    {
+      "key": "eq.panel3.desc",
+      "value": "Controla a interligação 52-T, o disjuntor 125 Vcc DC-MAIN, bypass de intertravamentos e reinício da subestação."
+    },
+    {
+      "key": "eq.panel3.specs",
+      "value": "Modo Foco [E] | 52-T, DC-MAIN, Intertravamentos"
+    },
+    {
+      "key": "eq.panel4.name",
+      "value": "Painel 4 — Proteção ANSI e Anunciador"
+    },
+    {
+      "key": "eq.panel4.cat",
+      "value": "Casa de Comando"
+    },
+    {
+      "key": "eq.panel4.desc",
+      "value": "Abriga o anunciador de alarmes (10 janelas), sincronismo ANSI 25, botões de reconhecimento e testes de falta."
+    },
+    {
+      "key": "eq.panel4.specs",
+      "value": "ANSI 50/51, 87T, 27/59, 25, 63 | 10 Janelas"
+    },
+    {
+      "key": "eq.rack1.name",
+      "value": "Painel de Relés — Vão 1 (69 kV L1 / TR-1)"
+    },
+    {
+      "key": "eq.rack1.cat",
+      "value": "Proteção e Controle"
+    },
+    {
+      "key": "eq.rack1.desc",
+      "value": "Painel de relés de proteção 19\" do Vão 1 (IEDs 87T, 63 e 49). LED verde = 125 Vcc OK; vermelho = desarme/alarme."
+    },
+    {
+      "key": "eq.rack1.specs",
+      "value": "Rack 19\" | ANSI 87T / 63 / 49 | 125 Vcc"
+    },
+    {
+      "key": "eq.rack2.name",
+      "value": "Painel de Relés — Vão 2 (69 kV L2 / TR-2)"
+    },
+    {
+      "key": "eq.rack2.cat",
+      "value": "Proteção e Controle"
+    },
+    {
+      "key": "eq.rack2.desc",
+      "value": "Painel de relés de proteção numérica do Vão 2 e TR-2 (87T, 63 e 49)."
+    },
+    {
+      "key": "eq.rack2.specs",
+      "value": "Rack 19\" | ANSI 87T / 63 / 49 | 125 Vcc"
+    },
+    {
+      "key": "eq.rack3.name",
+      "value": "Painel de Relés — Vão 3 (Barra 13,8 kV / Tie)"
+    },
+    {
+      "key": "eq.rack3.cat",
+      "value": "Proteção e Controle"
+    },
+    {
+      "key": "eq.rack3.desc",
+      "value": "Supervisiona subtensão/sobretensão (27/59) e sincronismo ANSI 25 em 52-T antes do paralelismo das barras."
+    },
+    {
+      "key": "eq.rack3.specs",
+      "value": "Rack 19\" | ANSI 27 / 59 / 25 | 125 Vcc"
+    },
+    {
+      "key": "eq.rack4.name",
+      "value": "Painel de Relés — Vão 4 (Alimentadores / UTR)"
+    },
+    {
+      "key": "eq.rack4.cat",
+      "value": "Proteção e Controle"
+    },
+    {
+      "key": "eq.rack4.desc",
+      "value": "Abriga relés de sobrecorrente (50/51), supervisão 125 Vcc (72) e a UTR SCADA ligada aos Painéis 1–4."
+    },
+    {
+      "key": "eq.rack4.specs",
+      "value": "Rack 19\" | ANSI 50/51 / 72 / UTR SCADA"
+    },
+    {
+      "key": "eq.charger.name",
+      "value": "Carregador de Baterias 125 Vcc"
+    },
+    {
+      "key": "eq.charger.cat",
+      "value": "Sistema 125 Vcc"
+    },
+    {
+      "key": "eq.charger.desc",
+      "value": "Retificador alimentado por 52-F4 que mantém o banco de baterias em flutuação. Sem CA, o LED âmbar pulsa (NA BATERIA / FALHA CA)."
+    },
+    {
+      "key": "eq.charger.specs",
+      "value": "Entrada CA: 52-F4 Aux. | Saída: 125 Vcc Flutuação"
+    },
+    {
+      "key": "eq.battery.name",
+      "value": "Banco de Baterias 125 Vcc"
+    },
+    {
+      "key": "eq.battery.cat",
+      "value": "Sistema 125 Vcc"
+    },
+    {
+      "key": "eq.battery.desc",
+      "value": "Banco estacionário de dois níveis com barramentos de cobre. Mantém relés e bobinas de disjuntores vivos mesmo em blecaute."
+    },
+    {
+      "key": "eq.battery.specs",
+      "value": "125 Vcc | 2 Níveis × 6 Módulos | Cobre"
+    },
+    {
+      "key": "eq.dcmain.name",
+      "value": "DC-MAIN — Disjuntor Principal 125 Vcc"
+    },
+    {
+      "key": "eq.dcmain.cat",
+      "value": "Sistema 125 Vcc"
+    },
+    {
+      "key": "eq.dcmain.desc",
+      "value": "Disjuntor geral de corrente contínua para relés e bobinas. Abri-lo impede qualquer manobra elétrica de disjuntores."
+    },
+    {
+      "key": "eq.dcmain.specs",
+      "value": "ANSI 72 | Alimentação 125 Vcc | LOTO [L]"
+    },
+    {
+      "key": "eq.scada.name",
+      "value": "Estação de Operação SCADA"
+    },
+    {
+      "key": "eq.scada.cat",
+      "value": "Operação da Subestação"
+    },
+    {
+      "key": "eq.scada.desc",
+      "value": "Mesa local do operador com dois monitores SCADA e livro de ocorrências para ordens de manobra e passagem de turno."
+    },
+    {
+      "key": "eq.scada.specs",
+      "value": "Dois Monitores SCADA | Livro de Manobras"
+    },
+    {
+      "key": "prompt.test_voltage_node",
+      "value": "[Clique / E] Testar Tensão ({0})"
+    },
+    {
+      "key": "prompt.loto_locked_tag",
+      "value": " [BLOQUEADO LOTO]"
+    },
+    {
+      "key": "panel.name.bay1",
+      "value": "Painel 1 (Vão 1 e Barra A)"
+    },
+    {
+      "key": "panel.name.bay2",
+      "value": "Painel 2 (Vão 2 e Barra B)"
+    },
+    {
+      "key": "panel.name.tie_dc",
+      "value": "Painel 3 (Interligação e 125 Vcc)"
+    },
+    {
+      "key": "panel.name.protection",
+      "value": "Painel 4 (Proteção e Anunciador)"
+    },
+    {
+      "key": "panel.name.default",
+      "value": "Painel de Controle"
+    },
+    {
+      "key": "drone.state.energized_69kv",
+      "value": "Energizado (69 kV)"
+    },
+    {
+      "key": "drone.state.energized_13kv",
+      "value": "Energizado (13,8 kV)"
+    },
+    {
+      "key": "drone.state.deenergized",
+      "value": "Desenergizado"
+    },
+    {
+      "key": "drone.state.grounded",
+      "value": "Aterrado"
+    },
+    {
+      "key": "drone.mode.remote",
+      "value": "Remoto"
+    },
+    {
+      "key": "drone.mode.local",
+      "value": "Local"
+    },
+    {
+      "key": "drone.tour.stop_01.title",
+      "value": "1/17: Alimentação da Rede 69 kV 1 (SRC_69KV_1)"
+    },
+    {
+      "key": "drone.tour.stop_01.desc",
+      "value": "Alimentação da linha de transmissão em 69 kV L-L. Ângulo de fase de referência 0° antes do rebaixamento Dyn1."
+    },
+    {
+      "key": "drone.tour.stop_02.title",
+      "value": "2/17: Chave Seccionadora de Linha 69 kV (89-L1)"
+    },
+    {
+      "key": "drone.tour.stop_02.desc",
+      "value": "Chave seccionadora motorizada a ar (ANSI 89): abertura visível apenas para isolação — NUNCA abra sob carga!"
+    },
+    {
+      "key": "drone.tour.stop_03.title",
+      "value": "3/17: Seccionadora de Transferência 69 kV (89-S)"
+    },
+    {
+      "key": "drone.tour.stop_03.desc",
+      "value": "Interliga os barramentos de 69 kV dos Vãos 1 e 2 para flexibilidade de manobra. Normalmente aberta; opere somente sem corrente de transferência."
+    },
+    {
+      "key": "drone.tour.stop_04.title",
+      "value": "4/17: Disjuntor 69 kV a SF6 (52-L1)"
+    },
+    {
+      "key": "drone.tour.stop_04.desc",
+      "value": "Disjuntor de alta tensão a SF6 (ANSI 52) dimensionado para interromper correntes de falta de 31,5 kA via bobinas de 125 Vcc."
+    },
+    {
+      "key": "drone.tour.stop_05.title",
+      "value": "5/17: Chaves de Aterramento 69 kV (89G-HV1 / HV2)"
+    },
+    {
+      "key": "drone.tour.stop_05.desc",
+      "value": "Chave de aterramento de segurança (ANSI 89G): feche SOMENTE após abrir 52-L1/89-L1 e confirmar 0 V com o Bastão de Manobra [2]."
+    },
+    {
+      "key": "drone.tour.stop_06.title",
+      "value": "6/17: Transformador de Potência 10 MVA (TR-1)"
+    },
+    {
+      "key": "drone.tour.stop_06.desc",
+      "value": "69/13,8 kV Dyn1 (defasagem -30°), Z = 7,5%, comutador sob carga (OLTC) ±8 taps (1,25%/passo) para regular a tensão da Barra A."
+    },
+    {
+      "key": "drone.tour.stop_07.title",
+      "value": "7/17: Disjuntor Secundário 13,8 kV (52-T1)"
+    },
+    {
+      "key": "drone.tour.stop_07.desc",
+      "value": "Isola o TR-1 da Barra Principal A de 13,8 kV. Abra tanto o 52-T1 quanto o 52-L1 antes de abrir a 89-L1."
+    },
+    {
+      "key": "drone.tour.stop_08.title",
+      "value": "8/17: Barra Principal A 13,8 kV (BUS_A_13KV)"
+    },
+    {
+      "key": "drone.tour.stop_08.desc",
+      "value": "Recebe a potência do TR-1 e distribui para o Alimentador Urbano 52-F1 (4,5 MW) e Serviços Auxiliares 52-F4."
+    },
+    {
+      "key": "drone.tour.stop_09.title",
+      "value": "9/17: Transformador de Serviços Auxiliares (NODE_F4_AUX)"
+    },
+    {
+      "key": "drone.tour.stop_09.desc",
+      "value": "Rebaixa 13,8 kV para a alimentação CA auxiliar da Casa de Comando, iluminação, climatização e carregador de baterias 125 Vcc."
+    },
+    {
+      "key": "drone.tour.stop_10.title",
+      "value": "10/17: Disjuntor de Interligação de Barras 13,8 kV (52-T)"
+    },
+    {
+      "key": "drone.tour.stop_10.desc",
+      "value": "Interliga as Barras A e B para transferência N-1 ou operação em paralelo. Supervisionado pelo sincronismo ANSI 25."
+    },
+    {
+      "key": "drone.tour.stop_11.title",
+      "value": "11/17: Barra Principal B 13,8 kV (BUS_B_13KV)"
+    },
+    {
+      "key": "drone.tour.stop_11.desc",
+      "value": "Recebe a potência do TR-2 e distribui para o Alimentador Industrial 52-F2 (5,5 MW) e Banco de Capacitores 52-F3."
+    },
+    {
+      "key": "drone.tour.stop_12.title",
+      "value": "12/17: Disjuntor do Banco de Capacitores (52-F3)"
+    },
+    {
+      "key": "drone.tour.stop_12.desc",
+      "value": "Chaveia o banco de capacitores shunt (2,4 Mvar): compensa o reativo indutivo, eleva o FP e recupera a tensão da Barra B."
+    },
+    {
+      "key": "drone.tour.stop_13.title",
+      "value": "13/17: Banco de Capacitores Shunt 2,4 Mvar (NODE_F3_CAP)"
+    },
+    {
+      "key": "drone.tour.stop_13.desc",
+      "value": "Fornece potência reativa capacitiva localmente na Barra B, reduzindo a corrente no TR-2, perdas I²R e queda de tensão industrial."
+    },
+    {
+      "key": "drone.tour.stop_14.title",
+      "value": "14/17: Vão 2 Alimentação Industrial (TR-2 e 89-L2)"
+    },
+    {
+      "key": "drone.tour.stop_14.desc",
+      "value": "O TR-2 alimenta o Alimentador Industrial 52-F2 de 5,5 MW. Inspecione a 89-L2 com Termografia IR [4] para achar o ponto quente!"
+    },
+    {
+      "key": "drone.tour.stop_15.title",
+      "value": "15/17: Painéis 1-4 da Casa de Comando e Proteção ANSI"
+    },
+    {
+      "key": "drone.tour.stop_15.desc",
+      "value": "Os Painéis 1-4 monitoram vãos, 52-T/DC-MAIN e relés ANSI 50/51, 87T, 27/59, 25 e 63 alimentados pelo banco de 125 Vcc."
+    },
+    {
+      "key": "drone.tour.stop_16.title",
+      "value": "16/17: Painéis de Relés de Proteção 19\" e UTR"
+    },
+    {
+      "key": "drone.tour.stop_16.desc",
+      "value": "Abriga relés digitais IED (87T, 50/51, 27/59, 25) e UTR SCADA. Os LEDs indicam saúde do 125 Vcc e atuação de trip/alarme."
+    },
+    {
+      "key": "drone.tour.stop_17.title",
+      "value": "17/17: Carregador de Baterias 125 Vcc e Banco Estacionário"
+    },
+    {
+      "key": "drone.tour.stop_17.desc",
+      "value": "Mantém o banco de baterias de 125 Vcc em flutuação pela alimentação auxiliar (52-F4) para garantir o disparo dos disjuntores mesmo em blecaute."
+    },
+    {
+      "key": "drone.tour.dc_ok",
+      "value": "125 Vcc OK"
+    },
+    {
+      "key": "drone.tour.dc_lost",
+      "value": "125 Vcc PERDIDO"
+    },
+    {
+      "key": "drone.tour.chg_on",
+      "value": "Carregador LIGADO"
+    },
+    {
+      "key": "drone.tour.chg_off",
+      "value": "Carregador DESLIGADO"
+    },
+    {
+      "key": "drone.tour.racks_dc_ok",
+      "value": "125 Vcc Normal (LED Verde)"
+    },
+    {
+      "key": "drone.tour.racks_dc_lost",
+      "value": "125 Vcc Perdido (LEDs Apagados)"
+    },
+    {
+      "key": "drone.tour.charger_float",
+      "value": "CARGA DE FLUTUAÇÃO (CA OK)"
+    },
+    {
+      "key": "drone.tour.charger_batt",
+      "value": "NA BATERIA / FALHA CA"
+    },
+    {
+      "key": "drone.tour.live.panel4",
+      "value": "Status ao vivo: {0} | {1} | Alarmes não reconhecidos: {2}."
+    },
+    {
+      "key": "drone.tour.live.racks",
+      "value": "Status ao vivo: {0} | Sinalizações pendentes: {1}."
+    },
+    {
+      "key": "drone.tour.live.charger",
+      "value": "Status ao vivo: {0} | DC-MAIN: {1}."
+    },
+    {
+      "key": "drone.tour.live.aux",
+      "value": "Alimentação Auxiliar: {0} ({1} kV) | {2}."
+    },
+    {
+      "key": "drone.tour.live.capbank",
+      "value": "52-F3: {0} | Barra B: {1} kV ({2} pu)."
+    },
+    {
+      "key": "drone.tour.live.xfmr",
+      "value": "{0} MVA, Z={1}% | Carga: {2}% ({3} MW, {4} Mvar) | Tap {5} | Ponto Quente: {6} °C{7}."
+    },
+    {
+      "key": "drone.tour.live.tr2_extra",
+      "value": " | Temp. 89-L2: {0} °C"
+    },
+    {
+      "key": "drone.tour.live.switch",
+      "value": "{0} kV | {1} A | Ao vivo: {2}{3}{4}, {5} A, {6} °C."
+    },
+    {
+      "key": "drone.tour.live.node",
+      "value": "Nominal {0} kV | Ao vivo: {1} | {2} kV ({3} pu) | Fase A: {4}°."
+    },
+    {
+      "key": "drone.live_xfmr",
+      "value": "Ao vivo: {0}% ({1} MW, {2} Mvar) | Tap {3} | Ponto Quente {4} °C"
+    },
+    {
+      "key": "drone.live_node",
+      "value": "{0} | {1} kV ({2} pu) | Fase A {3}°"
+    },
+    {
+      "key": "drone.badge.category",
+      "value": "DRONE GUIA — {0}"
+    },
+    {
+      "key": "drone.badge.equipment_info",
+      "value": "DRONE GUIA — EQUIPAMENTO"
+    },
+    {
+      "key": "drone.ask.generic_desc",
+      "value": "Equipamento interativo da subestação. Pressione [I] de perto para ver a placa de identificação."
+    },
+    {
+      "key": "drone.proctor.ready_title",
+      "value": "Pronto para Ajudar"
+    },
+    {
+      "key": "drone.proctor.ready_body",
+      "value": "Pressione [G] para o Tour Guiado de 17 paradas ou [F1] para iniciar um Laboratório."
+    },
+    {
+      "key": "drone.alert.blocked_title",
+      "value": "Bloqueado: {0}"
+    },
+    {
+      "key": "drone.alert.fault_title",
+      "value": "FALTA EM {0}"
+    },
+    {
+      "key": "drone.alert.fault_body",
+      "value": "{0} (Corrente de falta: {1} kA). Verifique o anunciador no Painel 4, isole o equipamento com LOTO e reinicie ou restaure via 52-T."
+    },
+    {
+      "key": "drone.alert.alarm_title",
+      "value": "ANSI {0}: {1}"
+    },
+    {
+      "key": "drone.interlock.ansi25",
+      "value": "O sincronismo ANSI 25 bloqueou o 52-T porque as tensões das Barras A e B diferem em mais de 3,5%. Iguale primeiro os taps OLTC de TR-1 e TR-2 nos Painéis 1 e 2."
+    },
+    {
+      "key": "drone.interlock.loto",
+      "value": "Um cadeado pessoal LOTO está bloqueando {0}. Remova o cadeado com [L] no pátio antes de operar esta chave."
+    },
+    {
+      "key": "drone.interlock.mode",
+      "value": "{0} está no modo Local/Remoto incorreto para este comando. Alterne [M] no disjuntor ou clique em REM/LOC no painel."
+    },
+    {
+      "key": "drone.interlock.dc_lost",
+      "value": "A alimentação auxiliar de 125 Vcc está morta (DC-MAIN aberto), impedindo as bobinas de abertura/fechamento. Feche o DC-MAIN no Painel 3 ou na parede leste."
+    },
+    {
+      "key": "drone.interlock.load_break",
+      "value": "Chaves seccionadoras a ar não interrompem corrente de carga sem arco elétrico! Abra primeiro o disjuntor em série antes de operar {0}."
+    },
+    {
+      "key": "drone.interlock.generic",
+      "value": "O intertravamento de segurança impediu a manobra de {0}."
+    },
+    {
+      "key": "drone.alarm.5051",
+      "value": "O relé de sobrecorrente instantâneo/temporizado (50/51) desligou o vão sob falta. Elimine a falta e inspecione o disjuntor antes de religar."
+    },
+    {
+      "key": "drone.alarm.87t",
+      "value": "A proteção diferencial do transformador (87T) abriu os disjuntores de AT e MT por falta interna nos enrolamentos. Isole e bloqueie a unidade com LOTO."
+    },
+    {
+      "key": "drone.alarm.63",
+      "value": "O relé Buchholz de gás/pressão (63) detectou sobreaquecimento ou acúmulo interno de gás. Verifique o carregamento e a temperatura de ponto quente."
+    },
+    {
+      "key": "drone.alarm.25",
+      "value": "O sincronismo (ANSI 25) detectou diferença excessiva de tensão no 52-T. Alinhe os taps OLTC de TR-1 e TR-2 dentro de 2 passos."
+    },
+    {
+      "key": "drone.alarm.27",
+      "value": "Subtensão de barra (< 0,92 pu) detectada. Eleve os taps do OLTC ou feche o banco de capacitores 52-F3 para sustentar a tensão."
+    },
+    {
+      "key": "drone.alarm.59",
+      "value": "Sobretensão de barra (> 1,06 pu) detectada. Reduza os taps do OLTC ou abra o banco de capacitores 52-F3."
+    },
+    {
+      "key": "drone.alarm.72",
+      "value": "Barramento de baterias 125 Vcc perdido! As bobinas dos disjuntores ficam mortas até fechar o DC-MAIN."
+    },
+    {
+      "key": "drone.alarm.generic",
+      "value": "Alarme de relé ativo. Verifique o anunciador no Painel 4 e clique em RECONHECER ALARMES."
+    }
+  ]
+}

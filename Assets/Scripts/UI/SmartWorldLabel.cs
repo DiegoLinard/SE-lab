@@ -1,6 +1,7 @@
 using SELab.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace SELab.UI
 {
@@ -16,6 +17,9 @@ namespace SELab.UI
         [SerializeField] private float rotateSpeed = 10f;
         [SerializeField] private Canvas targetCanvas;
         [SerializeField] private CanvasGroup canvasGroup;
+        [SerializeField] private Text labelText;
+        [SerializeField] private string localizationKey;
+        [SerializeField] private string fallbackText;
 
         private static bool s_labelsVisible = true;
         private static InputAction s_toggleAction;
@@ -23,10 +27,14 @@ namespace SELab.UI
         private static bool s_loggedHotkey;
         private static ToolManager s_cachedToolManager;
 
-        public void Configure(Canvas canvas, CanvasGroup group)
+        public void Configure(Canvas canvas, CanvasGroup group, Text text = null, string locKey = null, string fallback = null)
         {
             targetCanvas = canvas;
             canvasGroup = group;
+            labelText = text;
+            localizationKey = locKey;
+            fallbackText = fallback ?? (text != null ? text.text : string.Empty);
+            RefreshLocalizedText();
         }
 
         private void Awake()
@@ -39,6 +47,29 @@ namespace SELab.UI
             if (canvasGroup == null)
             {
                 canvasGroup = GetComponent<CanvasGroup>();
+            }
+
+            if (labelText == null)
+            {
+                labelText = GetComponentInChildren<Text>(true);
+            }
+        }
+
+        private void Start()
+        {
+            RefreshLocalizedText();
+        }
+
+        private void HandleLanguageChanged(AppLanguage language)
+        {
+            RefreshLocalizedText();
+        }
+
+        private void RefreshLocalizedText()
+        {
+            if (labelText != null && !string.IsNullOrEmpty(localizationKey))
+            {
+                labelText.text = LocalizationManager.Get(localizationKey, fallbackText);
             }
         }
 
@@ -59,10 +90,12 @@ namespace SELab.UI
             }
 
             s_activeInstanceCount++;
+            LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void OnDisable()
         {
+            LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
             s_activeInstanceCount = Mathf.Max(0, s_activeInstanceCount - 1);
             if (s_activeInstanceCount == 0 && s_toggleAction != null)
             {
