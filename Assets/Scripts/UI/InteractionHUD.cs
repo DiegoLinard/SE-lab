@@ -344,7 +344,7 @@ namespace SELab.UI
 
             statusBarText.text =
                 $"SE-Lab 69/13.8 kV   |   Tool: {toolLabel}   |   X-Ray [X]: {xrayLabel}   |   Interlocks: {interlockLabel}\n" +
-                "Keys: [1] Hands  [2] Hot Stick  [Tab/3] SLD  [4] Thermal IR  [5] Phasor  [F1] Labs  [L] LOTO  [M] Loc/Rem  [I] Info  [T] Drone";
+                "Keys: [1] Hands  [2] Hot Stick  [Tab/3] SLD  [4] Thermal IR  [5] Phasor  [F1] Labs  [L] LOTO  [M] Loc/Rem  [I] Info  [T] Drone  [Q] Ask Drone";
         }
 
         private void UpdateWarningBadge()

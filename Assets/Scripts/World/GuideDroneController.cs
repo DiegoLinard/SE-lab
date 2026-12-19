@@ -78,34 +78,47 @@ namespace SELab.World
 
         private readonly TourStop[] _tourStops =
         {
-            new TourStop("SRC_69KV_1", "1/11: 69 kV Grid Incomer 1 (SRC_69KV_1)", new Vector3(2.4f, 0.4f, -2.5f),
+            new TourStop("SRC_69KV_1", "1/17: 69 kV Grid Incomer 1 (SRC_69KV_1)", new Vector3(2.4f, 0.4f, -2.5f),
                 "Utility transmission feed at 69 kV L-L. Reference 0 deg phase angle before the Dyn1 step-down.", "tour_01_src69kv"),
-            new TourStop("89-L1", "2/11: 69 kV Line Disconnector (89-L1)", new Vector3(2.3f, 0.5f, -1.8f),
+            new TourStop("89-L1", "2/17: 69 kV Line Disconnector (89-L1)", new Vector3(2.3f, 0.5f, -1.8f),
                 "Motorized air-break switch (ANSI 89): visible air gap for isolation only—NEVER open under load!", "tour_02_89l1"),
-            new TourStop("52-L1", "3/11: 69 kV SF6 Circuit Breaker (52-L1)", new Vector3(2.3f, 0.5f, -1.8f),
+            new TourStop("89-S", "3/17: 69 kV Bus Sectionalizer (89-S)", new Vector3(0.0f, 0.6f, -2.4f),
+                "Links the 69 kV HV Bay 1 and Bay 2 feeds for transfer flexibility. Normally Open; operate only with zero transfer current.", "explain_ds_89s"),
+            new TourStop("52-L1", "4/17: 69 kV SF6 Circuit Breaker (52-L1)", new Vector3(2.3f, 0.5f, -1.8f),
                 "High-voltage SF6 breaker (ANSI 52) rated to interrupt 31.5 kA fault currents via 125 V DC trip/close coils.", "tour_03_52l1"),
-            new TourStop("89G-HV1", "4/11: 69 kV Earthing Switch (89G-HV1)", new Vector3(2.2f, 0.5f, -1.6f),
+            new TourStop("89G-HV1", "5/17: 69 kV Earthing Switches (89G-HV1 / HV2)", new Vector3(2.2f, 0.5f, -1.6f),
                 "Safety ground switch (ANSI 89G): close ONLY after 52-L1/89-L1 are open and Hot Stick [2] confirms 0 V.", "tour_04_89ghv1"),
-            new TourStop("TR-1", "5/11: 10 MVA Power Transformer (TR-1)", new Vector3(2.8f, 0.8f, -2.6f),
+            new TourStop("TR-1", "6/17: 10 MVA Power Transformer (TR-1)", new Vector3(2.8f, 0.8f, -2.6f),
                 "69/13.8 kV Dyn1 (-30 deg phase shift), Z=7.5%, OLTC +/-8 taps (1.25%/step) to regulate Bus A voltage.", "tour_05_tr1"),
-            new TourStop("52-T1", "6/11: 13.8 kV Secondary Breaker (52-T1)", new Vector3(2.2f, 0.4f, -1.8f),
+            new TourStop("52-T1", "7/17: 13.8 kV Secondary Breaker (52-T1)", new Vector3(2.2f, 0.4f, -1.8f),
                 "Isolates TR-1 from 13.8 kV Main Bus A. Open both 52-T1 and 52-L1 before opening 89-L1.", "tour_06_52t1"),
-            new TourStop("BUS_A_13KV", "7/11: 13.8 kV Main Bus A (BUS_A_13KV)", new Vector3(2.4f, 0.6f, -2.0f),
+            new TourStop("BUS_A_13KV", "8/17: 13.8 kV Main Bus A (BUS_A_13KV)", new Vector3(2.4f, 0.6f, -2.0f),
                 "Collects TR-1 power and distributes to Urban Feeder 52-F1 (4.5 MW) and Station Aux 52-F4.", "tour_07_busa"),
-            new TourStop("52-T", "8/11: 13.8 kV Bus-Tie Breaker (52-T)", new Vector3(0.0f, 0.6f, -2.4f),
+            new TourStop("AuxTx_13kV", "9/17: Station Auxiliary Transformer (NODE_F4_AUX)", new Vector3(2.4f, 0.4f, 1.4f),
+                "Steps 13.8 kV down to station AC service feeding the Control House lighting, HVAC, and 125 V DC battery charger.", "explain_aux_tx"),
+            new TourStop("52-T", "10/17: 13.8 kV Bus-Tie Breaker (52-T)", new Vector3(0.0f, 0.6f, -2.4f),
                 "Links Bus A and Bus B for N-1 transfer or parallel operation. Protected by ANSI 25 Synchrocheck.", "tour_08_52t"),
-            new TourStop("52-F3", "9/11: 2.4 Mvar Capacitor Bank (52-F3)", new Vector3(-2.6f, 0.5f, -1.8f),
+            new TourStop("BUS_B_13KV", "11/17: 13.8 kV Main Bus B (BUS_B_13KV)", new Vector3(-2.4f, 0.6f, -2.0f),
+                "Collects TR-2 power and distributes to Industrial Feeder 52-F2 (5.5 MW) and Capacitor Bank 52-F3.", "explain_bus_13kv"),
+            new TourStop("52-F3", "12/17: Capacitor Bank Breaker (52-F3)", new Vector3(-2.6f, 0.5f, -1.8f),
                 "Switched shunt capacitor bank (-2.4 Mvar): cancels inductive lag, raises PF, and boosts Bus B voltage.", "tour_09_52f3"),
-            new TourStop("TR-2", "10/11: Bay 2 Industrial Feed (TR-2 & 89-L2)", new Vector3(-2.8f, 0.8f, -2.4f),
+            new TourStop("CapBank_13kV", "13/17: 2.4 Mvar Shunt Capacitor Bank (NODE_F3_CAP)", new Vector3(-2.4f, 0.5f, -1.6f),
+                "Supplies leading reactive power locally on Bus B, reducing TR-2 current, I2R losses, and industrial voltage sag.", "explain_capbank_13kv"),
+            new TourStop("TR-2", "14/17: Bay 2 Industrial Feed (TR-2 & 89-L2)", new Vector3(-2.8f, 0.8f, -2.4f),
                 "TR-2 supplies 5.5 MW Industrial Feeder 52-F2. Check 89-L2 with Thermal IR [4] to spot its loose-clamp hotspot!", "tour_10_tr2_89l2"),
-            new TourStop("ControlPanel_4_Protection", "11/11: Control House, Relays & 125 V DC", new Vector3(-1.6f, 0.7f, -1.8f),
-                "Panels 1-4 monitor bays, 52-T/DC-MAIN, and ANSI 50/51, 87T, 27/59, 25, 63 relays powered by the East-wall 125 V DC rack.", "tour_11_panel4")
+            new TourStop("ControlPanel_4_Protection", "15/17: Control House Panels 1-4 & ANSI Protection", new Vector3(-1.6f, 0.7f, -1.8f),
+                "Panels 1-4 monitor bays, 52-T/DC-MAIN, and ANSI 50/51, 87T, 27/59, 25, 63 relays powered by the East-wall 125 V DC rack.", "tour_11_panel4"),
+            new TourStop("RelayRacks_West", "16/17: 19-inch Protection Relay & RTU Racks", new Vector3(0.0f, 0.0f, 0.0f),
+                "Houses numerical IED relays (87T, 50/51, 27/59, 25) and SCADA RTU. LEDs show live DC health and trip/alarm targets.", "explain_relay_rack"),
+            new TourStop("BatteryCharger_125V", "17/17: 125 V DC Battery Charger & Station Battery", new Vector3(0.0f, 0.0f, 0.0f),
+                "Keeps the 125 V DC station battery on float charge from Aux AC (52-F4) so breakers can trip even during a blackout.", "explain_battery_charger")
         };
 
         private InputAction _toggleDroneAction;
         private InputAction _toggleTourAction;
         private InputAction _nextStopAction;
         private InputAction _repeatHintAction;
+        private InputAction _askDroneAction;
 
         private Material _visorMatInstance;
         private Material _glowMatInstance;
@@ -129,6 +142,24 @@ namespace SELab.World
         private int _lastSpokenTourStop = -1;
         private int _spokeFollowCueForStop = -1;
         private string _lastSpokenLabKey = string.Empty;
+
+        // Safe Control House doorway transit state
+        private bool _isTransitingDoorway;
+        private bool _transitGoingIn;
+        private int _transitStage;
+
+        // On-demand Ask Drone ([Q]) explain override
+        private bool _isExplaining;
+        private bool _explainHasTarget;
+        private float _explainTimer;
+        private Vector3 _explainTargetWorldPos;
+        private Vector3 _explainHoverPos;
+        private DroneExplainableEquipment _explainEquipment;
+        private string _explainBadge = string.Empty;
+        private string _explainTitle = string.Empty;
+        private string _explainBody = string.Empty;
+        private string _explainVoiceClipId = string.Empty;
+        private string _explainLinkedId = string.Empty;
 
         public GuideDroneState State { get; private set; } = GuideDroneState.Dismissed;
         public int CurrentTourIndex { get; private set; }
@@ -200,6 +231,7 @@ namespace SELab.World
             _toggleTourAction?.Enable();
             _nextStopAction?.Enable();
             _repeatHintAction?.Enable();
+            _askDroneAction?.Enable();
 
             if (substationController != null)
             {
@@ -217,6 +249,7 @@ namespace SELab.World
             _toggleTourAction?.Disable();
             _nextStopAction?.Disable();
             _repeatHintAction?.Disable();
+            _askDroneAction?.Disable();
 
             if (substationController != null)
             {
@@ -241,6 +274,7 @@ namespace SELab.World
             DisposeInputAction(_toggleTourAction, OnToggleTourPerformed);
             DisposeInputAction(_nextStopAction, OnNextStopPerformed);
             DisposeInputAction(_repeatHintAction, OnRepeatHintPerformed);
+            DisposeInputAction(_askDroneAction, OnAskDronePerformed);
         }
 
         private void Start()
@@ -268,6 +302,7 @@ namespace SELab.World
 
         public void StartGuidedTour()
         {
+            ClearExplainOverride();
             State = GuideDroneState.GuidedTour;
             CurrentTourIndex = 0;
             _lastSpokenTourStop = -1;
@@ -283,6 +318,19 @@ namespace SELab.World
             UpdateHoverBobAndAudio();
             UpdatePositionAndFacing();
             UpdatePointerBeam();
+
+            if (_isExplaining)
+            {
+                bool focused = focusCameraController != null && focusCameraController.IsFocused;
+                bool tooFar = _explainHasTarget && playerTransform != null &&
+                              Vector3.Distance(playerTransform.position, _explainTargetWorldPos) > 14f;
+                _explainTimer -= Time.deltaTime;
+                if (focused || tooFar || _explainTimer <= 0f)
+                {
+                    ClearExplainOverride(stopVoice: focused);
+                    EmitDialogue();
+                }
+            }
 
             if (_alertTimer > 0f)
             {
@@ -310,6 +358,8 @@ namespace SELab.World
         {
             if (IsModalBlockingInput()) return;
 
+            ClearExplainOverride();
+
             if (State == GuideDroneState.Dismissed)
             {
                 State = GuideDroneState.ProctorFollow;
@@ -334,6 +384,7 @@ namespace SELab.World
         {
             if (IsModalBlockingInput()) return;
 
+            ClearExplainOverride();
             _alertTimer = 0f;
             ApplyMoodVisuals(VisorMood.NormalCyan);
 
@@ -356,6 +407,8 @@ namespace SELab.World
         private void OnNextStopPerformed(InputAction.CallbackContext ctx)
         {
             if (IsModalBlockingInput() || State == GuideDroneState.Dismissed) return;
+
+            ClearExplainOverride();
 
             if (State == GuideDroneState.GuidedTour)
             {
@@ -380,6 +433,21 @@ namespace SELab.World
         {
             if (IsModalBlockingInput() || State == GuideDroneState.Dismissed) return;
 
+            if (_isExplaining && _explainHasTarget)
+            {
+                string statusClip = ResolveStatusVoiceClipId(_explainLinkedId);
+                float seqDur = voicePlayer != null
+                    ? voicePlayer.PlayClipSequence(_explainVoiceClipId, statusClip)
+                    : 0f;
+                if (seqDur <= 0f)
+                {
+                    PlayChirp(_chirpNextClip);
+                }
+                _explainTimer = Mathf.Max(8.0f, seqDur + 2.5f);
+                EmitDialogue();
+                return;
+            }
+
             _alertTimer = 0f;
             _lastSpokenTourStop = -1;
             _spokeFollowCueForStop = -1;
@@ -387,6 +455,297 @@ namespace SELab.World
             ApplyMoodVisuals(VisorMood.NormalCyan);
             PlayChirp(_chirpNextClip);
             EmitDialogue();
+        }
+
+        private void OnAskDronePerformed(InputAction.CallbackContext ctx)
+        {
+            if (IsModalBlockingInput()) return;
+            if (focusCameraController != null && focusCameraController.IsFocused) return;
+
+            Camera cam = Camera.main;
+            Transform rayOriginTx = cam != null ? cam.transform : cameraTransform;
+            if (rayOriginTx == null) return;
+
+            Ray ray = new Ray(rayOriginTx.position, rayOriginTx.forward);
+            RaycastHit[] hits = Physics.RaycastAll(ray, 22f, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            DroneExplainableEquipment foundExplainable = null;
+            string fallbackLinkedId = null;
+            string fallbackTitle = null;
+            Vector3 hitTargetPos = Vector3.zero;
+            bool hitSomethingExplainable = false;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Transform ht = hits[i].transform;
+                if (ht == null) continue;
+                if (ht == transform || ht.IsChildOf(transform)) continue;
+                if (playerTransform != null && (ht == playerTransform || ht.IsChildOf(playerTransform))) continue;
+
+                DroneExplainableEquipment eq = ht.GetComponentInParent<DroneExplainableEquipment>();
+                if (eq != null)
+                {
+                    foundExplainable = eq;
+                    hitTargetPos = eq.GetBeamTargetWorldPosition();
+                    hitSomethingExplainable = true;
+                    break;
+                }
+
+                SwitchEquipment3D sw = ht.GetComponentInParent<SwitchEquipment3D>();
+                if (sw != null && !string.IsNullOrEmpty(sw.DeviceId))
+                {
+                    fallbackLinkedId = sw.DeviceId;
+                    fallbackTitle = sw.DeviceId;
+                    hitTargetPos = hits[i].point;
+                    hitSomethingExplainable = true;
+                    break;
+                }
+
+                Transformer3D xfmr = ht.GetComponentInParent<Transformer3D>();
+                if (xfmr != null && !string.IsNullOrEmpty(xfmr.TransformerId))
+                {
+                    fallbackLinkedId = xfmr.TransformerId;
+                    fallbackTitle = xfmr.TransformerId;
+                    hitTargetPos = hits[i].point;
+                    hitSomethingExplainable = true;
+                    break;
+                }
+
+                ConductorBus3D bus = ht.GetComponentInParent<ConductorBus3D>();
+                if (bus != null && !string.IsNullOrEmpty(bus.NodeId))
+                {
+                    fallbackLinkedId = bus.NodeId;
+                    fallbackTitle = bus.NodeId;
+                    hitTargetPos = hits[i].point;
+                    hitSomethingExplainable = true;
+                    break;
+                }
+
+                ControlPanel3D panel = ht.GetComponentInParent<ControlPanel3D>();
+                if (panel != null)
+                {
+                    fallbackLinkedId = panel.gameObject.name;
+                    fallbackTitle = panel.gameObject.name;
+                    hitTargetPos = hits[i].point;
+                    hitSomethingExplainable = true;
+                    break;
+                }
+            }
+
+            if (State == GuideDroneState.Dismissed)
+            {
+                State = GuideDroneState.ProctorFollow;
+                _lastSpokenLabKey = string.Empty;
+            }
+
+            _alertTimer = 0f;
+            ApplyMoodVisuals(VisorMood.NormalCyan);
+
+            if (!hitSomethingExplainable)
+            {
+                _isExplaining = true;
+                _explainHasTarget = false;
+                _explainEquipment = null;
+                _explainTimer = 3.0f;
+                _explainBadge = "GUIDE DRONE — ASK [Q]";
+                _explainTitle = "No Equipment Targeted";
+                _explainBody = "Aim at any equipment and press [Q] for an explanation.";
+                PlayChirp(_chirpNextClip);
+                EmitDialogue();
+                return;
+            }
+
+            _isExplaining = true;
+            _explainHasTarget = true;
+            _explainTimer = 10.0f;
+            _explainEquipment = foundExplainable;
+            _explainTargetWorldPos = hitTargetPos;
+
+            Vector3 toPlayer = playerTransform != null ? (playerTransform.position - hitTargetPos) : -rayOriginTx.forward;
+            toPlayer.y = 0f;
+            if (toPlayer.sqrMagnitude < 0.01f) toPlayer = Vector3.back;
+            toPlayer.Normalize();
+
+            Vector3 hover = hitTargetPos + (toPlayer * 2.2f);
+            hover.y = hitTargetPos.y + 0.55f;
+            if (IsInsideControlHouse(hover))
+            {
+                hover = ClampInsideControlHouseIfNeeded(hover);
+            }
+            else
+            {
+                hover.y = Mathf.Max(2.0f, hover.y);
+            }
+            _explainHoverPos = hover;
+
+            if (foundExplainable != null)
+            {
+                _explainBadge = $"GUIDE DRONE — {foundExplainable.Category.ToUpperInvariant()}";
+                _explainTitle = foundExplainable.DisplayName;
+                _explainLinkedId = foundExplainable.LinkedDeviceOrNodeId;
+                _explainVoiceClipId = !string.IsNullOrEmpty(foundExplainable.VoiceClipId)
+                    ? foundExplainable.VoiceClipId
+                    : ResolveFallbackExplainClipId(_explainLinkedId);
+                _explainBody = BuildExplainBody(foundExplainable.Description, foundExplainable.SpecsLine, _explainLinkedId);
+            }
+            else
+            {
+                _explainBadge = "GUIDE DRONE — EQUIPMENT INFO";
+                _explainTitle = fallbackTitle;
+                _explainLinkedId = fallbackLinkedId;
+                _explainVoiceClipId = ResolveFallbackExplainClipId(fallbackLinkedId);
+                _explainBody = BuildExplainBody("Interactive substation equipment. Press [I] up close for nameplate specifications.", string.Empty, _explainLinkedId);
+            }
+
+            string statusClipId = ResolveStatusVoiceClipId(_explainLinkedId);
+            float explainSeqDuration = voicePlayer != null
+                ? voicePlayer.PlayClipSequence(_explainVoiceClipId, statusClipId)
+                : 0f;
+            if (explainSeqDuration <= 0f)
+            {
+                PlayChirp(_chirpNextClip);
+            }
+            _explainTimer = Mathf.Max(8.0f, explainSeqDuration + 2.5f);
+
+            EmitDialogue();
+        }
+
+        private void ClearExplainOverride(bool stopVoice = false)
+        {
+            _isExplaining = false;
+            _explainHasTarget = false;
+            _explainTimer = 0f;
+            _explainEquipment = null;
+            _explainVoiceClipId = string.Empty;
+            _explainLinkedId = string.Empty;
+            if (stopVoice)
+            {
+                voicePlayer?.StopVoice();
+            }
+        }
+
+        private string ResolveStatusVoiceClipId(string linkedId)
+        {
+            if (substationController == null || string.IsNullOrEmpty(linkedId))
+            {
+                return null;
+            }
+
+            SubstationEngine engine = substationController.Engine;
+            if (string.Equals(linkedId, "CHARGER_125V", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(linkedId, "BatteryCharger_125V", StringComparison.OrdinalIgnoreCase))
+            {
+                return engine.IsBatteryChargerEnergized ? "status_charger_float" : "status_charger_battery";
+            }
+
+            if (string.Equals(linkedId, "BUS_DC_125V", StringComparison.OrdinalIgnoreCase))
+            {
+                return engine.IsDcControlPowerAvailable ? "status_energized" : "status_deenergized";
+            }
+
+            if (engine.TryGetSwitch(linkedId, out SwitchDevice sw))
+            {
+                if (sw.IsLockedOut)
+                {
+                    return "status_loto_locked";
+                }
+                return sw.IsClosed ? "status_breaker_closed" : "status_breaker_open";
+            }
+
+            if (engine.TryGetTransformer(linkedId, out TransformerDevice xfmr))
+            {
+                return xfmr.IsEnergized ? "status_energized" : "status_deenergized";
+            }
+
+            if (engine.TryGetNode(linkedId, out BusNode node))
+            {
+                bool live = node.State == EnergizationState.Energized69kV || node.State == EnergizationState.Energized13kV;
+                return live ? "status_energized" : "status_deenergized";
+            }
+
+            return null;
+        }
+
+        private static string ResolveFallbackExplainClipId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return string.Empty;
+            if (id.StartsWith("ControlPanel", StringComparison.OrdinalIgnoreCase)) return "explain_control_panel";
+            if (id.StartsWith("89G-", StringComparison.OrdinalIgnoreCase)) return "explain_es_69kv";
+            if (string.Equals(id, "89-S", StringComparison.OrdinalIgnoreCase)) return "explain_ds_89s";
+            if (id.StartsWith("89-", StringComparison.OrdinalIgnoreCase)) return "explain_ds_69kv";
+            if (id.StartsWith("52-L", StringComparison.OrdinalIgnoreCase)) return "explain_cb_69kv";
+            if (id.StartsWith("52-", StringComparison.OrdinalIgnoreCase)) return "explain_cb_13kv";
+            if (id.StartsWith("TR-", StringComparison.OrdinalIgnoreCase)) return "explain_tr_main";
+            if (id.StartsWith("BUS_", StringComparison.OrdinalIgnoreCase)) return "explain_bus_13kv";
+            if (id.StartsWith("SRC_", StringComparison.OrdinalIgnoreCase)) return "explain_line_portal";
+            if (string.Equals(id, "DC-MAIN", StringComparison.OrdinalIgnoreCase)) return "explain_dc_main";
+            if (string.Equals(id, "NODE_F3_CAP", StringComparison.OrdinalIgnoreCase)) return "explain_capbank_13kv";
+            if (string.Equals(id, "NODE_F4_AUX", StringComparison.OrdinalIgnoreCase)) return "explain_aux_tx";
+            return string.Empty;
+        }
+
+        private string BuildExplainBody(string description, string specsLine, string linkedId)
+        {
+            string liveLine = BuildLiveStatusLine(linkedId);
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            if (!string.IsNullOrEmpty(description))
+            {
+                sb.Append(description);
+            }
+            if (!string.IsNullOrEmpty(specsLine))
+            {
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append("Specs: ").Append(specsLine);
+            }
+            if (!string.IsNullOrEmpty(liveLine))
+            {
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append(liveLine);
+            }
+            return sb.ToString();
+        }
+
+        private string BuildLiveStatusLine(string linkedId)
+        {
+            if (substationController == null || string.IsNullOrEmpty(linkedId))
+            {
+                return string.Empty;
+            }
+
+            SubstationEngine engine = substationController.Engine;
+            if (string.Equals(linkedId, "CHARGER_125V", System.StringComparison.OrdinalIgnoreCase))
+            {
+                string mode = engine.IsBatteryChargerEnergized ? "FLOAT (AC OK)" : "ON BATTERY / AC FAIL";
+                string dcStr = engine.IsDcControlPowerAvailable ? "DC BUS OK" : "DC-MAIN OPEN";
+                return $"Live: {mode} | {dcStr}";
+            }
+
+            if (string.Equals(linkedId, "BUS_DC_125V", System.StringComparison.OrdinalIgnoreCase))
+            {
+                return engine.IsDcControlPowerAvailable
+                    ? "Live: 125 V DC Bus OK — breaker trip/close coils armed."
+                    : "Live: 125 V DC LOST — breaker trip/close coils dead!";
+            }
+
+            if (engine.TryGetTransformer(linkedId, out TransformerDevice xfmr))
+            {
+                return $"Live: {xfmr.LoadingPercent:F1}% ({xfmr.ActivePowerMw:F2} MW, {xfmr.ReactivePowerMvar:F2} Mvar) | Tap {xfmr.TapPosition:+#;-#;0} | Hot-Spot {xfmr.HotSpotTemperatureC:F1} C";
+            }
+
+            if (engine.TryGetSwitch(linkedId, out SwitchDevice sw))
+            {
+                string mode = sw.SupportsRemoteControl ? $" [{sw.ControlMode}]" : string.Empty;
+                string loto = sw.IsLockedOut ? " | LOTO LOCKED" : string.Empty;
+                return $"Live: {sw.State}{mode}{loto} | {sw.CurrentAmps:F1} A | {sw.TemperatureC:F1} C";
+            }
+
+            if (engine.TryGetNode(linkedId, out BusNode node))
+            {
+                return $"Live: {node.State} | {node.VoltageKv:F2} kV ({node.VoltagePu:F3} pu) | Phase A {node.VoltagePhasor.PhaseAAngleDeg:F1} deg";
+            }
+
+            return string.Empty;
         }
 
         private bool IsModalBlockingInput()
@@ -405,6 +764,7 @@ namespace SELab.World
                 _lastScenario = lab.ActiveScenario;
                 _lastCompletedSteps = completedCount;
                 _alertTimer = 0f;
+                ClearExplainOverride();
                 ApplyMoodVisuals(VisorMood.NormalCyan);
 
                 if (lab.ActiveScenario != LabScenarioId.Sandbox)
@@ -546,6 +906,23 @@ namespace SELab.World
                 return;
             }
 
+            if (_isExplaining)
+            {
+                if (_explainHasTarget)
+                {
+                    string title = _explainEquipment != null ? _explainEquipment.DisplayName : _explainTitle;
+                    string body = _explainEquipment != null
+                        ? BuildExplainBody(_explainEquipment.Description, _explainEquipment.SpecsLine, _explainEquipment.LinkedDeviceOrNodeId)
+                        : _explainBody;
+                    OnDialogueUpdated?.Invoke(_explainBadge, title, body, CyanColor, true);
+                }
+                else
+                {
+                    OnDialogueUpdated?.Invoke(_explainBadge, _explainTitle, _explainBody, CyanColor, true);
+                }
+                return;
+            }
+
             if (State == GuideDroneState.GuidedTour)
             {
                 EmitGuidedTourDialogue();
@@ -587,7 +964,14 @@ namespace SELab.World
             if (_lastSpokenTourStop != CurrentTourIndex)
             {
                 _lastSpokenTourStop = CurrentTourIndex;
-                voicePlayer?.PlayClip(stop.ClipId);
+                if (!string.IsNullOrEmpty(stop.ClipId))
+                {
+                    voicePlayer?.PlayClip(stop.ClipId);
+                }
+                else
+                {
+                    PlayChirp(_chirpNextClip);
+                }
             }
 
             string body = BuildTourStopBody(stop);
@@ -666,6 +1050,37 @@ namespace SELab.World
                 return $"Live Status: {dcStr} | {chgStr} | Unacked Alarms: {unacked}.\n{stop.Takeaway}";
             }
 
+            if (string.Equals(id, "RelayRacks_West", StringComparison.Ordinal))
+            {
+                string dcStr = engine.IsDcControlPowerAvailable ? "DC Healthy (Green LED)" : "DC Lost (LEDs Dark)";
+                int unacked = CountUnackedAlarms(engine.Annunciator);
+                return $"Live Status: {dcStr} | Unacked Targets: {unacked}.\n{stop.Takeaway}";
+            }
+
+            if (string.Equals(id, "BatteryCharger_125V", StringComparison.Ordinal))
+            {
+                string mode = engine.IsBatteryChargerEnergized ? "FLOAT CHARGE (AC OK)" : "ON BATTERY / AC FAIL";
+                string dcStr = engine.TryGetSwitch("DC-MAIN", out SwitchDevice dcSw) ? dcSw.State.ToString() : "Closed";
+                return $"Live Status: {mode} | DC-MAIN: {dcStr}.\n{stop.Takeaway}";
+            }
+
+            if (string.Equals(id, "AuxTx_13kV", StringComparison.Ordinal))
+            {
+                if (engine.TryGetNode("NODE_F4_AUX", out BusNode auxNode))
+                {
+                    string chgStr = engine.IsBatteryChargerEnergized ? "Charger ON" : "Charger OFF";
+                    return $"Aux Feed: {auxNode.State} ({auxNode.VoltageKv:F2} kV) | {chgStr}.\n{stop.Takeaway}";
+                }
+            }
+
+            if (string.Equals(id, "CapBank_13kV", StringComparison.Ordinal))
+            {
+                if (engine.TryGetSwitch("52-F3", out SwitchDevice f3Sw) && engine.TryGetNode("BUS_B_13KV", out BusNode busB))
+                {
+                    return $"52-F3: {f3Sw.State} | Bus B: {busB.VoltageKv:F2} kV ({busB.VoltagePu:F3} pu).\n{stop.Takeaway}";
+                }
+            }
+
             if (engine.TryGetTransformer(id, out TransformerDevice xfmr))
             {
                 string extra = string.Equals(id, "TR-2", StringComparison.Ordinal) && engine.TryGetSwitch("89-L2", out SwitchDevice swL2)
@@ -711,7 +1126,7 @@ namespace SELab.World
 
         private void UpdatePositionAndFacing()
         {
-            Vector3 desiredPos = ComputeDesiredPosition();
+            Vector3 desiredPos = ApplyDoorwayTransitAndClamp(ComputeDesiredPosition());
             transform.position = Vector3.SmoothDamp(transform.position, desiredPos, ref _velocity, 0.42f, 10.5f);
 
             Vector3 lookTargetPos = playerTransform != null
@@ -742,8 +1157,12 @@ namespace SELab.World
             bool isFocused = focusCameraController != null && focusCameraController.IsFocused;
             if (isFocused && playerTransform != null)
             {
-                Vector3 retreatPos = playerTransform.position - (playerTransform.forward * 2.2f) + (Vector3.up * 2.05f);
-                return ClampInsideControlHouseIfNeeded(retreatPos);
+                return playerTransform.position - (playerTransform.forward * 2.2f) + (Vector3.up * 2.05f);
+            }
+
+            if (_isExplaining && _explainHasTarget)
+            {
+                return _explainHoverPos;
             }
 
             if (State == GuideDroneState.GuidedTour)
@@ -753,7 +1172,7 @@ namespace SELab.World
                 {
                     Vector3 tourHover = stopPos + stop.HoverOffset;
                     tourHover.y = Mathf.Max(2.15f, tourHover.y);
-                    return ClampInsideControlHouseIfNeeded(tourHover);
+                    return tourHover;
                 }
             }
 
@@ -762,21 +1181,84 @@ namespace SELab.World
             {
                 Vector3 right = playerTransform.right;
                 Vector3 forward = playerTransform.forward;
-                Vector3 followPos = playerTransform.position + (right * 1.45f) + (forward * 1.75f) + (Vector3.up * 1.15f);
-                return ClampInsideControlHouseIfNeeded(followPos);
+                return playerTransform.position + (right * 1.45f) + (forward * 1.75f) + (Vector3.up * 1.15f);
             }
 
             return parkAnchor != null ? parkAnchor.position : transform.position;
         }
 
+        private Vector3 ApplyDoorwayTransitAndClamp(Vector3 rawDesiredPos)
+        {
+            bool droneInside = IsInsideControlHouse(transform.position);
+            bool targetInside = IsInsideControlHouse(rawDesiredPos);
+
+            if (droneInside != targetInside)
+            {
+                if (!_isTransitingDoorway || _transitGoingIn != targetInside)
+                {
+                    _isTransitingDoorway = true;
+                    _transitGoingIn = targetInside;
+                    _transitStage = 0;
+                }
+            }
+            else if (_isTransitingDoorway && _transitGoingIn != targetInside)
+            {
+                _isTransitingDoorway = false;
+            }
+
+            if (_isTransitingDoorway)
+            {
+                Vector3 doorOut = TryGetTargetPosition("Door_Outside", out Vector3 dOut)
+                    ? dOut
+                    : new Vector3(-7.25f, 2.00f, -10.20f);
+                Vector3 doorIn = TryGetTargetPosition("Door_Inside", out Vector3 dIn)
+                    ? dIn
+                    : new Vector3(-7.25f, 1.90f, -13.10f);
+
+                Vector3 gate1 = _transitGoingIn ? doorOut : doorIn;
+                Vector3 gate2 = _transitGoingIn ? doorIn : doorOut;
+
+                if (_transitStage == 0)
+                {
+                    if (Vector3.Distance(transform.position, gate1) < 0.85f)
+                    {
+                        _transitStage = 1;
+                    }
+                    else
+                    {
+                        return gate1;
+                    }
+                }
+
+                if (_transitStage == 1)
+                {
+                    if (Vector3.Distance(transform.position, gate2) < 0.85f)
+                    {
+                        _isTransitingDoorway = false;
+                    }
+                    else
+                    {
+                        return gate2;
+                    }
+                }
+            }
+
+            return ClampInsideControlHouseIfNeeded(rawDesiredPos);
+        }
+
+        private static bool IsInsideControlHouse(Vector3 pos)
+        {
+            return pos.z < -11.5f && pos.z > -18.7f && pos.x > -8.6f && pos.x < 8.6f;
+        }
+
         private static Vector3 ClampInsideControlHouseIfNeeded(Vector3 pos)
         {
-            // Control House interior spans roughly X in [-8.4, 8.4], Z in [-18.3, -11.4], ceiling Y = 3.7
-            if (pos.z < -11.2f && Mathf.Abs(pos.x) < 8.5f)
+            // Keep clear of overhead cable trays (Y = 2.85m), West relay racks, and East DC gear
+            if (IsInsideControlHouse(pos))
             {
-                pos.x = Mathf.Clamp(pos.x, -7.8f, 7.2f);
-                pos.z = Mathf.Clamp(pos.z, -17.5f, -13.6f);
-                pos.y = Mathf.Clamp(pos.y, 1.85f, 3.05f);
+                pos.x = Mathf.Clamp(pos.x, -6.8f, 6.6f);
+                pos.z = Mathf.Clamp(pos.z, -17.3f, -13.8f);
+                pos.y = Mathf.Clamp(pos.y, 1.65f, 2.35f);
             }
 
             return pos;
@@ -790,6 +1272,15 @@ namespace SELab.World
             if (State == GuideDroneState.Dismissed || isFocused)
             {
                 pointerBeam.enabled = false;
+                return;
+            }
+
+            if (_isExplaining && _explainHasTarget)
+            {
+                Vector3 explainStart = beamEmitter != null ? beamEmitter.position : transform.position;
+                pointerBeam.enabled = true;
+                pointerBeam.SetPosition(0, explainStart);
+                pointerBeam.SetPosition(1, _explainTargetWorldPos);
                 return;
             }
 
@@ -920,6 +1411,10 @@ namespace SELab.World
             _repeatHintAction = new InputAction("GuideDroneRepeat", InputActionType.Button);
             _repeatHintAction.AddBinding("<Keyboard>/r");
             _repeatHintAction.performed += OnRepeatHintPerformed;
+
+            _askDroneAction = new InputAction("GuideDroneAsk", InputActionType.Button);
+            _askDroneAction.AddBinding("<Keyboard>/q");
+            _askDroneAction.performed += OnAskDronePerformed;
         }
 
         private static void DisposeInputAction(InputAction action, Action<InputAction.CallbackContext> handler)

@@ -64,7 +64,7 @@ namespace SELab.UI
         {
             if (footerText != null)
             {
-                footerText.text = "[N] Next Stop  |  [R] Repeat / Hint  |  [G] Tour / Proctor  |  [T] Dismiss";
+                footerText.text = "[Q] Ask  |  [N] Next Stop  |  [R] Repeat / Hint  |  [G] Tour / Proctor  |  [T] Dismiss";
             }
 
             ApplyToolLayout(toolManager != null ? toolManager.ActiveTool : ToolType.Hands);

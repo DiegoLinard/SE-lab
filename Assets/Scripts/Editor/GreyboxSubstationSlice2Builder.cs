@@ -156,6 +156,9 @@ namespace SELab.Editor
             // Control House with 4 Panels + 125V DC Battery Rack + DC-MAIN
             BuildControlHouse(yardRoot.transform, substationController, focusCam, mainCamera, mats, uiFont);
 
+            // Attach DroneExplainableEquipment metadata & colliders for Ask Drone ([Q])
+            TagAllExplainableEquipment(yardRoot.transform);
+
             // Interactive Flying Guide Drone + Waypoint Registry
             GuideDroneController guideDrone = BuildGuideDrone(
                 yardRoot.transform, substationController, toolManager, focusCam,
@@ -3500,6 +3503,205 @@ namespace SELab.Editor
             }
         }
 
+        private static void TagAllExplainableEquipment(Transform yardRoot)
+        {
+            // --- 69 kV Switchyard ---
+            TagExplainable(yardRoot, "Gantry_SRC_69KV_1", "SRC_69KV_1",
+                "69 kV Grid Incomer 1 (SRC_69KV_1)", "69 kV Transmission",
+                "Primary high-voltage transmission take-off portal supplying Bay 1 from the utility grid. Provides the 0 deg phase reference ahead of the Dyn1 step-down transformer.",
+                "69 kV L-L | 3-Phase Overhead | Ref 0 deg", "SRC_69KV_1", "explain_line_portal");
+            TagExplainable(yardRoot, "Gantry_SRC_69KV_2", "SRC_69KV_2",
+                "69 kV Grid Incomer 2 (SRC_69KV_2)", "69 kV Transmission",
+                "Secondary high-voltage transmission take-off portal feeding Bay 2 and TR-2. Together with Line 1, enables N-1 utility supply redundancy.",
+                "69 kV L-L | 3-Phase Overhead | Ref 0 deg", "SRC_69KV_2", "explain_line_portal");
+            TagExplainable(yardRoot, "Switch_89-L1", "89-L1",
+                "89-L1 — 69 kV Line Disconnector", "69 kV Switchgear",
+                "Motorized air-break isolating switch providing a visible open gap on Bay 1. Must ONLY be operated with zero load current after 52-L1 is open.",
+                "ANSI 89 | 69 kV | 1250 A | No-Load Only", "89-L1", "explain_ds_69kv");
+            TagExplainable(yardRoot, "Switch_89-L2", "89-L2",
+                "89-L2 — 69 kV Line Disconnector", "69 kV Switchgear",
+                "Bay 2 line isolating disconnector. Inspect its terminal clamps with the Thermal IR Camera [4] to detect high-resistance loose-clamp heating under load.",
+                "ANSI 89 | 69 kV | 1250 A | Check Hotspot [4]", "89-L2", "explain_ds_69kv");
+            TagExplainable(yardRoot, "Switch_89-S", "89-S",
+                "89-S — 69 kV Bus Sectionalizer", "69 kV Switchgear",
+                "Cross-bay air-break switch linking the 69 kV feeds of Bay 1 and Bay 2. Normally Open; interlocks block switching if significant transfer current would be broken.",
+                "ANSI 89 | 69 kV | Normally Open | Cross-Bay Tie", "89-S", "explain_ds_89s");
+            TagExplainable(yardRoot, "Breaker_52-L1", "52-L1",
+                "52-L1 — 69 kV SF6 Circuit Breaker", "69 kV Switchgear",
+                "Primary Bay 1 fault-interrupting breaker using pressurized SF6 gas to quench high-energy arcs. Trip and close coils require healthy 125 V DC station power.",
+                "ANSI 52 | 69 kV | 31.5 kA Interrupt | 125 V DC Coils", "52-L1", "explain_cb_69kv");
+            TagExplainable(yardRoot, "Breaker_52-L2", "52-L2",
+                "52-L2 — 69 kV SF6 Circuit Breaker", "69 kV Switchgear",
+                "Bay 2 SF6 power circuit breaker protecting the TR-2 primary winding. Trips automatically under ANSI 50/51, 87T, or 63 Buchholz relay operations.",
+                "ANSI 52 | 69 kV | 31.5 kA Interrupt | 125 V DC Coils", "52-L2", "explain_cb_69kv");
+            TagExplainable(yardRoot, "EarthingSwitch_89G-HV1", "89G-HV1",
+                "89G-HV1 — 69 kV Earthing Switch", "69 kV Safety Grounding",
+                "Connects the isolated TR-1 HV bus directly to the substation ground grid for safe maintenance. NEVER close until 52-L1/89-L1 are open and Hot Stick [2] confirms 0 V.",
+                "ANSI 89G | 69 kV | Grounded Safety Interlock", "89G-HV1", "explain_es_69kv");
+            TagExplainable(yardRoot, "EarthingSwitch_89G-HV2", "89G-HV2",
+                "89G-HV2 — 69 kV Earthing Switch", "69 kV Safety Grounding",
+                "Connects the isolated TR-2 HV bus directly to station earth during Bay 2 maintenance. Mechanically and electrically interlocked against live closing.",
+                "ANSI 89G | 69 kV | Grounded Safety Interlock", "89G-HV2", "explain_es_69kv");
+            TagExplainable(yardRoot, "Transformer_TR-1", "TR-1",
+                "TR-1 — 10 MVA Power Transformer", "Power Transformation",
+                "Steps 69 kV down to 13.8 kV for Main Bus A with a -30 deg Dyn1 phase shift. Its on-load tap changer (OLTC) regulates Bus A voltage automatically or manually.",
+                "10 MVA | 69/13.8 kV Dyn1 | Z=7.5% | OLTC +/-8 Taps", "TR-1", "explain_tr_main");
+            TagExplainable(yardRoot, "Transformer_TR-2", "TR-2",
+                "TR-2 — 10 MVA Power Transformer", "Power Transformation",
+                "Supplies Main Bus B and the heavy 5.5 MW industrial feeder. Parallel with TR-1 only when OLTC taps match closely to avoid circulating reactive current.",
+                "10 MVA | 69/13.8 kV Dyn1 | Z=7.5% | OLTC +/-8 Taps", "TR-2", "explain_tr_main");
+            TagExplainable(yardRoot, "Transformer_FireWall", "FIRE_WALL",
+                "Transformer Oil-Blast Fire Wall", "Substation Civil / Safety",
+                "Reinforced concrete barrier isolating TR-1 and TR-2 so an oil fire or catastrophic bushing rupture on one transformer cannot damage the adjacent unit.",
+                "4.8 m Reinforced Concrete | Oil Containment Bund", "", "explain_fire_wall");
+
+            // --- 13.8 kV Switchyard ---
+            TagExplainable(yardRoot, "Breaker_52-T1", "52-T1",
+                "52-T1 — 13.8 kV TR-1 Secondary Breaker", "13.8 kV Switchgear",
+                "Connects TR-1's 13.8 kV secondary winding to Main Bus A. Open both 52-T1 and 52-L1 to fully de-energize TR-1 and avoid backfeeding from Bus B through 52-T.",
+                "ANSI 52 | 13.8 kV | 125 V DC Trip/Close", "52-T1", "explain_cb_13kv");
+            TagExplainable(yardRoot, "Breaker_52-T2", "52-T2",
+                "52-T2 — 13.8 kV TR-2 Secondary Breaker", "13.8 kV Switchgear",
+                "Connects TR-2's 13.8 kV secondary winding to Main Bus B. Trips alongside 52-L2 during a TR-2 87T differential or 63 Buchholz protection trip.",
+                "ANSI 52 | 13.8 kV | 125 V DC Trip/Close", "52-T2", "explain_cb_13kv");
+            TagExplainable(yardRoot, "Breaker_52-T", "52-T",
+                "52-T — 13.8 kV Bus-Tie Breaker", "13.8 kV Switchgear",
+                "Couples Main Bus A and Main Bus B for N-1 load transfer or parallel transformer operation. Supervised by ANSI 25 Synchrocheck (<= 3.5% voltage mismatch).",
+                "ANSI 52 / 25 | 13.8 kV | Normally Open Tie", "52-T", "explain_cb_13kv");
+            TagExplainable(yardRoot, "Bus_BUS_A_13KV", "BUS_A_13KV",
+                "BUS_A_13KV — 13.8 kV Main Bus A", "13.8 kV Buswork",
+                "Rigid tubular aluminum busbar collecting TR-1 power for Urban Feeder 52-F1 and Station Aux 52-F4. Use [X] X-Ray or [2] Hot Stick to verify energization state.",
+                "13.8 kV L-L | Tubular Aluminum | -30 deg Dyn1", "BUS_A_13KV", "explain_bus_13kv");
+            TagExplainable(yardRoot, "Bus_BUS_B_13KV", "BUS_B_13KV",
+                "BUS_B_13KV — 13.8 kV Main Bus B", "13.8 kV Buswork",
+                "Rigid tubular aluminum busbar serving Industrial Feeder 52-F2 (0.78 PF lagging) and Switched Capacitor Bank 52-F3 for local reactive compensation.",
+                "13.8 kV L-L | Tubular Aluminum | -30 deg Dyn1", "BUS_B_13KV", "explain_bus_13kv");
+            TagExplainable(yardRoot, "Breaker_52-F1", "52-F1",
+                "52-F1 — Urban Feeder 1 Breaker", "13.8 kV Feeders",
+                "Supplies the 4.5 MW, 0.90 PF lagging urban distribution load from Bus A. Protected by ANSI 50/51 overcurrent relaying.",
+                "ANSI 52 / 50/51 | 4.5 MW Urban | 0.90 PF Lag", "52-F1", "explain_cb_13kv");
+            TagExplainable(yardRoot, "Breaker_52-F2", "52-F2",
+                "52-F2 — Industrial Feeder 2 Breaker", "13.8 kV Feeders",
+                "Feeds the heavy 5.5 MW, 0.78 PF lagging industrial load from Bus B. Low power factor causes noticeable Bus B voltage sag without capacitor bank 52-F3.",
+                "ANSI 52 / 50/51 | 5.5 MW Industrial | 0.78 PF Lag", "52-F2", "explain_cb_13kv");
+            TagExplainable(yardRoot, "Breaker_52-F3", "52-F3",
+                "52-F3 — Capacitor Bank Breaker", "13.8 kV Reactive Control",
+                "Switches the 2.4 Mvar shunt capacitor bank onto Bus B to cancel inductive lag, boost voltage, and lower TR-2 current and heating.",
+                "ANSI 52 | 13.8 kV | 2.4 Mvar Capacitive", "52-F3", "explain_cb_13kv");
+            TagExplainable(yardRoot, "Breaker_52-F4", "52-F4",
+                "52-F4 — Auxiliary Services Breaker", "13.8 kV Station Aux",
+                "Feeds the station auxiliary transformer (AuxTx_13kV) powering Control House lighting, HVAC, and the 125 V DC battery charger. Opening it triggers AC FAIL.",
+                "ANSI 52 | 0.15 MW Aux | Feeds 125 V DC Charger", "52-F4", "explain_cb_13kv");
+            TagExplainable(yardRoot, "CapBank_NODE_F3_CAP", "CapBank_13kV",
+                "2.4 Mvar Shunt Capacitor Bank", "13.8 kV Reactive Control",
+                "Rack of switched MV capacitor cans supplying leading reactive power locally on Bus B. Check Phasor Probe [5] before and after closing 52-F3 to see phase shift.",
+                "13.8 kV | 2.4 Mvar | Boosts PF & Voltage", "NODE_F3_CAP", "explain_capbank_13kv");
+            TagExplainable(yardRoot, "AuxService_NODE_F4_AUX", "AuxTx_13kV",
+                "AuxTx_13kV — Station Auxiliary Transformer", "13.8 kV Station Aux",
+                "Steps 13.8 kV down to low-voltage AC station service supplying Control House lighting, HVAC, and the 125 V DC float battery charger.",
+                "13.8 kV / 220-127 V AC | Feeds Control House & Charger", "NODE_F4_AUX", "explain_aux_tx");
+            TagExplainable(yardRoot, "Gantry_NODE_F1_LOAD", "NODE_F1_LOAD",
+                "F1 Outgoing Feeder Portal (Urban)", "13.8 kV Feeders",
+                "Outgoing 13.8 kV overhead feeder take-off carrying 4.5 MW residential/commercial load at 0.90 PF lagging.",
+                "13.8 kV | 4.5 MW | 0.90 PF Lag", "NODE_F1_LOAD", "explain_bus_13kv");
+            TagExplainable(yardRoot, "Gantry_NODE_F2_LOAD", "NODE_F2_LOAD",
+                "F2 Outgoing Feeder Portal (Industrial)", "13.8 kV Feeders",
+                "Outgoing 13.8 kV overhead feeder carrying 5.5 MW industrial motor load at 0.78 PF lagging.",
+                "13.8 kV | 5.5 MW | 0.78 PF Lag", "NODE_F2_LOAD", "explain_bus_13kv");
+
+            // --- Control House ---
+            TagExplainable(yardRoot, "ControlHouse/ControlPanel_1_Bay1", "PANEL_1",
+                "Panel 1 — Bay 1 & Bus A Control", "Control House Panels",
+                "Remote SCADA console for Bay 1 breakers (52-L1, 52-T1, 52-F1, 52-F4), TR-1 OLTC tap stepping, and live Bus A telemetry. Press [E] to enter Focus Mode.",
+                "Focus Mode [E] | TR-1 OLTC & Bus A Metering", "BUS_A_13KV", "explain_control_panel");
+            TagExplainable(yardRoot, "ControlHouse/ControlPanel_2_Bay2", "PANEL_2",
+                "Panel 2 — Bay 2 & Bus B Control", "Control House Panels",
+                "Remote SCADA console for Bay 2 breakers (52-L2, 52-T2, 52-F2, 52-F3 Cap Bank), TR-2 OLTC tap stepping, and live Bus B telemetry.",
+                "Focus Mode [E] | TR-2 OLTC & Bus B Metering", "BUS_B_13KV", "explain_control_panel");
+            TagExplainable(yardRoot, "ControlHouse/ControlPanel_3_TieAndDc", "PANEL_3",
+                "Panel 3 — Station Tie, 125 V DC & Safety", "Control House Panels",
+                "Controls Bus-Tie 52-T, 125 V DC battery breaker DC-MAIN, safety Interlocks ON/OFF bypass, and Station Reset.",
+                "Focus Mode [E] | 52-T, DC-MAIN, Interlocks", "BUS_DC_125V", "explain_control_panel");
+            TagExplainable(yardRoot, "ControlHouse/ControlPanel_4_Protection", "PANEL_4",
+                "Panel 4 — ANSI Protection & Annunciator", "Control House Panels",
+                "Houses the 10-tile ISA-18.1 alarm annunciator, ANSI 25 Synchrocheck status, ACK/RESET buttons, and Sandbox fault-injection tests.",
+                "ANSI 50/51, 87T, 27/59, 25, 63 | 10-Tile Grid", "ControlPanel_4_Protection", "explain_control_panel");
+
+            TagExplainable(yardRoot, "ControlHouse/RelayRacks_WestWall/RelayRack_Bay1", "RELAY_RACK_BAY1",
+                "Relay Rack — Bay 1 (69 kV L1 / TR-1)", "Control House Protection",
+                "19-inch rack hosting numerical IED relays for TR-1 differential (87T), Buchholz (63), and thermal overload (49). Green LED = DC OK; Red LED = Trip/Alarm.",
+                "19-in Rack | ANSI 87T / 63 / 49 | 125 V DC Powered", "BUS_DC_125V", "explain_relay_rack");
+            TagExplainable(yardRoot, "ControlHouse/RelayRacks_WestWall/RelayRack_Bay2", "RELAY_RACK_BAY2",
+                "Relay Rack — Bay 2 (69 kV L2 / TR-2)", "Control House Protection",
+                "Numerical protection rack for Bay 2 and TR-2. Monitors internal winding faults (87T), Buchholz gas (63), and thermal overload (49).",
+                "19-in Rack | ANSI 87T / 63 / 49 | 125 V DC Powered", "BUS_DC_125V", "explain_relay_rack");
+            TagExplainable(yardRoot, "ControlHouse/RelayRacks_WestWall/RelayRack_Bay3", "RELAY_RACK_BAY3",
+                "Relay Rack — Bay 3 (13.8 kV Bus / Tie)", "Control House Protection",
+                "Monitors 13.8 kV bus voltage (27/59) and ANSI 25 Synchrocheck across Bus-Tie 52-T before paralleling Bus A and Bus B.",
+                "19-in Rack | ANSI 27 / 59 / 25 | 125 V DC Powered", "BUS_DC_125V", "explain_relay_rack");
+            TagExplainable(yardRoot, "ControlHouse/RelayRacks_WestWall/RelayRack_Bay4", "RELAY_RACK_BAY4",
+                "Relay Rack — Bay 4 (Feeders / RTU)", "Control House Protection",
+                "Houses feeder overcurrent relays (50/51), DC failure monitor (72), and the station SCADA RTU communicating with Panels 1-4.",
+                "19-in Rack | ANSI 50/51 / 72 / SCADA RTU", "BUS_DC_125V", "explain_relay_rack");
+
+            TagExplainable(yardRoot, "ControlHouse/BatteryCharger_125V", "CHARGER_125V",
+                "125 V DC Float Battery Charger", "125 V DC System",
+                "Rectifier powered by station aux AC (52-F4 / NODE_F4_AUX) keeping the station battery bank floated. If 52-F4 opens, amber AC FAIL pulses as the battery carries DC load.",
+                "AC Input: 52-F4 Aux | DC Output: 125 V DC Float", "CHARGER_125V", "explain_battery_charger");
+            TagExplainable(yardRoot, "ControlHouse/BatteryRack_125VDC", "BATTERY_125VDC",
+                "125 V DC Station Battery Bank", "125 V DC System",
+                "Two-tier bank of industrial battery cells wired with copper inter-cell busbars. Supplies uninterrupted trip/close coil and relay power even during a total blackout.",
+                "125 V DC | 2 Tiers x 6 Cell Modules | Copper Busbars", "BUS_DC_125V", "explain_battery_rack");
+            TagExplainable(yardRoot, "ControlHouse/Switch_DC-MAIN", "DC-MAIN",
+                "DC-MAIN — 125 V DC Battery Breaker", "125 V DC System",
+                "Main DC disconnect feeding all circuit breaker trip/close coils and protection relays. Opening DC-MAIN disables remote and electrical breaker switching.",
+                "ANSI 72 | 125 V DC Main Feed | LOTO Capable [L]", "DC-MAIN", "explain_dc_main");
+            TagExplainable(yardRoot, "ControlHouse/InteriorProps/SCADA_OperatorDesk", "SCADA_DESK",
+                "SCADA Operator Workstation", "Control House Operations",
+                "Local operator desk with dual telemetry monitors and the station switching logbook used for switching orders, fault reviews, and shift handovers.",
+                "Dual SCADA Monitors | Switching Logbook", "", "explain_scada_desk");
+        }
+
+        private static void TagExplainable(
+            Transform yardRoot,
+            string childPath,
+            string equipmentId,
+            string displayName,
+            string category,
+            string description,
+            string specsLine,
+            string linkedId,
+            string voiceClipId = "",
+            Vector3 beamOffset = default)
+        {
+            Transform t = yardRoot.Find(childPath);
+            if (t == null)
+            {
+                return;
+            }
+
+            DroneExplainableEquipment eq = t.GetComponent<DroneExplainableEquipment>()
+                ?? t.gameObject.AddComponent<DroneExplainableEquipment>();
+            eq.Configure(equipmentId, displayName, category, description, specsLine, linkedId, voiceClipId, beamOffset);
+
+            // Ensure at least one non-trigger collider exists so center-screen [Q] raycasts can hit it
+            Collider[] cols = t.GetComponentsInChildren<Collider>(false);
+            bool hasSolid = false;
+            for (int i = 0; i < cols.Length; i++)
+            {
+                if (cols[i] != null && !cols[i].isTrigger)
+                {
+                    hasSolid = true;
+                    break;
+                }
+            }
+
+            if (!hasSolid)
+            {
+                EquipmentPrefabRegistry.EnsureSolidCollider(t.gameObject);
+            }
+        }
+
         private static GuideDroneController BuildGuideDrone(
             Transform yardRoot,
             SubstationController controller,
@@ -3534,7 +3736,18 @@ namespace SELab.Editor
                 new KeyValuePair<string, Vector3>("ControlPanel_2_Bay2", new Vector3(-1.50f, 1.55f, -12.6f)),
                 new KeyValuePair<string, Vector3>("ControlPanel_3_TieAndDc", new Vector3(1.55f, 1.55f, -12.6f)),
                 new KeyValuePair<string, Vector3>("ControlPanel_4_Protection", new Vector3(4.60f, 1.55f, -12.6f)),
-                new KeyValuePair<string, Vector3>("BatteryRack_125VDC", new Vector3(7.7f, 1.4f, -15.8f))
+                new KeyValuePair<string, Vector3>("BatteryRack_125VDC", new Vector3(7.7f, 1.4f, -15.8f)),
+                // Safe Control House doorway transit gates & expanded tour/lab anchors
+                new KeyValuePair<string, Vector3>("Door_Outside", new Vector3(-7.25f, 2.00f, -10.20f)),
+                new KeyValuePair<string, Vector3>("Door_Inside", new Vector3(-7.25f, 1.90f, -13.10f)),
+                new KeyValuePair<string, Vector3>("89-S", new Vector3(0.0f, 2.6f, 12.5f)),
+                new KeyValuePair<string, Vector3>("89G-HV2", new Vector3(9.5f, 2.2f, 6.2f)),
+                new KeyValuePair<string, Vector3>("BUS_B_13KV", new Vector3(6.5f, 2.8f, -5.0f)),
+                new KeyValuePair<string, Vector3>("CapBank_13kV", new Vector3(19.0f, 2.2f, -7.5f)),
+                new KeyValuePair<string, Vector3>("AuxTx_13kV", new Vector3(-18.5f, 2.0f, -7.5f)),
+                new KeyValuePair<string, Vector3>("RelayRacks_West", new Vector3(-6.45f, 1.95f, -14.92f)),
+                new KeyValuePair<string, Vector3>("BatteryCharger_125V", new Vector3(6.40f, 1.90f, -17.45f)),
+                new KeyValuePair<string, Vector3>("ControlPanels_North", new Vector3(0.0f, 1.85f, -14.10f))
             };
 
             string[] wpIds = new string[anchorDefs.Length];
