@@ -18,6 +18,7 @@ namespace SELab.Editor
     {
         private const string ScenePath = "Assets/Scenes/Substation_Slice2.unity";
         private const string MaterialsFolder = "Assets/Materials";
+        private const float EquipPadHeight = 0.14f;
 
         private sealed class MaterialSet
         {
@@ -48,6 +49,10 @@ namespace SELab.Editor
             public Material ControlFloor;
             public Material LedStrip;
             public Material OilPitGravel;
+            public Material ConcreteLight;
+            public Material OuterEarth;
+            public Material WarmBulkheadLight;
+            public Material PortalGalvSteel;
         }
 
         [MenuItem("Tools/SE-Lab/Build Slice 2 Greybox")]
@@ -86,42 +91,58 @@ namespace SELab.Editor
             BuildIncomingGantry(yardRoot.transform, "SRC_69KV_1", "69 kV INCOMER 1", new Vector3(-9.5f, 0f, 20.0f), substationController, toolManager, mats, uiFont);
             BuildIncomingGantry(yardRoot.transform, "SRC_69KV_2", "69 kV INCOMER 2", new Vector3(9.5f, 0f, 20.0f), substationController, toolManager, mats, uiFont);
 
-            BuildDisconnector(yardRoot.transform, "89-L1", "69 kV LINE 1 DISC", "NODE_HV_LINE_1", new Vector3(-9.5f, 0f, 15.5f), substationController, mats, uiFont);
-            BuildDisconnector(yardRoot.transform, "89-L2", "69 kV LINE 2 DISC", "NODE_HV_LINE_2", new Vector3(9.5f, 0f, 15.5f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_89-L1", new Vector3(-9.5f, 0f, 15.5f), 4.9f, 2.5f, mats.Concrete);
+            BuildDisconnector(yardRoot.transform, "89-L1", "69 kV LINE 1 DISC", "NODE_HV_LINE_1", new Vector3(-9.5f, EquipPadHeight, 15.5f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_89-L2", new Vector3(9.5f, 0f, 15.5f), 4.9f, 2.5f, mats.Concrete);
+            BuildDisconnector(yardRoot.transform, "89-L2", "69 kV LINE 2 DISC", "NODE_HV_LINE_2", new Vector3(9.5f, EquipPadHeight, 15.5f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_89-S", new Vector3(0.0f, 0f, 12.5f), 2.7f, 4.7f, mats.Concrete);
             BuildSectionalizer89S(yardRoot.transform, substationController, mats, uiFont);
 
-            BuildHvBreaker(yardRoot.transform, "52-L1", "69 kV BAY 1 BREAKER", "NODE_TR1_HV", new Vector3(-9.5f, 0f, 9.5f), substationController, mats, uiFont);
-            BuildHvBreaker(yardRoot.transform, "52-L2", "69 kV BAY 2 BREAKER", "NODE_TR2_HV", new Vector3(9.5f, 0f, 9.5f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_52-L1", new Vector3(-9.5f, 0f, 9.5f), 4.9f, 2.5f, mats.Concrete);
+            BuildHvBreaker(yardRoot.transform, "52-L1", "69 kV BAY 1 BREAKER", "NODE_TR1_HV", new Vector3(-9.5f, EquipPadHeight, 9.5f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_52-L2", new Vector3(9.5f, 0f, 9.5f), 4.9f, 2.5f, mats.Concrete);
+            BuildHvBreaker(yardRoot.transform, "52-L2", "69 kV BAY 2 BREAKER", "NODE_TR2_HV", new Vector3(9.5f, EquipPadHeight, 9.5f), substationController, mats, uiFont);
 
-            BuildEarthingSwitch(yardRoot.transform, "89G-HV1", "NODE_TR1_HV", new Vector3(-9.5f, 0f, 6.2f), substationController, toolManager, mats, uiFont);
-            BuildEarthingSwitch(yardRoot.transform, "89G-HV2", "NODE_TR2_HV", new Vector3(9.5f, 0f, 6.2f), substationController, toolManager, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_89G-HV1", new Vector3(-9.5f, 0f, 6.2f), 4.7f, 1.8f, mats.Concrete);
+            BuildEarthingSwitch(yardRoot.transform, "89G-HV1", "NODE_TR1_HV", new Vector3(-9.5f, EquipPadHeight, 6.2f), substationController, toolManager, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_89G-HV2", new Vector3(9.5f, 0f, 6.2f), 4.7f, 1.8f, mats.Concrete);
+            BuildEarthingSwitch(yardRoot.transform, "89G-HV2", "NODE_TR2_HV", new Vector3(9.5f, EquipPadHeight, 6.2f), substationController, toolManager, mats, uiFont);
 
-            // Transformation Zone (TR-1, Fire Wall, TR-2)
-            BuildTransformer(yardRoot.transform, "TR-1", "NODE_TR1_HV", "NODE_TR1_LV", new Vector3(-6.0f, 0f, 2.5f), substationController, toolManager, mats, uiFont);
-            BuildTransformer(yardRoot.transform, "TR-2", "NODE_TR2_HV", "NODE_TR2_LV", new Vector3(6.0f, 0f, 2.5f), substationController, toolManager, mats, uiFont);
-            CreateBox("Transformer_FireWall", yardRoot.transform, new Vector3(0f, 2.4f, 2.5f), new Vector3(0.45f, 4.8f, 6.2f), mats.Concrete);
-            CreateWorldLabel(yardRoot.transform, "FIRE WALL", new Vector3(0f, 5.1f, 2.5f), uiFont);
+            // Transformation Zone (TR-1, Oil Bunds, Fire Wall, TR-2)
+            CreateTransformerOilBund(yardRoot.transform, "Bund_TR-1", new Vector3(-6.0f, 0f, 2.5f), 5.3f, 4.5f, mats);
+            BuildTransformer(yardRoot.transform, "TR-1", "NODE_TR1_HV", "NODE_TR1_LV", new Vector3(-6.0f, EquipPadHeight, 2.5f), substationController, toolManager, mats, uiFont);
+            CreateTransformerOilBund(yardRoot.transform, "Bund_TR-2", new Vector3(6.0f, 0f, 2.5f), 5.3f, 4.5f, mats);
+            BuildTransformer(yardRoot.transform, "TR-2", "NODE_TR2_HV", "NODE_TR2_LV", new Vector3(6.0f, EquipPadHeight, 2.5f), substationController, toolManager, mats, uiFont);
+            BuildTransformerFireWall(yardRoot.transform, mats, uiFont);
 
-            // MV 13.8 kV Zone
-            BuildLvBreaker(yardRoot.transform, "52-T1", "13.8 kV TR-1 BREAKER", "BUS_A_13KV", new Vector3(-6.0f, 0f, -2.0f), substationController, mats, uiFont);
-            BuildLvBreaker(yardRoot.transform, "52-T2", "13.8 kV TR-2 BREAKER", "BUS_B_13KV", new Vector3(6.0f, 0f, -2.0f), substationController, mats, uiFont);
+            // MV 13.8 kV Zone (Bus A/B pads remain at Y = 0.20m)
+            CreateEquipmentPad(yardRoot.transform, "Pad_52-T1", new Vector3(-6.0f, 0f, -2.0f), 3.1f, 2.3f, mats.Concrete);
+            BuildLvBreaker(yardRoot.transform, "52-T1", "13.8 kV TR-1 BREAKER", "BUS_A_13KV", new Vector3(-6.0f, EquipPadHeight, -2.0f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_52-T2", new Vector3(6.0f, 0f, -2.0f), 3.1f, 2.3f, mats.Concrete);
+            BuildLvBreaker(yardRoot.transform, "52-T2", "13.8 kV TR-2 BREAKER", "BUS_B_13KV", new Vector3(6.0f, EquipPadHeight, -2.0f), substationController, mats, uiFont);
 
             BuildMvBusSection(yardRoot.transform, "BUS_A_13KV", "13.8 kV MAIN BUS A", new Vector3(-6.5f, 0f, -5.0f), 9.0f, substationController, toolManager, mats, uiFont);
             BuildMvBusSection(yardRoot.transform, "BUS_B_13KV", "13.8 kV MAIN BUS B", new Vector3(6.5f, 0f, -5.0f), 9.0f, substationController, toolManager, mats, uiFont);
-            BuildLvBreaker(yardRoot.transform, "52-T", "13.8 kV BUS-TIE BREAKER", "BUS_A_13KV", new Vector3(0f, 0f, -5.0f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_52-T", new Vector3(0f, 0f, -5.0f), 3.1f, 2.3f, mats.Concrete);
+            BuildLvBreaker(yardRoot.transform, "52-T", "13.8 kV BUS-TIE BREAKER", "BUS_A_13KV", new Vector3(0f, EquipPadHeight, -5.0f), substationController, mats, uiFont);
 
             // Four Outgoing MV Feeders (F1, F4 on Bus A West; F2, F3 on Bus B East)
-            BuildLvBreaker(yardRoot.transform, "52-F1", "URBAN FEEDER 1", "NODE_F1_LOAD", new Vector3(-14.0f, 0f, -3.5f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_52-F1", new Vector3(-14.0f, 0f, -3.5f), 3.1f, 2.3f, mats.Concrete);
+            BuildLvBreaker(yardRoot.transform, "52-F1", "URBAN FEEDER 1", "NODE_F1_LOAD", new Vector3(-14.0f, EquipPadHeight, -3.5f), substationController, mats, uiFont);
             BuildFeederGantry(yardRoot.transform, "NODE_F1_LOAD", "F1 URBAN LOAD (4.5 MW)", new Vector3(-19.0f, 0f, -3.5f), substationController, toolManager, mats, uiFont);
 
-            BuildLvBreaker(yardRoot.transform, "52-F4", "AUX SERVICES BREAKER", "NODE_F4_AUX", new Vector3(-14.0f, 0f, -7.5f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_52-F4", new Vector3(-14.0f, 0f, -7.5f), 3.1f, 2.3f, mats.Concrete);
+            BuildLvBreaker(yardRoot.transform, "52-F4", "AUX SERVICES BREAKER", "NODE_F4_AUX", new Vector3(-14.0f, EquipPadHeight, -7.5f), substationController, mats, uiFont);
             BuildAuxiliaryMiniTransformer(yardRoot.transform, new Vector3(-18.5f, 0f, -7.5f), substationController, toolManager, mats, uiFont);
 
-            BuildLvBreaker(yardRoot.transform, "52-F2", "INDUSTRIAL FEEDER 2", "NODE_F2_LOAD", new Vector3(14.0f, 0f, -3.5f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_52-F2", new Vector3(14.0f, 0f, -3.5f), 3.1f, 2.3f, mats.Concrete);
+            BuildLvBreaker(yardRoot.transform, "52-F2", "INDUSTRIAL FEEDER 2", "NODE_F2_LOAD", new Vector3(14.0f, EquipPadHeight, -3.5f), substationController, mats, uiFont);
             BuildFeederGantry(yardRoot.transform, "NODE_F2_LOAD", "F2 INDUSTRIAL (5.5 MW)", new Vector3(19.0f, 0f, -3.5f), substationController, toolManager, mats, uiFont);
 
-            BuildLvBreaker(yardRoot.transform, "52-F3", "CAP BANK BREAKER", "NODE_F3_CAP", new Vector3(14.0f, 0f, -7.5f), substationController, mats, uiFont);
-            BuildCapacitorBankRack(yardRoot.transform, new Vector3(19.0f, 0f, -7.5f), substationController, toolManager, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_52-F3", new Vector3(14.0f, 0f, -7.5f), 3.1f, 2.3f, mats.Concrete);
+            BuildLvBreaker(yardRoot.transform, "52-F3", "CAP BANK BREAKER", "NODE_F3_CAP", new Vector3(14.0f, EquipPadHeight, -7.5f), substationController, mats, uiFont);
+            CreateEquipmentPad(yardRoot.transform, "Pad_CapBank", new Vector3(19.0f, 0f, -7.5f), 3.7f, 3.5f, mats.Concrete);
+            BuildCapacitorBankRack(yardRoot.transform, new Vector3(19.0f, EquipPadHeight, -7.5f), substationController, toolManager, mats, uiFont);
 
             // Overhead X-Ray Conductor Runs
             BuildConductorRuns(yardRoot.transform, substationController, toolManager, mats);
@@ -153,13 +174,13 @@ namespace SELab.Editor
             sun.color = new Color(1.0f, 0.95f, 0.87f, 1f);
             sun.intensity = 1.35f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.72f;
+            sun.shadowStrength = 0.68f;
             sunGo.transform.rotation = Quaternion.Euler(44f, -36f, 0f);
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.50f, 0.62f, 0.76f, 1f);
-            RenderSettings.ambientEquatorColor = new Color(0.46f, 0.48f, 0.48f, 1f);
-            RenderSettings.ambientGroundColor = new Color(0.28f, 0.27f, 0.24f, 1f);
+            RenderSettings.ambientSkyColor = new Color(0.58f, 0.70f, 0.84f, 1f);
+            RenderSettings.ambientEquatorColor = new Color(0.56f, 0.58f, 0.60f, 1f);
+            RenderSettings.ambientGroundColor = new Color(0.36f, 0.35f, 0.32f, 1f);
 
             Shader skyShader = Shader.Find("Skybox/Procedural");
             if (skyShader != null)
@@ -187,8 +208,8 @@ namespace SELab.Editor
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.004f;
-            RenderSettings.fogColor = new Color(0.76f, 0.82f, 0.88f, 1f);
+            RenderSettings.fogDensity = 0.0045f;
+            RenderSettings.fogColor = new Color(0.75f, 0.81f, 0.88f, 1f);
         }
 
         private static void SetupPostProcessingVolume()
@@ -292,8 +313,10 @@ namespace SELab.Editor
             GameObject env = new GameObject("Environment");
             env.transform.SetParent(parent, false);
 
+            // Outer horizon ground apron (180m x 180m) + subtle perimeter terrain berms
+            BuildOuterHorizon(env.transform, mats);
+
             CreateBox("GravelYardPad", env.transform, new Vector3(0f, -0.1f, 1.5f), new Vector3(54f, 0.2f, 48f), mats.Gravel);
-            CreateBox("Walkway_ControlHouse", env.transform, new Vector3(-5.7f, 0.01f, -9.2f), new Vector3(2.4f, 0.04f, 5.2f), mats.Concrete);
 
             float halfW = 26.5f;
             float minZ = -22.0f;
@@ -301,16 +324,14 @@ namespace SELab.Editor
             float centerZ = (minZ + maxZ) * 0.5f;
             float depth = maxZ - minZ;
 
-            // Perimeter concrete curb + chain-link/steel fence lines
+            // Perimeter concrete curbs
             CreateBox("Curb_North", env.transform, new Vector3(0f, 0.10f, maxZ), new Vector3(53.4f, 0.20f, 0.35f), mats.Concrete);
             CreateBox("Curb_South", env.transform, new Vector3(0f, 0.10f, minZ), new Vector3(53.4f, 0.20f, 0.35f), mats.Concrete);
             CreateBox("Curb_West", env.transform, new Vector3(-halfW, 0.10f, centerZ), new Vector3(0.35f, 0.20f, depth + 0.3f), mats.Concrete);
             CreateBox("Curb_East", env.transform, new Vector3(halfW, 0.10f, centerZ), new Vector3(0.35f, 0.20f, depth + 0.3f), mats.Concrete);
 
-            CreateBox("Fence_North", env.transform, new Vector3(0f, 1.1f, maxZ), new Vector3(53f, 2.2f, 0.14f), mats.Steel);
-            CreateBox("Fence_South", env.transform, new Vector3(0f, 1.1f, minZ), new Vector3(53f, 2.2f, 0.14f), mats.Steel);
-            CreateBox("Fence_West", env.transform, new Vector3(-halfW, 1.1f, centerZ), new Vector3(0.14f, 2.2f, depth), mats.Steel);
-            CreateBox("Fence_East", env.transform, new Vector3(halfW, 1.1f, centerZ), new Vector3(0.14f, 2.2f, depth), mats.Steel);
+            // Galvanized steel perimeter security fence with barbed-wire arms & West sliding gate
+            BuildPerimeterSecurityFence(env.transform, -halfW, halfW, minZ, maxZ, mats);
 
             // High-voltage zone safety signage
             CreateWarningSign(env.transform, "DANGER — 69,000 VOLTS", "HIGH VOLTAGE YARD\nAUTHORIZED PERSONNEL ONLY",
@@ -321,6 +342,266 @@ namespace SELab.Editor
                 new Color(0.86f, 0.56f, 0.08f, 1f), new Vector3(-11.2f, 0f, -8.8f), 15f, mats.Steel, font);
             CreateWarningSign(env.transform, "CAUTION — 13.8 kV", "MEDIUM VOLTAGE BUS B\nCAPACITOR BANK & FEEDERS",
                 new Color(0.86f, 0.56f, 0.08f, 1f), new Vector3(11.2f, 0f, -8.8f), -15f, mats.Steel, font);
+        }
+
+        private static void BuildOuterHorizon(Transform parent, MaterialSet mats)
+        {
+            GameObject horizon = new GameObject("OuterHorizon");
+            horizon.transform.SetParent(parent, false);
+
+            GameObject apron = CreateBox("OuterGroundApron", horizon.transform, new Vector3(0f, -0.10f, 1.5f),
+                new Vector3(180f, 0.10f, 180f), mats.OuterEarth);
+            StripCollider(apron);
+
+            Vector3[] bermPos =
+            {
+                new Vector3(0f, 1.0f, 64f),
+                new Vector3(-46f, 1.4f, 54f),
+                new Vector3(48f, 1.2f, 56f),
+                new Vector3(-62f, 1.1f, 4f),
+                new Vector3(64f, 1.5f, -4f),
+                new Vector3(-44f, 1.2f, -54f),
+                new Vector3(46f, 1.0f, -56f),
+                new Vector3(2f, 1.3f, -66f)
+            };
+            Vector3[] bermScale =
+            {
+                new Vector3(95f, 4.2f, 28f),
+                new Vector3(60f, 5.4f, 26f),
+                new Vector3(64f, 4.8f, 26f),
+                new Vector3(28f, 4.4f, 82f),
+                new Vector3(30f, 5.6f, 86f),
+                new Vector3(62f, 4.8f, 28f),
+                new Vector3(64f, 4.2f, 26f),
+                new Vector3(92f, 5.0f, 28f)
+            };
+
+            for (int i = 0; i < bermPos.Length; i++)
+            {
+                GameObject berm = CreateSphere($"PerimeterBerm_{i}", horizon.transform, bermPos[i], 1f, mats.OuterEarth);
+                berm.transform.localScale = bermScale[i];
+                StripCollider(berm);
+            }
+        }
+
+        private static void CreateEquipmentPad(
+            Transform parent, string name, Vector3 centerXZ, float widthX, float depthZ, Material concreteMat)
+        {
+            CreateBox(name, parent, new Vector3(centerXZ.x, EquipPadHeight * 0.5f, centerXZ.z),
+                new Vector3(widthX, EquipPadHeight, depthZ), concreteMat);
+        }
+
+        private static void CreateTransformerOilBund(
+            Transform parent, string name, Vector3 centerXZ, float widthX, float depthZ, MaterialSet mats)
+        {
+            GameObject bund = new GameObject(name);
+            bund.transform.SetParent(parent, false);
+            bund.transform.position = new Vector3(centerXZ.x, 0f, centerXZ.z);
+
+            // Base concrete pad (top at Y = 0.14m)
+            CreateBox("BasePad", bund.transform, new Vector3(0f, EquipPadHeight * 0.5f, 0f),
+                new Vector3(widthX, EquipPadHeight, depthZ), mats.Concrete);
+
+            // Dark crushed-gravel oil containment bed
+            CreateBox("OilPitGravelBed", bund.transform, new Vector3(0f, EquipPadHeight + 0.015f, 0f),
+                new Vector3(widthX - 0.44f, 0.03f, depthZ - 0.44f), mats.OilPitGravel);
+
+            // Raised concrete perimeter bund curb (0.22m high above pad -> Y = 0.14 to 0.36)
+            const float curbH = 0.22f;
+            const float curbT = 0.20f;
+            float curbY = EquipPadHeight + (curbH * 0.5f);
+            float hz = (depthZ - curbT) * 0.5f;
+            float hx = (widthX - curbT) * 0.5f;
+            CreateBox("BundCurb_N", bund.transform, new Vector3(0f, curbY, hz), new Vector3(widthX, curbH, curbT), mats.Concrete);
+            CreateBox("BundCurb_S", bund.transform, new Vector3(0f, curbY, -hz), new Vector3(widthX, curbH, curbT), mats.Concrete);
+            CreateBox("BundCurb_W", bund.transform, new Vector3(-hx, curbY, 0f), new Vector3(curbT, curbH, depthZ - (curbT * 2f)), mats.Concrete);
+            CreateBox("BundCurb_E", bund.transform, new Vector3(hx, curbY, 0f), new Vector3(curbT, curbH, depthZ - (curbT * 2f)), mats.Concrete);
+
+            CreateSafetyPerimeterBorder(bund.transform, widthX + 0.18f, depthZ + 0.18f, mats.SafetyStripe);
+        }
+
+        private static void BuildPerimeterSecurityFence(
+            Transform parent, float minX, float maxX, float minZ, float maxZ, MaterialSet mats)
+        {
+            GameObject fenceRoot = new GameObject("SecurityFence");
+            fenceRoot.transform.SetParent(parent, false);
+
+            // Solid invisible boundary colliders so the player cannot exit the yard
+            float widthX = maxX - minX;
+            float depthZ = maxZ - minZ;
+            float midX = (minX + maxX) * 0.5f;
+            float midZ = (minZ + maxZ) * 0.5f;
+            CreateBoundaryCollider(fenceRoot.transform, "FenceBoundary_N", new Vector3(midX, 1.6f, maxZ), new Vector3(widthX + 0.4f, 3.2f, 0.25f));
+            CreateBoundaryCollider(fenceRoot.transform, "FenceBoundary_S", new Vector3(midX, 1.6f, minZ), new Vector3(widthX + 0.4f, 3.2f, 0.25f));
+            CreateBoundaryCollider(fenceRoot.transform, "FenceBoundary_W", new Vector3(minX, 1.6f, midZ), new Vector3(0.25f, 3.2f, depthZ + 0.4f));
+            CreateBoundaryCollider(fenceRoot.transform, "FenceBoundary_E", new Vector3(maxX, 1.6f, midZ), new Vector3(0.25f, 3.2f, depthZ + 0.4f));
+
+            // North, South, East continuous galvanized fence runs
+            BuildFenceRun(fenceRoot.transform, "Fence_North", new Vector3(minX, 0.20f, maxZ), new Vector3(maxX, 0.20f, maxZ), new Vector3(0f, 0f, 1f), mats);
+            BuildFenceRun(fenceRoot.transform, "Fence_South", new Vector3(maxX, 0.20f, minZ), new Vector3(minX, 0.20f, minZ), new Vector3(0f, 0f, -1f), mats);
+            BuildFenceRun(fenceRoot.transform, "Fence_East", new Vector3(maxX, 0.20f, maxZ), new Vector3(maxX, 0.20f, minZ), new Vector3(1f, 0f, 0f), mats);
+
+            // West fence split around sliding vehicular/personnel gate (Z in [-13.5, -8.5])
+            BuildFenceRun(fenceRoot.transform, "Fence_West_N", new Vector3(minX, 0.20f, maxZ), new Vector3(minX, 0.20f, -8.5f), new Vector3(-1f, 0f, 0f), mats);
+            BuildFenceRun(fenceRoot.transform, "Fence_West_S", new Vector3(minX, 0.20f, -13.5f), new Vector3(minX, 0.20f, minZ), new Vector3(-1f, 0f, 0f), mats);
+            BuildSlidingYardGate(fenceRoot.transform, new Vector3(minX, 0.20f, -11.0f), 5.0f, mats);
+        }
+
+        private static void BuildFenceRun(
+            Transform parent, string name, Vector3 startPos, Vector3 endPos, Vector3 outwardDir, MaterialSet mats)
+        {
+            GameObject run = new GameObject(name);
+            run.transform.SetParent(parent, false);
+
+            Vector3 diff = endPos - startPos;
+            float len = diff.magnitude;
+            if (len < 0.2f) return;
+
+            Vector3 dir = diff.normalized;
+            const float fenceH = 2.40f;
+
+            // Horizontal rails (bottom, mid, top)
+            float[] railYs = { 0.35f, 1.32f, fenceH - 0.08f };
+            for (int r = 0; r < railYs.Length; r++)
+            {
+                Vector3 a = startPos + new Vector3(0f, railYs[r], 0f);
+                Vector3 b = endPos + new Vector3(0f, railYs[r], 0f);
+                GameObject rail = CreateStrutNoCollider($"Rail_{r}", run.transform, a, b, 0.055f, mats.Steel);
+                rail.name = $"Rail_{r}";
+            }
+
+            // 3 thin barbed-wire strands along angled 45-degree outward arms
+            Vector3 armDir = (outwardDir.normalized + Vector3.up).normalized;
+            float[] armDists = { 0.20f, 0.42f, 0.64f };
+            for (int w = 0; w < armDists.Length; w++)
+            {
+                Vector3 offset = new Vector3(0f, fenceH, 0f) + (armDir * armDists[w]);
+                CreateStrutNoCollider($"WireStrand_{w}", run.transform, startPos + offset, endPos + offset, 0.022f, mats.Steel);
+            }
+
+            // Tubular posts every ~3.0m with angled extension arms
+            int postCount = Mathf.Max(2, Mathf.RoundToInt(len / 3.0f) + 1);
+            for (int i = 0; i < postCount; i++)
+            {
+                float t = (float)i / (postCount - 1);
+                Vector3 p = Vector3.Lerp(startPos, endPos, t);
+                GameObject post = CreateCylinder($"Post_{i}", run.transform, p + new Vector3(0f, fenceH * 0.5f, 0f),
+                    new Vector3(0.09f, fenceH * 0.5f, 0.09f), mats.Steel);
+                StripCollider(post);
+
+                Vector3 armBase = p + new Vector3(0f, fenceH, 0f);
+                Vector3 armTip = armBase + (armDir * 0.68f);
+                CreateStrutNoCollider($"Arm_{i}", run.transform, armBase, armTip, 0.045f, mats.Steel);
+            }
+
+            // Closely spaced galvanized vertical palisade pickets (~0.35m spacing)
+            int picketCount = Mathf.Max(2, Mathf.RoundToInt(len / 0.35f));
+            for (int i = 1; i < picketCount; i++)
+            {
+                float t = (float)i / picketCount;
+                Vector3 p = Vector3.Lerp(startPos, endPos, t);
+                GameObject picket = CreateBox($"Picket_{i}", run.transform, p + new Vector3(0f, (fenceH - 0.10f) * 0.5f, 0f),
+                    new Vector3(0.030f, fenceH - 0.10f, 0.030f), mats.Steel);
+                StripCollider(picket);
+            }
+        }
+
+        private static void BuildSlidingYardGate(Transform parent, Vector3 centerPos, float gateLengthZ, MaterialSet mats)
+        {
+            GameObject gate = new GameObject("WestEntrance_SlidingGate");
+            gate.transform.SetParent(parent, false);
+            gate.transform.position = centerPos;
+
+            float hz = gateLengthZ * 0.5f;
+            const float gateH = 2.45f;
+
+            // Heavy gate posts with caps
+            for (int s = -1; s <= 1; s += 2)
+            {
+                GameObject post = CreateBox($"GatePost_{s}", gate.transform, new Vector3(0f, gateH * 0.5f, s * hz),
+                    new Vector3(0.20f, gateH, 0.20f), mats.CabinetDark);
+                StripCollider(post);
+                GameObject cap = CreateBox($"GatePostCap_{s}", gate.transform, new Vector3(0f, gateH + 0.04f, s * hz),
+                    new Vector3(0.26f, 0.08f, 0.26f), mats.ConcreteLight);
+                StripCollider(cap);
+            }
+
+            // Sliding gate leaf frame & safety kickplate
+            GameObject topTrack = CreateBox("TopTrack", gate.transform, new Vector3(0f, gateH - 0.06f, 0f),
+                new Vector3(0.10f, 0.12f, gateLengthZ + 0.25f), mats.CabinetDark);
+            StripCollider(topTrack);
+            GameObject botRail = CreateBox("BottomRail", gate.transform, new Vector3(0f, 0.20f, 0f),
+                new Vector3(0.08f, 0.10f, gateLengthZ - 0.2f), mats.CabinetDark);
+            StripCollider(botRail);
+            GameObject kick = CreateBox("SafetyKickplate", gate.transform, new Vector3(-0.05f, 0.34f, 0f),
+                new Vector3(0.03f, 0.20f, gateLengthZ - 0.25f), mats.SafetyStripe);
+            StripCollider(kick);
+
+            // Diagonal X-bracing & pickets inside gate
+            CreateStrutNoCollider("GateBrace_A", gate.transform, new Vector3(0f, 0.24f, -hz + 0.15f), new Vector3(0f, gateH - 0.14f, hz - 0.15f), 0.05f, mats.Steel);
+            CreateStrutNoCollider("GateBrace_B", gate.transform, new Vector3(0f, 0.24f, hz - 0.15f), new Vector3(0f, gateH - 0.14f, -hz + 0.15f), 0.05f, mats.Steel);
+
+            int pickets = 14;
+            for (int i = 1; i < pickets; i++)
+            {
+                float z = -hz + ((gateLengthZ * i) / pickets);
+                GameObject p = CreateBox($"GatePicket_{i}", gate.transform, new Vector3(0f, gateH * 0.5f, z),
+                    new Vector3(0.032f, gateH - 0.24f, 0.032f), mats.Steel);
+                StripCollider(p);
+            }
+        }
+
+        private static GameObject CreateStrutNoCollider(string name, Transform parent, Vector3 a, Vector3 b, float thickness, Material mat)
+        {
+            Vector3 diff = b - a;
+            float len = diff.magnitude;
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = (a + b) * 0.5f;
+            if (len > 0.001f)
+            {
+                go.transform.localRotation = Quaternion.LookRotation(diff.normalized, Vector3.up);
+            }
+            go.transform.localScale = new Vector3(thickness, thickness, Mathf.Max(0.01f, len));
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            StripCollider(go);
+            return go;
+        }
+
+        private static void CreateBoundaryCollider(Transform parent, string name, Vector3 pos, Vector3 size)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            BoxCollider col = go.AddComponent<BoxCollider>();
+            col.size = size;
+        }
+
+        private static void BuildTransformerFireWall(Transform parent, MaterialSet mats, Font font)
+        {
+            GameObject wall = new GameObject("Transformer_FireWall");
+            wall.transform.SetParent(parent, false);
+            wall.transform.position = new Vector3(0f, 0f, 2.5f);
+
+            // Core blast wall
+            CreateBox("WallCore", wall.transform, new Vector3(0f, 2.40f, 0f), new Vector3(0.45f, 4.80f, 6.20f), mats.Concrete);
+            // Wider concrete footing curb
+            CreateBox("FootingCurb", wall.transform, new Vector3(0f, 0.14f, 0f), new Vector3(0.95f, 0.28f, 6.65f), mats.Concrete);
+            // Precast overhanging top coping cap
+            CreateBox("TopCopingCap", wall.transform, new Vector3(0f, 4.90f, 0f), new Vector3(0.68f, 0.20f, 6.55f), mats.ConcreteLight);
+
+            // Vertical structural pilasters evenly spaced on West & East faces
+            float[] pilasterZs = { -2.6f, -0.87f, 0.87f, 2.6f };
+            for (int i = 0; i < pilasterZs.Length; i++)
+            {
+                float z = pilasterZs[i];
+                CreateBox($"Pilaster_W_{i}", wall.transform, new Vector3(-0.28f, 2.48f, z), new Vector3(0.18f, 4.65f, 0.30f), mats.Concrete);
+                CreateBox($"Pilaster_E_{i}", wall.transform, new Vector3(0.28f, 2.48f, z), new Vector3(0.18f, 4.65f, 0.30f), mats.Concrete);
+            }
+
+            // World label lifted cleanly above the overhanging coping cap
+            CreateWorldLabel(wall.transform, "FIRE WALL", new Vector3(0f, 5.65f, 0f), font);
         }
 
         private static void BuildIncomingGantry(
@@ -337,26 +618,45 @@ namespace SELab.Editor
             root.transform.SetParent(parent, false);
             root.transform.position = worldPos;
 
-            CreateBox("Pad", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(4.6f, 0.2f, 1.6f), mats.Concrete);
-            CreateBox("Leg_W", root.transform, new Vector3(-1.9f, 2.6f, 0f), new Vector3(0.35f, 5.2f, 0.35f), mats.Steel);
-            CreateBox("Leg_E", root.transform, new Vector3(1.9f, 2.6f, 0f), new Vector3(0.35f, 5.2f, 0.35f), mats.Steel);
-            CreateBox("Crossbeam", root.transform, new Vector3(0f, 5.0f, 0f), new Vector3(4.4f, 0.35f, 0.4f), mats.Steel);
-            AddGantryLatticeBracingX(root.transform, -1.75f, 1.75f, 1.4f, 4.7f, 0f, mats.Steel);
+            CreateBox("Pad", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(5.8f, 0.2f, 1.8f), mats.Concrete);
+            CreateBox("Leg_W", root.transform, new Vector3(-2.45f, 2.7f, 0f), new Vector3(0.32f, 5.4f, 0.32f), mats.PortalGalvSteel);
+            CreateBox("Leg_E", root.transform, new Vector3(2.45f, 2.7f, 0f), new Vector3(0.32f, 5.4f, 0.32f), mats.PortalGalvSteel);
+            CreateBox("Crossbeam", root.transform, new Vector3(0f, 5.2f, 0f), new Vector3(5.6f, 0.34f, 0.40f), mats.PortalGalvSteel);
+            AddPortalBaseplateCollar(root.transform, "BaseCollar_W", new Vector3(-2.45f, 0.24f, 0f), 0.58f, 0.08f, mats.PortalGalvSteel);
+            AddPortalBaseplateCollar(root.transform, "BaseCollar_E", new Vector3(2.45f, 0.24f, 0f), 0.58f, 0.08f, mats.PortalGalvSteel);
+            AddGantryLatticeBracingX(root.transform, -2.30f, 2.30f, 1.4f, 4.95f, 0f, mats.PortalGalvSteel);
 
+            // 1.65 m phase spacing matches DS_69kV / CB_69kV / ES_69kV hero assets
             List<Renderer> busRenderers = new List<Renderer>();
             for (int p = -1; p <= 1; p++)
             {
-                float x = p * 1.25f;
-                CreateStackedPorcelainInsulator($"Insulator_{p}", root.transform, new Vector3(x, 4.4f, 0f), 0.14f, 0.90f, 5, mats.Porcelain);
-                busRenderers.Add(CreateCylinder($"DropJumper_{p}", root.transform, new Vector3(x, 3.72f, -0.15f), new Vector3(0.06f, 0.35f, 0.06f), mats.Aluminum).GetComponent<Renderer>());
+                float x = p * 1.65f;
+                CreateStackedPorcelainInsulator($"Insulator_{p}", root.transform, new Vector3(x, 4.48f, 0f), 0.14f, 0.92f, 5, mats.Porcelain);
+                busRenderers.Add(CreateBox($"SuspensionClamp_{p}", root.transform, new Vector3(x, 3.92f, 0f), new Vector3(0.14f, 0.14f, 0.18f), mats.Aluminum).GetComponent<Renderer>());
             }
-            busRenderers.Add(CreateCylinder("TestStub", root.transform, new Vector3(-1.25f, 2.7f, -0.8f), new Vector3(0.08f, 1.0f, 0.08f), mats.Aluminum).GetComponent<Renderer>());
 
             ConductorBus3D bus = root.AddComponent<ConductorBus3D>();
             bus.Configure(controller, toolManager, nodeId, busRenderers.ToArray(),
                 mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
 
-            CreateWorldLabel(root.transform, $"{nodeId}\n{subtitle}", new Vector3(0f, 5.8f, 0f), font);
+            CreateWorldLabel(root.transform, $"{nodeId}\n{subtitle}", new Vector3(0f, 6.0f, 0f), font);
+        }
+
+        private static void AddPortalBaseplateCollar(
+            Transform parent, string name, Vector3 centerPos, float sizeXZ, float height, Material mat)
+        {
+            GameObject collar = CreateBox(name, parent, centerPos, new Vector3(sizeXZ, height, sizeXZ), mat);
+            StripCollider(collar);
+            float bo = (sizeXZ * 0.5f) - 0.07f;
+            float by = centerPos.y + (height * 0.5f) + 0.025f;
+            for (int ix = -1; ix <= 1; ix += 2)
+            for (int iz = -1; iz <= 1; iz += 2)
+            {
+                GameObject bolt = CreateCylinder($"{name}_Bolt_{ix}_{iz}", parent,
+                    new Vector3(centerPos.x + (ix * bo), by, centerPos.z + (iz * bo)),
+                    new Vector3(0.05f, 0.025f, 0.05f), mat);
+                StripCollider(bolt);
+            }
         }
 
         private static void BuildDisconnector(
@@ -431,7 +731,7 @@ namespace SELab.Editor
             MaterialSet mats,
             Font font)
         {
-            Vector3 worldPos = new Vector3(0f, 0f, 12.5f);
+            Vector3 worldPos = new Vector3(0f, EquipPadHeight, 12.5f);
             GameObject prefabInstance = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
                 EquipmentPrefabRegistry.Disconnector69kVPrefab, parent, worldPos, Quaternion.Euler(0f, 90f, 0f));
             if (prefabInstance != null)
@@ -452,7 +752,7 @@ namespace SELab.Editor
 
             GameObject root = new GameObject("Switch_89-S");
             root.transform.SetParent(parent, false);
-            root.transform.position = new Vector3(0f, 0f, 12.5f);
+            root.transform.position = worldPos;
 
             List<Renderer> highlights = new List<Renderer>();
             List<Transform> blades = new List<Transform>();
@@ -672,15 +972,7 @@ namespace SELab.Editor
             root.transform.position = worldPos;
 
             List<Renderer> highlights = new List<Renderer>();
-            // Oil containment gravel pit + concrete curbing + safety border
-            highlights.Add(CreateBox("Foundation", root.transform, new Vector3(0f, 0.10f, 0f), new Vector3(4.9f, 0.20f, 4.1f), mats.Concrete).GetComponent<Renderer>());
-            CreateBox("OilPit_Bed", root.transform, new Vector3(0f, 0.21f, 0f), new Vector3(4.5f, 0.04f, 3.7f), mats.OilPitGravel);
-            CreateBox("OilCurb_N", root.transform, new Vector3(0f, 0.26f, 1.95f), new Vector3(4.9f, 0.14f, 0.18f), mats.Concrete);
-            CreateBox("OilCurb_S", root.transform, new Vector3(0f, 0.26f, -1.95f), new Vector3(4.9f, 0.14f, 0.18f), mats.Concrete);
-            CreateBox("OilCurb_W", root.transform, new Vector3(-2.36f, 0.26f, 0f), new Vector3(0.18f, 0.14f, 3.72f), mats.Concrete);
-            CreateBox("OilCurb_E", root.transform, new Vector3(2.36f, 0.26f, 0f), new Vector3(0.18f, 0.14f, 3.72f), mats.Concrete);
-            CreateSafetyPerimeterBorder(root.transform, 5.15f, 4.35f, mats.SafetyStripe);
-
+            // Shared oil bund & base pad are built via CreateTransformerOilBund around this transformer.
             highlights.Add(CreateBox("MainTank", root.transform, new Vector3(0f, 1.55f, 0f), new Vector3(3.4f, 2.5f, 2.5f), mats.TransformerTank).GetComponent<Renderer>());
             CreateBox("TankCoverLip", root.transform, new Vector3(0f, 2.84f, 0f), new Vector3(3.52f, 0.09f, 2.62f), mats.CabinetDark);
             highlights.Add(CreateCylinder("Conservator", root.transform, new Vector3(0f, 3.45f, 0.55f), new Vector3(0.56f, 1.35f, 0.56f), mats.TransformerTank, Quaternion.Euler(0f, 0f, 90f)).GetComponent<Renderer>());
@@ -820,18 +1112,66 @@ namespace SELab.Editor
             root.transform.position = worldPos;
 
             CreateBox("Foundation", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(busLengthX, 0.2f, 2.2f), mats.Concrete);
-            CreateBox("Frame", root.transform, new Vector3(0f, 1.15f, 0f), new Vector3(busLengthX - 0.6f, 2.0f, 0.85f), mats.Steel);
+
+            float supportOffsetX = busLengthX * 0.32f;
+            GameObject supportL = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.BusSupport13kVPrefab,
+                root.transform,
+                worldPos + new Vector3(-supportOffsetX, 0.20f, 0f),
+                Quaternion.identity,
+                alignBottomToGround: true);
+            GameObject supportR = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.BusSupport13kVPrefab,
+                root.transform,
+                worldPos + new Vector3(supportOffsetX, 0.20f, 0f),
+                Quaternion.identity,
+                alignBottomToGround: true);
+
+            if (supportL != null && supportR != null)
+            {
+                supportL.name = "BusSupport_L";
+                supportR.name = "BusSupport_R";
+            }
+            else
+            {
+                if (supportL != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(supportL);
+                }
+
+                if (supportR != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(supportR);
+                }
+
+                CreateBox("Frame", root.transform, new Vector3(0f, 1.15f, 0f), new Vector3(busLengthX - 0.6f, 2.0f, 0.85f), mats.Steel);
+                for (int p = -1; p <= 1; p++)
+                {
+                    float z = p * 0.75f;
+                    CreateStackedPorcelainInsulator($"PostL_{p}", root.transform, new Vector3(-supportOffsetX, 2.45f, z), 0.10f, 0.56f, 3, mats.Porcelain);
+                    CreateStackedPorcelainInsulator($"PostR_{p}", root.transform, new Vector3(supportOffsetX, 2.45f, z), 0.10f, 0.56f, 3, mats.Porcelain);
+                }
+            }
 
             List<Renderer> busRenderers = new List<Renderer>();
+            const float busY = 2.80f;
+            const float tubeDia = 0.09f;
+            Quaternion tubeRot = Quaternion.Euler(0f, 0f, 90f);
+
             for (int p = -1; p <= 1; p++)
             {
                 float z = p * 0.75f;
-                CreateStackedPorcelainInsulator($"PostL_{p}", root.transform, new Vector3(-busLengthX * 0.32f, 2.45f, z), 0.10f, 0.56f, 3, mats.Porcelain);
-                CreateStackedPorcelainInsulator($"PostR_{p}", root.transform, new Vector3(busLengthX * 0.32f, 2.45f, z), 0.10f, 0.56f, 3, mats.Porcelain);
-                busRenderers.Add(CreateBox($"Busbar_{p}", root.transform, new Vector3(0f, 2.80f, z), new Vector3(busLengthX, 0.10f, 0.10f), mats.Aluminum).GetComponent<Renderer>());
+                busRenderers.Add(CreateCylinder($"Busbar_{p}", root.transform, new Vector3(0f, busY, z),
+                    new Vector3(tubeDia, busLengthX * 0.5f, tubeDia), mats.Aluminum, tubeRot).GetComponent<Renderer>());
+                busRenderers.Add(CreateCylinder($"BusEndCap_{p}_L", root.transform, new Vector3(-busLengthX * 0.5f, busY, z),
+                    new Vector3(tubeDia * 1.25f, 0.025f, tubeDia * 1.25f), mats.Aluminum, tubeRot).GetComponent<Renderer>());
+                busRenderers.Add(CreateCylinder($"BusEndCap_{p}_R", root.transform, new Vector3(busLengthX * 0.5f, busY, z),
+                    new Vector3(tubeDia * 1.25f, 0.025f, tubeDia * 1.25f), mats.Aluminum, tubeRot).GetComponent<Renderer>());
             }
 
             busRenderers.Add(CreateCylinder("TestStub", root.transform, new Vector3(0f, 1.95f, -0.95f), new Vector3(0.07f, 0.85f, 0.07f), mats.Aluminum).GetComponent<Renderer>());
+            busRenderers.Add(CreateBox("TestStubBridge", root.transform, new Vector3(0f, busY, -0.85f), new Vector3(0.06f, 0.06f, 0.24f), mats.Aluminum).GetComponent<Renderer>());
+            busRenderers.Add(CreateBox("TestStubClamp", root.transform, new Vector3(0f, busY, -0.75f), new Vector3(0.14f, 0.13f, 0.13f), mats.Aluminum).GetComponent<Renderer>());
 
             ConductorBus3D bus = root.AddComponent<ConductorBus3D>();
             bus.Configure(controller, toolManager, nodeId, busRenderers.ToArray(),
@@ -855,19 +1195,24 @@ namespace SELab.Editor
             root.transform.position = worldPos;
 
             CreateBox("Pad", root.transform, new Vector3(0f, 0.1f, 0f), new Vector3(1.5f, 0.2f, 3.6f), mats.Concrete);
-            CreateBox("Leg_S", root.transform, new Vector3(0f, 2.1f, -1.4f), new Vector3(0.28f, 4.2f, 0.28f), mats.Steel);
-            CreateBox("Leg_N", root.transform, new Vector3(0f, 2.1f, 1.4f), new Vector3(0.28f, 4.2f, 0.28f), mats.Steel);
-            CreateBox("Crossbeam", root.transform, new Vector3(0f, 4.0f, 0f), new Vector3(0.32f, 0.28f, 3.3f), mats.Steel);
-            AddGantryLatticeBracingZ(root.transform, -1.28f, 1.28f, 1.1f, 3.8f, 0f, mats.Steel);
+            CreateBox("Leg_S", root.transform, new Vector3(0f, 2.1f, -1.4f), new Vector3(0.26f, 4.2f, 0.26f), mats.PortalGalvSteel);
+            CreateBox("Leg_N", root.transform, new Vector3(0f, 2.1f, 1.4f), new Vector3(0.26f, 4.2f, 0.26f), mats.PortalGalvSteel);
+            CreateBox("Crossbeam", root.transform, new Vector3(0f, 4.0f, 0f), new Vector3(0.32f, 0.28f, 3.3f), mats.PortalGalvSteel);
+            AddPortalBaseplateCollar(root.transform, "BaseCollar_S", new Vector3(0f, 0.235f, -1.4f), 0.48f, 0.07f, mats.PortalGalvSteel);
+            AddPortalBaseplateCollar(root.transform, "BaseCollar_N", new Vector3(0f, 0.235f, 1.4f), 0.48f, 0.07f, mats.PortalGalvSteel);
+            AddGantryLatticeBracingZ(root.transform, -1.28f, 1.28f, 1.1f, 3.8f, 0f, mats.PortalGalvSteel);
 
+            // 0.75 m phase spacing matches Bus A/B & CB_13kV
             List<Renderer> busRenderers = new List<Renderer>();
             for (int p = -1; p <= 1; p++)
             {
-                float z = p * 0.85f;
-                CreateStackedPorcelainInsulator($"Insulator_{p}", root.transform, new Vector3(0f, 3.55f, z), 0.11f, 0.60f, 3, mats.Porcelain);
-                busRenderers.Add(CreateCylinder($"DropJumper_{p}", root.transform, new Vector3(-0.14f, 3.12f, z), new Vector3(0.05f, 0.25f, 0.05f), mats.Aluminum).GetComponent<Renderer>());
+                float z = p * 0.75f;
+                CreateStackedPorcelainInsulator($"Insulator_{p}", root.transform, new Vector3(0f, 3.56f, z), 0.11f, 0.60f, 3, mats.Porcelain);
+                busRenderers.Add(CreateBox($"SuspensionClamp_{p}", root.transform, new Vector3(0f, 3.22f, z), new Vector3(0.14f, 0.10f, 0.14f), mats.Aluminum).GetComponent<Renderer>());
             }
-            busRenderers.Add(CreateCylinder("TestStub", root.transform, new Vector3(0f, 2.3f, -1.1f), new Vector3(0.07f, 0.9f, 0.07f), mats.Aluminum).GetComponent<Renderer>());
+
+            // TestStub attached strictly downward beneath Phase A clamp (Z = -0.75) to Y = 1.75m
+            CreateAttachedTestStub(root.transform, "TestStub_PhaseA", worldPos + new Vector3(0f, 3.22f, -0.75f), mats.Aluminum, busRenderers);
 
             ConductorBus3D bus = root.AddComponent<ConductorBus3D>();
             bus.Configure(controller, toolManager, nodeId, busRenderers.ToArray(),
@@ -967,102 +1312,1210 @@ namespace SELab.Editor
             GameObject runsRoot = new GameObject("Conductors");
             runsRoot.transform.SetParent(parent, false);
 
-            // HV Bay 1 (North -> South at X = -9.5)
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_SRC_69KV_1", "SRC_69KV_1", -9.5f, 1.25f, 20.0f, 16.05f, 3.35f, true, controller, toolManager, mats);
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_HV_LINE_1", "NODE_HV_LINE_1", -9.5f, 1.25f, 14.95f, 9.85f, 3.35f, true, controller, toolManager, mats);
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_TR1_HV_A", "NODE_TR1_HV", -9.5f, 1.25f, 9.15f, 6.2f, 3.45f, true, controller, toolManager, mats);
-            CreateThreePhaseRunX(runsRoot.transform, "Run_TR1_HV_B", "NODE_TR1_HV", -9.5f, -6.0f, 3.45f, 1.05f, 4.8f, false, controller, toolManager, mats);
+            const float hvPhaseSpacing = 1.65f;
+            const float mvPhaseSpacing = 0.75f;
+            const float hvRadius = 0.022f;
+            const float mvRadius = 0.018f;
+            const int hvSegments = 12;
+            const int mvSegments = 12;
 
-            // HV Bay 2 (North -> South at X = +9.5)
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_SRC_69KV_2", "SRC_69KV_2", 9.5f, 1.25f, 20.0f, 16.05f, 3.35f, true, controller, toolManager, mats);
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_HV_LINE_2", "NODE_HV_LINE_2", 9.5f, 1.25f, 14.95f, 9.85f, 3.35f, true, controller, toolManager, mats);
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_TR2_HV_A", "NODE_TR2_HV", 9.5f, 1.25f, 9.15f, 6.2f, 3.45f, true, controller, toolManager, mats);
-            CreateThreePhaseRunX(runsRoot.transform, "Run_TR2_HV_B", "NODE_TR2_HV", 6.0f, 9.5f, 3.45f, 1.05f, 4.8f, false, controller, toolManager, mats);
+            // --- Resolve exact terminal world positions from instantiated hero equipment ---
+            Vector3[] src1Clamps = { new Vector3(-9.5f - hvPhaseSpacing, 3.92f, 20.0f), new Vector3(-9.5f, 3.92f, 20.0f), new Vector3(-9.5f + hvPhaseSpacing, 3.92f, 20.0f) };
+            Vector3[] src2Clamps = { new Vector3(9.5f - hvPhaseSpacing, 3.92f, 20.0f), new Vector3(9.5f, 3.92f, 20.0f), new Vector3(9.5f + hvPhaseSpacing, 3.92f, 20.0f) };
 
-            // HV Bus Sectionalizer 89-S cross-runs (Z = 12.5)
-            CreateThreePhaseRunX(runsRoot.transform, "Run_89S_West", "NODE_HV_LINE_1", -9.5f, -0.55f, 3.25f, 1.15f, 12.5f, false, controller, toolManager, mats);
-            CreateThreePhaseRunX(runsRoot.transform, "Run_89S_East", "NODE_HV_LINE_2", 0.55f, 9.5f, 3.25f, 1.15f, 12.5f, false, controller, toolManager, mats);
+            Vector3[] tr1Hv = ResolveTransformerBushingTips(parent, "TR-1", true, new Vector3(-6.0f, EquipPadHeight, 2.5f));
+            Vector3[] tr1Lv = ResolveTransformerBushingTips(parent, "TR-1", false, new Vector3(-6.0f, EquipPadHeight, 2.5f));
+            Vector3[] tr2Hv = ResolveTransformerBushingTips(parent, "TR-2", true, new Vector3(6.0f, EquipPadHeight, 2.5f));
+            Vector3[] tr2Lv = ResolveTransformerBushingTips(parent, "TR-2", false, new Vector3(6.0f, EquipPadHeight, 2.5f));
 
-            // LV Transformer -> Bus A / Bus B
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_TR1_LV", "NODE_TR1_LV", -6.0f, 0.72f, 1.6f, -2.0f, 3.15f, true, controller, toolManager, mats);
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_TR2_LV", "NODE_TR2_LV", 6.0f, 0.72f, 1.6f, -2.0f, 3.15f, true, controller, toolManager, mats);
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_52T1_BusA", "BUS_A_13KV", -6.0f, 0.72f, -2.0f, -5.0f, 2.85f, false, controller, toolManager, mats);
-            CreateThreePhaseRunZ(runsRoot.transform, "Run_52T2_BusB", "BUS_B_13KV", 6.0f, 0.72f, -2.0f, -5.0f, 2.85f, false, controller, toolManager, mats);
+            Vector3[] cb1Approx = { new Vector3(-9.5f - hvPhaseSpacing, 3.49f, 9.5f), new Vector3(-9.5f, 3.49f, 9.5f), new Vector3(-9.5f + hvPhaseSpacing, 3.49f, 9.5f) };
+            Vector3[] cb2Approx = { new Vector3(9.5f - hvPhaseSpacing, 3.49f, 9.5f), new Vector3(9.5f, 3.49f, 9.5f), new Vector3(9.5f + hvPhaseSpacing, 3.49f, 9.5f) };
 
-            // Bus-Tie 52-T bridges
-            CreateThreePhaseRunX(runsRoot.transform, "Run_Tie_A", "BUS_A_13KV", -2.0f, -0.7f, 2.80f, 0.72f, -5.0f, false, controller, toolManager, mats);
-            CreateThreePhaseRunX(runsRoot.transform, "Run_Tie_B", "BUS_B_13KV", 0.7f, 2.0f, 2.80f, 0.72f, -5.0f, false, controller, toolManager, mats);
+            GameObject ds1Go = parent.Find("Switch_89-L1")?.gameObject;
+            GameObject ds2Go = parent.Find("Switch_89-L2")?.gameObject;
+            GameObject dsSGo = parent.Find("Switch_89-S")?.gameObject;
+            GetDs69kVTerminals(ds1Go, new Vector3(-9.5f, EquipPadHeight, 15.5f), false, out Vector3[] ds1Hinge, out Vector3[] ds1Jaw);
+            GetDs69kVTerminals(ds2Go, new Vector3(9.5f, EquipPadHeight, 15.5f), false, out Vector3[] ds2Hinge, out Vector3[] ds2Jaw);
+            GetDs69kVTerminals(dsSGo, new Vector3(0.0f, EquipPadHeight, 12.5f), true, out Vector3[] dsSA, out Vector3[] dsSB);
 
-            // Outgoing Feeders F1..F4
-            CreateThreePhaseRunX(runsRoot.transform, "Run_BusA_F1", "BUS_A_13KV", -14.0f, -11.0f, 2.80f, 0.75f, -3.5f, false, controller, toolManager, mats);
-            CreateThreePhaseRunX(runsRoot.transform, "Run_F1_Load", "NODE_F1_LOAD", -19.0f, -14.0f, 3.15f, 0.85f, -3.5f, false, controller, toolManager, mats);
+            AssignIncomingOutgoingRows(ds1Hinge, ds1Jaw, src1Clamps, cb1Approx, out Vector3[] ds1In, out Vector3[] ds1Out);
+            AssignIncomingOutgoingRows(ds2Hinge, ds2Jaw, src2Clamps, cb2Approx, out Vector3[] ds2In, out Vector3[] ds2Out);
 
-            CreateThreePhaseRunX(runsRoot.transform, "Run_BusA_F4", "BUS_A_13KV", -14.0f, -11.0f, 2.80f, 0.75f, -7.5f, false, controller, toolManager, mats);
-            CreateThreePhaseRunX(runsRoot.transform, "Run_F4_Aux", "NODE_F4_AUX", -18.5f, -14.0f, 2.55f, 0.45f, -7.5f, false, controller, toolManager, mats);
+            // For 89-S (rotated 90 deg), keep pole index paired across West (Bay 1) and East (Bay 2) spades.
+            Vector3[] dsSWest = dsSA;
+            Vector3[] dsSEast = dsSB;
+            if ((dsSA[0].x + dsSA[1].x + dsSA[2].x) > (dsSB[0].x + dsSB[1].x + dsSB[2].x))
+            {
+                dsSWest = dsSB;
+                dsSEast = dsSA;
+            }
+            if (dsSWest[0].z > dsSWest[2].z)
+            {
+                System.Array.Reverse(dsSWest);
+                System.Array.Reverse(dsSEast);
+            }
 
-            CreateThreePhaseRunX(runsRoot.transform, "Run_BusB_F2", "BUS_B_13KV", 11.0f, 14.0f, 2.80f, 0.75f, -3.5f, false, controller, toolManager, mats);
-            CreateThreePhaseRunX(runsRoot.transform, "Run_F2_Load", "NODE_F2_LOAD", 14.0f, 19.0f, 3.15f, 0.85f, -3.5f, false, controller, toolManager, mats);
+            GameObject cb1Go = parent.Find("Breaker_52-L1")?.gameObject;
+            GameObject cb2Go = parent.Find("Breaker_52-L2")?.gameObject;
+            GetCb69kVTerminals(cb1Go, new Vector3(-9.5f, EquipPadHeight, 9.5f), out Vector3[] cb1A, out Vector3[] cb1B);
+            GetCb69kVTerminals(cb2Go, new Vector3(9.5f, EquipPadHeight, 9.5f), out Vector3[] cb2A, out Vector3[] cb2B);
+            AssignIncomingOutgoingRows(cb1A, cb1B, ds1Out, tr1Hv, out Vector3[] cb1In, out Vector3[] cb1Out);
+            AssignIncomingOutgoingRows(cb2A, cb2B, ds2Out, tr2Hv, out Vector3[] cb2In, out Vector3[] cb2Out);
 
-            CreateThreePhaseRunX(runsRoot.transform, "Run_BusB_F3", "BUS_B_13KV", 11.0f, 14.0f, 2.80f, 0.75f, -7.5f, false, controller, toolManager, mats);
-            CreateThreePhaseRunX(runsRoot.transform, "Run_F3_Cap", "NODE_F3_CAP", 14.0f, 19.0f, 2.45f, 0.80f, -7.5f, false, controller, toolManager, mats);
+            GameObject es1Go = parent.Find("EarthingSwitch_89G-HV1")?.gameObject;
+            GameObject es2Go = parent.Find("EarthingSwitch_89G-HV2")?.gameObject;
+            Vector3[] es1Pads = GetEs69kVLiveTerminals(es1Go, new Vector3(-9.5f, EquipPadHeight, 6.2f));
+            Vector3[] es2Pads = GetEs69kVLiveTerminals(es2Go, new Vector3(9.5f, EquipPadHeight, 6.2f));
+
+            // --- 13.8 kV Bus & Feeder Endpoints ---
+            Vector3[] busATapsFromT1 = { new Vector3(-6.0f - mvPhaseSpacing, 2.80f, -5.75f), new Vector3(-6.0f, 2.80f, -5.00f), new Vector3(-6.0f + mvPhaseSpacing, 2.80f, -4.25f) };
+            Vector3[] busBTapsFromT2 = { new Vector3(6.0f - mvPhaseSpacing, 2.80f, -5.75f), new Vector3(6.0f, 2.80f, -5.00f), new Vector3(6.0f + mvPhaseSpacing, 2.80f, -4.25f) };
+            Vector3[] busAEast = { new Vector3(-2.15f, 2.80f, -5.75f), new Vector3(-2.15f, 2.80f, -5.00f), new Vector3(-2.15f, 2.80f, -4.25f) };
+            Vector3[] busBWest = { new Vector3(2.15f, 2.80f, -5.75f), new Vector3(2.15f, 2.80f, -5.00f), new Vector3(2.15f, 2.80f, -4.25f) };
+            Vector3[] busAWest = { new Vector3(-10.85f, 2.80f, -5.75f), new Vector3(-10.85f, 2.80f, -5.00f), new Vector3(-10.85f, 2.80f, -4.25f) };
+            Vector3[] busBEast = { new Vector3(10.85f, 2.80f, -5.75f), new Vector3(10.85f, 2.80f, -5.00f), new Vector3(10.85f, 2.80f, -4.25f) };
+
+            Vector3[] capSpades = ResolveCapBankIncomingSpades(parent, new Vector3(19.0f, EquipPadHeight, -7.5f));
+            Vector3[] f1Gantry = { new Vector3(-19.0f, 3.22f, -3.5f - mvPhaseSpacing), new Vector3(-19.0f, 3.22f, -3.5f), new Vector3(-19.0f, 3.22f, -3.5f + mvPhaseSpacing) };
+            Vector3[] f2Gantry = { new Vector3(19.0f, 3.22f, -3.5f - mvPhaseSpacing), new Vector3(19.0f, 3.22f, -3.5f), new Vector3(19.0f, 3.22f, -3.5f + mvPhaseSpacing) };
+            Vector3[] auxTerms = { new Vector3(-18.05f, 2.38f, -7.95f), new Vector3(-18.05f, 2.38f, -7.50f), new Vector3(-18.05f, 2.38f, -7.05f) };
+
+            GetCb13kVRoofBushingTips(parent.Find("Breaker_52-T1")?.gameObject, new Vector3(-6.0f, EquipPadHeight, -2.0f), out Vector3[] cbT1A, out Vector3[] cbT1B);
+            AssignIncomingOutgoingRows(cbT1A, cbT1B, tr1Lv, busATapsFromT1, out Vector3[] cbT1In, out Vector3[] cbT1Out);
+
+            GetCb13kVRoofBushingTips(parent.Find("Breaker_52-T2")?.gameObject, new Vector3(6.0f, EquipPadHeight, -2.0f), out Vector3[] cbT2A, out Vector3[] cbT2B);
+            AssignIncomingOutgoingRows(cbT2A, cbT2B, tr2Lv, busBTapsFromT2, out Vector3[] cbT2In, out Vector3[] cbT2Out);
+
+            GetCb13kVRoofBushingTips(parent.Find("Breaker_52-T")?.gameObject, new Vector3(0.0f, EquipPadHeight, -5.0f), out Vector3[] cbTA, out Vector3[] cbTB);
+            AssignIncomingOutgoingRows(cbTA, cbTB, busAEast, busBWest, out Vector3[] cbTIn, out Vector3[] cbTOut);
+
+            GetCb13kVRoofBushingTips(parent.Find("Breaker_52-F1")?.gameObject, new Vector3(-14.0f, EquipPadHeight, -3.5f), out Vector3[] cbF1A, out Vector3[] cbF1B);
+            AssignIncomingOutgoingRows(cbF1A, cbF1B, busAWest, f1Gantry, out Vector3[] cbF1In, out Vector3[] cbF1Out);
+
+            GetCb13kVRoofBushingTips(parent.Find("Breaker_52-F4")?.gameObject, new Vector3(-14.0f, EquipPadHeight, -7.5f), out Vector3[] cbF4A, out Vector3[] cbF4B);
+            AssignIncomingOutgoingRows(cbF4A, cbF4B, busAWest, auxTerms, out Vector3[] cbF4In, out Vector3[] cbF4Out);
+
+            GetCb13kVRoofBushingTips(parent.Find("Breaker_52-F2")?.gameObject, new Vector3(14.0f, EquipPadHeight, -3.5f), out Vector3[] cbF2A, out Vector3[] cbF2B);
+            AssignIncomingOutgoingRows(cbF2A, cbF2B, busBEast, f2Gantry, out Vector3[] cbF2In, out Vector3[] cbF2Out);
+
+            GetCb13kVRoofBushingTips(parent.Find("Breaker_52-F3")?.gameObject, new Vector3(14.0f, EquipPadHeight, -7.5f), out Vector3[] cbF3A, out Vector3[] cbF3B);
+            AssignIncomingOutgoingRows(cbF3A, cbF3B, busBEast, capSpades, out Vector3[] cbF3In, out Vector3[] cbF3Out);
+
+            // --- 1. SRC_69KV_1 & SRC_69KV_2: Portal insulator tips -> 89-L1/L2 incoming spades ---
+            BuildNodeSpanGroup(runsRoot.transform, "Run_SRC_69KV_1", "SRC_69KV_1", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "SRC1", src1Clamps, ds1In, 0.22f, hvRadius, hvSegments, mats.Aluminum, list);
+                Vector3 testPt = EvaluateCatenaryPoint(src1Clamps[0], ds1In[0], 0.22f, 0.50f);
+                CreateAttachedTestStub(grp, "SRC1_TestStub", testPt, mats.Aluminum, list);
+            });
+
+            BuildNodeSpanGroup(runsRoot.transform, "Run_SRC_69KV_2", "SRC_69KV_2", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "SRC2", src2Clamps, ds2In, 0.22f, hvRadius, hvSegments, mats.Aluminum, list);
+                Vector3 testPt = EvaluateCatenaryPoint(src2Clamps[0], ds2In[0], 0.22f, 0.50f);
+                CreateAttachedTestStub(grp, "SRC2_TestStub", testPt, mats.Aluminum, list);
+            });
+
+            // --- 2. NODE_HV_LINE_1 & NODE_HV_LINE_2: 89-L1/L2 outgoing spades -> 52-L1/L2 incoming + closest-point T-taps to 89-S ---
+            BuildNodeSpanGroup(runsRoot.transform, "Run_HV_LINE_1", "NODE_HV_LINE_1", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "HVL1_Main", ds1Out, cb1In, 0.14f, hvRadius, hvSegments, mats.Aluminum, list);
+                Vector3 testPt = EvaluateCatenaryPoint(ds1Out[0], cb1In[0], 0.14f, 0.50f);
+                CreateAttachedTestStub(grp, "HVL1_TestStub", testPt, mats.Aluminum, list);
+
+                for (int p = 0; p < 3; p++)
+                {
+                    Vector3 tapPt = SampleClosestPointOnCatenary(ds1Out[p], cb1In[p], 0.14f, dsSWest[p], 0.12f, 0.88f);
+                    CreateBoltedClamp(grp, $"HVL1_TieClamp_{p}", tapPt, new Vector3(0.11f, 0.09f, 0.11f), mats.Aluminum, list);
+                    CreateCatenaryCable($"HVL1_To_89S_P{p}", grp, tapPt, dsSWest[p], 0.20f, hvRadius, hvSegments, mats.Aluminum, list, addEndClamps: true);
+                }
+            });
+
+            BuildNodeSpanGroup(runsRoot.transform, "Run_HV_LINE_2", "NODE_HV_LINE_2", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "HVL2_Main", ds2Out, cb2In, 0.14f, hvRadius, hvSegments, mats.Aluminum, list);
+                Vector3 testPt = EvaluateCatenaryPoint(ds2Out[0], cb2In[0], 0.14f, 0.50f);
+                CreateAttachedTestStub(grp, "HVL2_TestStub", testPt, mats.Aluminum, list);
+
+                for (int p = 0; p < 3; p++)
+                {
+                    Vector3 tapPt = SampleClosestPointOnCatenary(ds2Out[p], cb2In[p], 0.14f, dsSEast[p], 0.12f, 0.88f);
+                    CreateBoltedClamp(grp, $"HVL2_TieClamp_{p}", tapPt, new Vector3(0.11f, 0.09f, 0.11f), mats.Aluminum, list);
+                    CreateCatenaryCable($"HVL2_To_89S_P{p}", grp, dsSEast[p], tapPt, 0.20f, hvRadius, hvSegments, mats.Aluminum, list, addEndClamps: true);
+                }
+            });
+
+            // --- 3. NODE_TR1_HV & NODE_TR2_HV: 52-L1/L2 outgoing -> TR-1/2 HV tips + closest-point T-tap jumper to 89G-HV1/2 live jaw ---
+            BuildNodeSpanGroup(runsRoot.transform, "Run_TR1_HV", "NODE_TR1_HV", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "TR1HV_Main", cb1Out, tr1Hv, 0.20f, hvRadius, hvSegments, mats.Aluminum, list);
+                for (int p = 0; p < 3; p++)
+                {
+                    Vector3 tapPt = SampleClosestPointOnCatenary(cb1Out[p], tr1Hv[p], 0.20f, es1Pads[p], 0.10f, 0.90f);
+                    CreateBoltedClamp(grp, $"TR1HV_GndTapClamp_{p}", tapPt, new Vector3(0.11f, 0.09f, 0.11f), mats.Aluminum, list);
+                    CreateCatenaryCable($"TR1HV_To89G_P{p}", grp, tapPt, es1Pads[p], 0.06f, hvRadius, 8, mats.Aluminum, list, addEndClamps: true);
+                }
+                Vector3 testPt = EvaluateCatenaryPoint(cb1Out[0], tr1Hv[0], 0.20f, 0.28f);
+                CreateAttachedTestStub(grp, "TR1HV_TestStub", testPt, mats.Aluminum, list);
+            });
+
+            Vector3 es2TapPt0 = Vector3.zero;
+            BuildNodeSpanGroup(runsRoot.transform, "Run_TR2_HV", "NODE_TR2_HV", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "TR2HV_Main", cb2Out, tr2Hv, 0.20f, hvRadius, hvSegments, mats.Aluminum, list);
+                for (int p = 0; p < 3; p++)
+                {
+                    Vector3 tapPt = SampleClosestPointOnCatenary(cb2Out[p], tr2Hv[p], 0.20f, es2Pads[p], 0.10f, 0.90f);
+                    if (p == 0) es2TapPt0 = tapPt;
+                    CreateBoltedClamp(grp, $"TR2HV_GndTapClamp_{p}", tapPt, new Vector3(0.11f, 0.09f, 0.11f), mats.Aluminum, list);
+                    CreateCatenaryCable($"TR2HV_To89G_P{p}", grp, tapPt, es2Pads[p], 0.06f, hvRadius, 8, mats.Aluminum, list, addEndClamps: true);
+                }
+                Vector3 testPt = EvaluateCatenaryPoint(cb2Out[0], tr2Hv[0], 0.20f, 0.28f);
+                CreateAttachedTestStub(grp, "TR2HV_TestStub", testPt, mats.Aluminum, list);
+            });
+
+            // --- 4. NODE_TR1_LV & NODE_TR2_LV ---
+            BuildNodeSpanGroup(runsRoot.transform, "Run_TR1_LV", "NODE_TR1_LV", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "TR1LV", tr1Lv, cbT1In, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
+                Vector3 testPt = EvaluateCatenaryPoint(tr1Lv[0], cbT1In[0], 0.12f, 0.50f);
+                CreateAttachedTestStub(grp, "TR1LV_TestStub", testPt, mats.Aluminum, list);
+            });
+
+            BuildNodeSpanGroup(runsRoot.transform, "Run_TR2_LV", "NODE_TR2_LV", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "TR2LV", tr2Lv, cbT2In, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
+                Vector3 testPt = EvaluateCatenaryPoint(tr2Lv[0], cbT2In[0], 0.12f, 0.50f);
+                CreateAttachedTestStub(grp, "TR2LV_TestStub", testPt, mats.Aluminum, list);
+            });
+
+            // --- 5. BUS_A_13KV & BUS_B_13KV (tubular busbars at Y = 2.80m, Z = -5.75, -5.00, -4.25) ---
+            BuildNodeSpanGroup(runsRoot.transform, "Run_BUS_A_13KV", "BUS_A_13KV", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "BusA_From52T1", cbT1Out, busATapsFromT1, 0.10f, mvRadius, mvSegments, mats.Aluminum, list);
+                WireThreePhaseCables(grp, "BusA_To52T", busAEast, cbTIn, 0.08f, mvRadius, mvSegments, mats.Aluminum, list);
+                WireThreePhaseCables(grp, "BusA_To52F1", busAWest, cbF1In, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
+                WireThreePhaseCables(grp, "BusA_To52F4", busAWest, cbF4In, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
+            });
+
+            BuildNodeSpanGroup(runsRoot.transform, "Run_BUS_B_13KV", "BUS_B_13KV", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "BusB_From52T2", cbT2Out, busBTapsFromT2, 0.10f, mvRadius, mvSegments, mats.Aluminum, list);
+                WireThreePhaseCables(grp, "BusB_To52T", busBWest, cbTOut, 0.08f, mvRadius, mvSegments, mats.Aluminum, list);
+                WireThreePhaseCables(grp, "BusB_To52F2", busBEast, cbF2In, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
+                WireThreePhaseCables(grp, "BusB_To52F3", busBEast, cbF3In, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
+            });
+
+            // --- 6. Outgoing Feeders F1..F4 ---
+            BuildNodeSpanGroup(runsRoot.transform, "Run_F1_Load", "NODE_F1_LOAD", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "F1_ToGantry", cbF1Out, f1Gantry, 0.14f, mvRadius, mvSegments, mats.Aluminum, list);
+            });
+
+            BuildNodeSpanGroup(runsRoot.transform, "Run_F2_Load", "NODE_F2_LOAD", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "F2_ToGantry", cbF2Out, f2Gantry, 0.14f, mvRadius, mvSegments, mats.Aluminum, list);
+            });
+
+            BuildNodeSpanGroup(runsRoot.transform, "Run_F4_Aux", "NODE_F4_AUX", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "F4_ToAux", cbF4Out, auxTerms, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
+            });
+
+            BuildNodeSpanGroup(runsRoot.transform, "Run_F3_Cap", "NODE_F3_CAP", controller, toolManager, mats, (grp, list) =>
+            {
+                WireThreePhaseCables(grp, "F3_ToCap", cbF3Out, capSpades, 0.12f, mvRadius, mvSegments, mats.Aluminum, list);
+            });
+
+            Debug.Log(
+                "[SE-Lab] Measured World Terminals (Phase 0):\n" +
+                $"  52-L2    In  = ({cb2In[0].x:F2}, {cb2In[0].y:F2}, {cb2In[0].z:F2}) | Out = ({cb2Out[0].x:F2}, {cb2Out[0].y:F2}, {cb2Out[0].z:F2})\n" +
+                $"  89G-HV2  Jaw = ({es2Pads[0].x:F2}, {es2Pads[0].y:F2}, {es2Pads[0].z:F2}) | Tap = ({es2TapPt0.x:F2}, {es2TapPt0.y:F2}, {es2TapPt0.z:F2})\n" +
+                $"  89-S     W   = ({dsSWest[0].x:F2}, {dsSWest[0].y:F2}, {dsSWest[0].z:F2}) | E   = ({dsSEast[0].x:F2}, {dsSEast[0].y:F2}, {dsSEast[0].z:F2})\n" +
+                $"  52-F4    In  = ({cbF4In[0].x:F2}, {cbF4In[0].y:F2}, {cbF4In[0].z:F2}) | Out = ({cbF4Out[0].x:F2}, {cbF4Out[0].y:F2}, {cbF4Out[0].z:F2})\n" +
+                $"  CapBank  In  = ({capSpades[0].x:F2}, {capSpades[0].y:F2}, {capSpades[0].z:F2})");
         }
 
-        private static void CreateThreePhaseRunX(
-            Transform parent, string name, string nodeId,
-            float startX, float endX, float heightY, float phaseSpacing, float centerZ,
-            bool addTestStub, SubstationController controller, ToolManager toolManager, MaterialSet mats)
+        private static void BuildNodeSpanGroup(
+            Transform parent,
+            string groupName,
+            string nodeId,
+            SubstationController controller,
+            ToolManager toolManager,
+            MaterialSet mats,
+            System.Action<Transform, List<Renderer>> buildAction)
         {
-            GameObject go = new GameObject(name);
+            GameObject go = new GameObject(groupName);
             go.transform.SetParent(parent, false);
-            float midX = (startX + endX) * 0.5f;
-            float length = Mathf.Abs(endX - startX);
             List<Renderer> renderers = new List<Renderer>();
-
-            for (int p = -1; p <= 1; p++)
-            {
-                float z = centerZ + (p * phaseSpacing);
-                renderers.Add(CreateCylinder($"Phase_{p}", go.transform, new Vector3(midX, heightY, z),
-                    new Vector3(0.07f, length * 0.5f, 0.07f), mats.Aluminum, Quaternion.Euler(0f, 0f, 90f)).GetComponent<Renderer>());
-            }
-
-            if (addTestStub)
-            {
-                renderers.Add(CreateCylinder("TestDrop", go.transform, new Vector3(midX, heightY - 0.8f, centerZ - phaseSpacing),
-                    new Vector3(0.06f, 0.8f, 0.06f), mats.Aluminum).GetComponent<Renderer>());
-            }
+            buildAction?.Invoke(go.transform, renderers);
 
             ConductorBus3D bus = go.AddComponent<ConductorBus3D>();
             bus.Configure(controller, toolManager, nodeId, renderers.ToArray(),
                 mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
         }
 
-        private static void CreateThreePhaseRunZ(
-            Transform parent, string name, string nodeId,
-            float centerX, float phaseSpacing, float startZ, float endZ, float heightY,
-            bool addTestStub, SubstationController controller, ToolManager toolManager, MaterialSet mats)
+        private static void WireThreePhaseCables(
+            Transform parent,
+            string prefix,
+            Vector3[] starts,
+            Vector3[] ends,
+            float sagMeters,
+            float radius,
+            int segments,
+            Material mat,
+            List<Renderer> registerRenderers)
         {
-            GameObject go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            float midZ = (startZ + endZ) * 0.5f;
-            float length = Mathf.Abs(endZ - startZ);
-            List<Renderer> renderers = new List<Renderer>();
+            int count = Mathf.Min(starts.Length, ends.Length);
+            for (int p = 0; p < count; p++)
+            {
+                CreateCatenaryCable($"{prefix}_P{p}", parent, starts[p], ends[p], sagMeters, radius, segments, mat, registerRenderers, addEndClamps: true);
+            }
+        }
 
+        private static Vector3 EvaluateCatenaryPoint(Vector3 start, Vector3 end, float sagMeters, float t)
+        {
+            return Vector3.Lerp(start, end, t) - (Vector3.up * (4f * sagMeters * t * (1f - t)));
+        }
+
+        /// <summary>
+        /// Builds a smooth curved catenary cable using oriented primitive cylinders and joint spheres
+        /// so every conductor serializes directly inside the .unity scene with zero missing mesh assets.
+        /// </summary>
+        private static GameObject CreateCatenaryCable(
+            string name,
+            Transform parent,
+            Vector3 worldStart,
+            Vector3 worldEnd,
+            float sagMeters,
+            float radius,
+            int segments,
+            Material mat,
+            List<Renderer> registerRenderers,
+            bool addEndClamps = true)
+        {
+            segments = Mathf.Max(2, segments);
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+
+            Vector3[] pts = new Vector3[segments + 1];
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = (float)i / segments;
+                pts[i] = EvaluateCatenaryPoint(worldStart, worldEnd, sagMeters, t);
+            }
+
+            float diameter = radius * 2f;
+            float jointDia = radius * 2.02f;
+
+            for (int i = 0; i < segments; i++)
+            {
+                Vector3 a = pts[i];
+                Vector3 b = pts[i + 1];
+                Vector3 diff = b - a;
+                float segLen = diff.magnitude;
+                if (segLen < 0.001f) continue;
+
+                Quaternion rot = Quaternion.FromToRotation(Vector3.up, diff.normalized);
+                GameObject seg = CreateCylinder($"Seg_{i}", root.transform, (a + b) * 0.5f,
+                    new Vector3(diameter, segLen * 0.5f, diameter), mat, rot);
+                seg.transform.position = (a + b) * 0.5f;
+                seg.transform.rotation = rot;
+                if (registerRenderers != null)
+                {
+                    registerRenderers.Add(seg.GetComponent<Renderer>());
+                }
+
+                if (i > 0)
+                {
+                    GameObject joint = CreateSphere($"Joint_{i}", root.transform, a, jointDia, mat);
+                    joint.transform.position = a;
+                    StripCollider(joint);
+                    if (registerRenderers != null)
+                    {
+                        registerRenderers.Add(joint.GetComponent<Renderer>());
+                    }
+                }
+            }
+
+            if (addEndClamps)
+            {
+                CreateBoltedClamp(root.transform, "Clamp_Start", worldStart, new Vector3(0.09f, 0.07f, 0.09f), mat, registerRenderers);
+                CreateBoltedClamp(root.transform, "Clamp_End", worldEnd, new Vector3(0.09f, 0.07f, 0.09f), mat, registerRenderers);
+            }
+
+            return root;
+        }
+
+        private static void CreateBoltedClamp(
+            Transform parent, string name, Vector3 worldPos, Vector3 size, Material mat, List<Renderer> renderers)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.position = worldPos;
+            go.transform.localScale = size;
+            Renderer r = go.GetComponent<Renderer>();
+            r.sharedMaterial = mat;
+            if (renderers != null)
+            {
+                renderers.Add(r);
+            }
+        }
+
+        /// <summary>
+        /// Places a compact T-clamp on the overhead wire and hangs a vertical test rod strictly
+        /// downward to Y = 1.75m so it never protrudes above the conductor.
+        /// </summary>
+        private static void CreateAttachedTestStub(
+            Transform parent, string name, Vector3 wireWorldPos, Material mat, List<Renderer> renderers)
+        {
+            CreateBoltedClamp(parent, $"{name}_Clamp", wireWorldPos, new Vector3(0.09f, 0.07f, 0.09f), mat, renderers);
+            const float bottomY = 1.75f;
+            float stubLen = Mathf.Max(0.40f, wireWorldPos.y - bottomY);
+            GameObject rod = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            rod.name = name;
+            rod.transform.SetParent(parent, false);
+            rod.transform.position = new Vector3(wireWorldPos.x, wireWorldPos.y - (stubLen * 0.5f), wireWorldPos.z);
+            rod.transform.localScale = new Vector3(0.055f, stubLen * 0.5f, 0.055f);
+            Renderer r = rod.GetComponent<Renderer>();
+            r.sharedMaterial = mat;
+            if (renderers != null)
+            {
+                renderers.Add(r);
+            }
+        }
+
+        private static Vector3[] ResolveTransformerBushingTips(Transform yardRoot, string xfmrId, bool isHv, Vector3 fallbackCenter)
+        {
+            Transform xfmr = yardRoot.Find($"Transformer_{xfmrId}");
+            List<Vector3> found = new List<Vector3>(3);
+            if (xfmr != null)
+            {
+                string[] names = isHv
+                    ? new[] { "HV_Bushing_A", "HV_Bushing_B", "HV_Bushing_C" }
+                    : new[] { "LV_Bushing_A", "LV_Bushing_B", "LV_Bushing_C" };
+                for (int i = 0; i < names.Length; i++)
+                {
+                    Transform t = EquipmentPrefabRegistry.FindAnchorRecursive(xfmr, names[i]);
+                    if (t != null && TryGetCombinedBounds(t, out Bounds b))
+                    {
+                        found.Add(new Vector3(b.center.x, b.max.y - 0.03f, b.center.z));
+                    }
+                }
+            }
+
+            if (found.Count == 3)
+            {
+                found.Sort((a, b) => a.x.CompareTo(b.x));
+                return found.ToArray();
+            }
+
+            float zOff = isHv ? 0.90f : -0.90f;
+            float yTip = fallbackCenter.y + (isHv ? 3.85f : 3.45f);
+            float spacing = isHv ? 1.05f : 0.95f;
+            return new[]
+            {
+                new Vector3(fallbackCenter.x - spacing, yTip, fallbackCenter.z + zOff),
+                new Vector3(fallbackCenter.x, yTip, fallbackCenter.z + zOff),
+                new Vector3(fallbackCenter.x + spacing, yTip, fallbackCenter.z + zOff)
+            };
+        }
+
+        private static bool IsIgnoredTerminalTransform(Transform t, Transform root, bool ignoreBlades)
+        {
+            Transform cur = t;
+            while (cur != null && cur != root)
+            {
+                string n = cur.name;
+                if (n.IndexOf("StatusLamp", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("ModeLamp", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("ModeLed", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("MechFlag", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("OverloadBeacon", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Loto", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("WorldLabel", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("AutoBodyCollider", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    (ignoreBlades && (n.IndexOf("BladePivot", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                      n.IndexOf("Blade_", System.StringComparison.OrdinalIgnoreCase) >= 0)))
+                {
+                    return true;
+                }
+                cur = cur.parent;
+            }
+            return false;
+        }
+
+        private static List<Vector3> CollectLocalVertices(Transform root, string[] materialKeywords, bool ignoreBlades)
+        {
+            List<Vector3> results = new List<Vector3>();
+            if (root == null) return results;
+
+            MeshFilter[] filters = root.GetComponentsInChildren<MeshFilter>(true);
+            bool filterByMaterial = materialKeywords != null && materialKeywords.Length > 0;
+
+            for (int i = 0; i < filters.Length; i++)
+            {
+                MeshFilter mf = filters[i];
+                if (mf == null || mf.sharedMesh == null) continue;
+                if (IsIgnoredTerminalTransform(mf.transform, root, ignoreBlades)) continue;
+
+                Mesh mesh = mf.sharedMesh;
+                Vector3[] verts;
+                try
+                {
+                    verts = mesh.vertices;
+                }
+                catch (System.Exception)
+                {
+                    continue;
+                }
+                if (verts == null || verts.Length == 0) continue;
+
+                Transform mfTx = mf.transform;
+                if (!filterByMaterial)
+                {
+                    for (int v = 0; v < verts.Length; v++)
+                    {
+                        results.Add(root.InverseTransformPoint(mfTx.TransformPoint(verts[v])));
+                    }
+                    continue;
+                }
+
+                MeshRenderer mr = mf.GetComponent<MeshRenderer>();
+                if (mr == null) continue;
+                Material[] mats = mr.sharedMaterials;
+                if (mats == null || mats.Length == 0) continue;
+
+                int subCount = Mathf.Min(mesh.subMeshCount, mats.Length);
+                HashSet<int> indices = null;
+                for (int s = 0; s < subCount; s++)
+                {
+                    Material m = mats[s];
+                    if (m == null || string.IsNullOrEmpty(m.name)) continue;
+
+                    bool matched = false;
+                    for (int k = 0; k < materialKeywords.Length; k++)
+                    {
+                        if (m.name.IndexOf(materialKeywords[k], System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            matched = true;
+                            break;
+                        }
+                    }
+                    if (!matched) continue;
+
+                    int[] tris;
+                    try
+                    {
+                        tris = mesh.GetTriangles(s);
+                    }
+                    catch (System.Exception)
+                    {
+                        continue;
+                    }
+                    if (tris == null || tris.Length == 0) continue;
+
+                    if (indices == null) indices = new HashSet<int>();
+                    for (int ti = 0; ti < tris.Length; ti++)
+                    {
+                        indices.Add(tris[ti]);
+                    }
+                }
+
+                if (indices != null)
+                {
+                    foreach (int idx in indices)
+                    {
+                        if (idx >= 0 && idx < verts.Length)
+                        {
+                            results.Add(root.InverseTransformPoint(mfTx.TransformPoint(verts[idx])));
+                        }
+                    }
+                }
+            }
+
+            return results;
+        }
+
+        private static void BucketIntoThreeSorted(List<Vector3> pts, bool alongX, out List<Vector3>[] buckets)
+        {
+            buckets = new List<Vector3>[3] { new List<Vector3>(), new List<Vector3>(), new List<Vector3>() };
+            if (pts == null || pts.Count == 0) return;
+
+            float minA = float.MaxValue;
+            float maxA = float.MinValue;
+            for (int i = 0; i < pts.Count; i++)
+            {
+                float a = alongX ? pts[i].x : pts[i].z;
+                if (a < minA) minA = a;
+                if (a > maxA) maxA = a;
+            }
+
+            float span = maxA - minA;
+            if (span <= 0.25f)
+            {
+                buckets[1].AddRange(pts);
+                return;
+            }
+
+            float cut1 = minA + (span / 3f);
+            float cut2 = minA + (span * 2f / 3f);
+            for (int i = 0; i < pts.Count; i++)
+            {
+                float a = alongX ? pts[i].x : pts[i].z;
+                if (a < cut1) buckets[0].Add(pts[i]);
+                else if (a < cut2) buckets[1].Add(pts[i]);
+                else buckets[2].Add(pts[i]);
+            }
+        }
+
+        private static Vector3 SampleClosestPointOnCatenary(
+            Vector3 start, Vector3 end, float sagMeters, Vector3 target, float tMin = 0.08f, float tMax = 0.92f)
+        {
+            const int coarseSteps = 48;
+            float bestT = 0.5f;
+            float bestDistSq = float.MaxValue;
+            float coarseStep = (tMax - tMin) / coarseSteps;
+
+            for (int i = 0; i <= coarseSteps; i++)
+            {
+                float t = tMin + (i * coarseStep);
+                float dSq = (EvaluateCatenaryPoint(start, end, sagMeters, t) - target).sqrMagnitude;
+                if (dSq < bestDistSq)
+                {
+                    bestDistSq = dSq;
+                    bestT = t;
+                }
+            }
+
+            float fineMin = Mathf.Max(tMin, bestT - coarseStep);
+            float fineMax = Mathf.Min(tMax, bestT + coarseStep);
+            const int fineSteps = 12;
+            float fineStep = (fineMax - fineMin) / fineSteps;
+            for (int i = 0; i <= fineSteps; i++)
+            {
+                float t = fineMin + (i * fineStep);
+                float dSq = (EvaluateCatenaryPoint(start, end, sagMeters, t) - target).sqrMagnitude;
+                if (dSq < bestDistSq)
+                {
+                    bestDistSq = dSq;
+                    bestT = t;
+                }
+            }
+
+            return EvaluateCatenaryPoint(start, end, sagMeters, bestT);
+        }
+
+        private static void AssignIncomingOutgoingRows(
+            Vector3[] rowA, Vector3[] rowB, Vector3[] sourcePts, Vector3[] destPts,
+            out Vector3[] inTips, out Vector3[] outTips)
+        {
+            float bestCost = float.MaxValue;
+            bool bestFlip = false;
+            bool bestRev = false;
+
+            for (int flip = 0; flip < 2; flip++)
+            {
+                Vector3[] candIn = flip == 0 ? rowA : rowB;
+                Vector3[] candOut = flip == 0 ? rowB : rowA;
+
+                for (int rev = 0; rev < 2; rev++)
+                {
+                    float cost = 0f;
+                    for (int p = 0; p < 3; p++)
+                    {
+                        int idx = rev == 0 ? p : (2 - p);
+                        cost += (candIn[idx] - sourcePts[p]).sqrMagnitude;
+                        cost += (candOut[idx] - destPts[p]).sqrMagnitude;
+                    }
+
+                    if (cost < bestCost)
+                    {
+                        bestCost = cost;
+                        bestFlip = flip == 1;
+                        bestRev = rev == 1;
+                    }
+                }
+            }
+
+            Vector3[] chosenIn = bestFlip ? rowB : rowA;
+            Vector3[] chosenOut = bestFlip ? rowA : rowB;
+            inTips = new Vector3[3];
+            outTips = new Vector3[3];
+            for (int p = 0; p < 3; p++)
+            {
+                int idx = bestRev ? (2 - p) : p;
+                inTips[p] = chosenIn[idx];
+                outTips[p] = chosenOut[idx];
+            }
+        }
+
+        private static Vector3 AverageCluster(List<Vector3> pts)
+        {
+            if (pts == null || pts.Count == 0) return Vector3.zero;
+            Vector3 sum = Vector3.zero;
+            for (int i = 0; i < pts.Count; i++) sum += pts[i];
+            return sum / pts.Count;
+        }
+
+        private static void GetDs69kVTerminals(
+            GameObject dsInstance, Vector3 fallbackCenter, bool rotated90,
+            out Vector3[] hingeSpades, out Vector3[] jawSpades)
+        {
+            const float spacing = 1.65f;
+            const float localPadY = 2.84f;
+            const float bladeHalfAxis = 0.90f;
+
+            hingeSpades = new Vector3[3];
+            jawSpades = new Vector3[3];
+
+            if (dsInstance != null)
+            {
+                Transform root = dsInstance.transform;
+                float hingeSign = 1f;
+                Transform pivot = EquipmentPrefabRegistry.FindAnchorRecursive(root, "BladePivot_B")
+                    ?? EquipmentPrefabRegistry.FindAnchorRecursive(root, "BladePivot_A");
+                if (pivot != null)
+                {
+                    Vector3 lp = root.InverseTransformPoint(pivot.position);
+                    if (Mathf.Abs(lp.z) > 0.05f) hingeSign = Mathf.Sign(lp.z);
+                }
+
+                List<Vector3> verts = CollectLocalVertices(root, new[] { "Conductor", "Copper" }, ignoreBlades: true);
+                if (verts.Count < 18)
+                {
+                    verts = CollectLocalVertices(root, new[] { "Porcelain" }, ignoreBlades: true);
+                }
+
+                if (verts.Count >= 6)
+                {
+                    float maxY = float.MinValue;
+                    for (int i = 0; i < verts.Count; i++)
+                    {
+                        if (verts[i].y > maxY) maxY = verts[i].y;
+                    }
+
+                    List<Vector3> upper = new List<Vector3>();
+                    for (int i = 0; i < verts.Count; i++)
+                    {
+                        if (verts[i].y >= maxY - 0.28f) upper.Add(verts[i]);
+                    }
+
+                    BucketIntoThreeSorted(upper, alongX: true, out List<Vector3>[] cols);
+                    for (int p = 0; p < 3; p++)
+                    {
+                        float fallbackX = (p - 1) * spacing;
+                        Vector3 localHinge = FindExtremeZSpade(cols[p], hingeSign, new Vector3(fallbackX, localPadY, hingeSign * bladeHalfAxis));
+                        Vector3 localJaw = FindExtremeZSpade(cols[p], -hingeSign, new Vector3(fallbackX, localPadY, -hingeSign * bladeHalfAxis));
+                        hingeSpades[p] = root.TransformPoint(localHinge);
+                        jawSpades[p] = root.TransformPoint(localJaw);
+                    }
+                    return;
+                }
+
+                for (int p = -1; p <= 1; p++)
+                {
+                    hingeSpades[p + 1] = root.TransformPoint(new Vector3(p * spacing, localPadY, hingeSign * bladeHalfAxis));
+                    jawSpades[p + 1] = root.TransformPoint(new Vector3(p * spacing, localPadY, -hingeSign * bladeHalfAxis));
+                }
+                return;
+            }
+
+            float padY = fallbackCenter.y + localPadY;
             for (int p = -1; p <= 1; p++)
             {
-                float x = centerX + (p * phaseSpacing);
-                renderers.Add(CreateCylinder($"Phase_{p}", go.transform, new Vector3(x, heightY, midZ),
-                    new Vector3(0.07f, length * 0.5f, 0.07f), mats.Aluminum, Quaternion.Euler(90f, 0f, 0f)).GetComponent<Renderer>());
+                if (rotated90)
+                {
+                    hingeSpades[p + 1] = new Vector3(fallbackCenter.x - bladeHalfAxis, padY, fallbackCenter.z + (p * spacing));
+                    jawSpades[p + 1] = new Vector3(fallbackCenter.x + bladeHalfAxis, padY, fallbackCenter.z + (p * spacing));
+                }
+                else
+                {
+                    hingeSpades[p + 1] = new Vector3(fallbackCenter.x + (p * spacing), padY, fallbackCenter.z + bladeHalfAxis);
+                    jawSpades[p + 1] = new Vector3(fallbackCenter.x + (p * spacing), padY, fallbackCenter.z - bladeHalfAxis);
+                }
             }
+        }
 
-            if (addTestStub)
+        private static Vector3 FindExtremeZSpade(List<Vector3> colVerts, float dirSign, Vector3 fallback)
+        {
+            float maxExtent = float.MinValue;
+            List<Vector3> half = new List<Vector3>();
+            for (int i = 0; i < colVerts.Count; i++)
             {
-                renderers.Add(CreateCylinder("TestDrop", go.transform, new Vector3(centerX - phaseSpacing, heightY - 0.8f, midZ),
-                    new Vector3(0.06f, 0.8f, 0.06f), mats.Aluminum).GetComponent<Renderer>());
+                float d = colVerts[i].z * dirSign;
+                if (d > 0.05f)
+                {
+                    half.Add(colVerts[i]);
+                    if (d > maxExtent) maxExtent = d;
+                }
+            }
+            if (half.Count == 0) return fallback;
+
+            List<Vector3> tipCluster = new List<Vector3>();
+            for (int i = 0; i < half.Count; i++)
+            {
+                if (half[i].z * dirSign >= maxExtent - 0.18f)
+                {
+                    tipCluster.Add(half[i]);
+                }
+            }
+            return tipCluster.Count > 0 ? AverageCluster(tipCluster) : fallback;
+        }
+
+        private static void GetCb69kVTerminals(
+            GameObject cbInstance, Vector3 fallbackCenter,
+            out Vector3[] sideA, out Vector3[] sideB)
+        {
+            const float spacing = 1.65f;
+            sideA = new Vector3[3];
+            sideB = new Vector3[3];
+
+            if (cbInstance != null)
+            {
+                Transform root = cbInstance.transform;
+                List<Vector3> verts = CollectLocalVertices(root, new[] { "Conductor", "Copper" }, ignoreBlades: true);
+                if (verts.Count < 18)
+                {
+                    verts = CollectLocalVertices(root, null, ignoreBlades: true);
+                }
+
+                if (verts.Count >= 6)
+                {
+                    BucketIntoThreeSorted(verts, alongX: true, out List<Vector3>[] cols);
+                    for (int p = 0; p < 3; p++)
+                    {
+                        float fallbackX = (p - 1) * spacing;
+                        List<Vector3> col = cols[p];
+                        if (col.Count == 0)
+                        {
+                            sideA[p] = root.TransformPoint(new Vector3(fallbackX, 3.35f, 0.55f));
+                            sideB[p] = root.TransformPoint(new Vector3(fallbackX, 3.35f, -0.55f));
+                            continue;
+                        }
+
+                        float colMaxY = float.MinValue;
+                        for (int i = 0; i < col.Count; i++)
+                        {
+                            if (col[i].y > colMaxY) colMaxY = col[i].y;
+                        }
+
+                        // Upper terminal cap/spade at very top of porcelain interrupter column
+                        List<Vector3> topCluster = new List<Vector3>();
+                        for (int i = 0; i < col.Count; i++)
+                        {
+                            if (col[i].y >= colMaxY - 0.14f) topCluster.Add(col[i]);
+                        }
+                        Vector3 localA = AverageCluster(topCluster);
+                        localA.y = colMaxY - 0.02f;
+
+                        // Lower/opposite mid-column aluminum spade protruding farthest along local Z
+                        Vector3 localB;
+                        List<Vector3> midBand = new List<Vector3>();
+                        float minMidY = colMaxY * 0.40f;
+                        float maxMidY = colMaxY - 0.30f;
+                        for (int i = 0; i < col.Count; i++)
+                        {
+                            if (col[i].y >= minMidY && col[i].y <= maxMidY) midBand.Add(col[i]);
+                        }
+
+                        if (midBand.Count > 0)
+                        {
+                            float bestAbsDZ = -1f;
+                            float extZ = 0f;
+                            float extY = 0f;
+                            for (int i = 0; i < midBand.Count; i++)
+                            {
+                                float dz = Mathf.Abs(midBand[i].z - localA.z);
+                                if (dz > bestAbsDZ)
+                                {
+                                    bestAbsDZ = dz;
+                                    extZ = midBand[i].z;
+                                    extY = midBand[i].y;
+                                }
+                            }
+
+                            List<Vector3> lowerCluster = new List<Vector3>();
+                            for (int i = 0; i < midBand.Count; i++)
+                            {
+                                if (Mathf.Abs(midBand[i].z - extZ) <= 0.18f && Mathf.Abs(midBand[i].y - extY) <= 0.25f)
+                                {
+                                    lowerCluster.Add(midBand[i]);
+                                }
+                            }
+                            localB = lowerCluster.Count > 0 ? AverageCluster(lowerCluster) : new Vector3(localA.x, extY, extZ);
+                        }
+                        else
+                        {
+                            // Fallback for symmetric dual-bushing greybox
+                            List<Vector3> posZ = new List<Vector3>();
+                            List<Vector3> negZ = new List<Vector3>();
+                            for (int i = 0; i < col.Count; i++)
+                            {
+                                if (col[i].y < colMaxY - 0.25f) continue;
+                                if (col[i].z >= 0f) posZ.Add(col[i]);
+                                else negZ.Add(col[i]);
+                            }
+                            localA = posZ.Count > 0 ? AverageCluster(posZ) : new Vector3(fallbackX, colMaxY - 0.03f, 0.55f);
+                            localB = negZ.Count > 0 ? AverageCluster(negZ) : new Vector3(fallbackX, colMaxY - 0.03f, -0.55f);
+                        }
+
+                        sideA[p] = root.TransformPoint(localA);
+                        sideB[p] = root.TransformPoint(localB);
+                    }
+                    return;
+                }
             }
 
-            ConductorBus3D bus = go.AddComponent<ConductorBus3D>();
-            bus.Configure(controller, toolManager, nodeId, renderers.ToArray(),
-                mats.Aluminum, mats.XRay69kV, mats.XRay13kV, mats.XRayDeEnergized, mats.XRayGrounded);
+            float topY = fallbackCenter.y + 3.35f;
+            float halfZ = 0.55f;
+            for (int p = -1; p <= 1; p++)
+            {
+                sideA[p + 1] = new Vector3(fallbackCenter.x + (p * spacing), topY, fallbackCenter.z + halfZ);
+                sideB[p + 1] = new Vector3(fallbackCenter.x + (p * spacing), topY, fallbackCenter.z - halfZ);
+            }
+        }
+
+        private static Vector3[] GetEs69kVLiveTerminals(GameObject esInstance, Vector3 fallbackCenter)
+        {
+            const float spacing = 1.65f;
+            const float localPadY = 2.84f;
+            const float liveOffset = 0.90f;
+
+            if (esInstance != null)
+            {
+                Transform root = esInstance.transform;
+                List<Vector3> porcVerts = CollectLocalVertices(root, new[] { "Porcelain" }, ignoreBlades: true);
+                List<Vector3> earthVerts = CollectLocalVertices(root, new[] { "EarthGreen" }, ignoreBlades: true);
+
+                float liveSign = 1f;
+                bool determinedSign = false;
+                if (porcVerts.Count > 0 && earthVerts.Count > 0)
+                {
+                    float porcAvgZ = AverageCluster(porcVerts).z;
+                    float earthAvgZ = AverageCluster(earthVerts).z;
+                    if (Mathf.Abs(porcAvgZ - earthAvgZ) > 0.05f)
+                    {
+                        liveSign = porcAvgZ >= earthAvgZ ? 1f : -1f;
+                        determinedSign = true;
+                    }
+                }
+                if (!determinedSign && porcVerts.Count > 0)
+                {
+                    float porcAvgZ = AverageCluster(porcVerts).z;
+                    if (Mathf.Abs(porcAvgZ) > 0.05f)
+                    {
+                        liveSign = Mathf.Sign(porcAvgZ);
+                        determinedSign = true;
+                    }
+                }
+                if (!determinedSign)
+                {
+                    Transform pivotB = EquipmentPrefabRegistry.FindAnchorRecursive(root, "BladePivot_B");
+                    if (pivotB != null)
+                    {
+                        Vector3 lp = root.InverseTransformPoint(pivotB.position);
+                        if (Mathf.Abs(lp.z) > 0.05f) liveSign = -Mathf.Sign(lp.z);
+                    }
+                }
+
+                List<Vector3> condVerts = CollectLocalVertices(root, new[] { "Conductor", "Copper" }, ignoreBlades: true);
+                List<Vector3> liveVerts = new List<Vector3>();
+                for (int i = 0; i < condVerts.Count; i++)
+                {
+                    if (condVerts[i].z * liveSign > 0.05f) liveVerts.Add(condVerts[i]);
+                }
+                if (liveVerts.Count < 9)
+                {
+                    liveVerts.Clear();
+                    for (int i = 0; i < porcVerts.Count; i++)
+                    {
+                        if (porcVerts[i].z * liveSign > 0.05f) liveVerts.Add(porcVerts[i]);
+                    }
+                }
+
+                Vector3[] pads = new Vector3[3];
+                if (liveVerts.Count >= 6)
+                {
+                    float liveMaxY = float.MinValue;
+                    for (int i = 0; i < liveVerts.Count; i++)
+                    {
+                        if (liveVerts[i].y > liveMaxY) liveMaxY = liveVerts[i].y;
+                    }
+
+                    List<Vector3> upperLive = new List<Vector3>();
+                    for (int i = 0; i < liveVerts.Count; i++)
+                    {
+                        if (liveVerts[i].y >= liveMaxY - 0.24f) upperLive.Add(liveVerts[i]);
+                    }
+
+                    BucketIntoThreeSorted(upperLive, alongX: true, out List<Vector3>[] cols);
+                    for (int p = 0; p < 3; p++)
+                    {
+                        Vector3 fb = new Vector3((p - 1) * spacing, localPadY, liveSign * liveOffset);
+                        Vector3 localTip = FindExtremeZSpade(cols[p], liveSign, fb);
+                        pads[p] = root.TransformPoint(localTip);
+                    }
+                }
+                else
+                {
+                    for (int p = -1; p <= 1; p++)
+                    {
+                        pads[p + 1] = root.TransformPoint(new Vector3(p * spacing, localPadY, liveSign * liveOffset));
+                    }
+                }
+
+                System.Array.Sort(pads, (a, b) => a.x.CompareTo(b.x));
+                return pads;
+            }
+
+            float padY = fallbackCenter.y + localPadY;
+            return new[]
+            {
+                new Vector3(fallbackCenter.x - spacing, padY, fallbackCenter.z + liveOffset),
+                new Vector3(fallbackCenter.x, padY, fallbackCenter.z + liveOffset),
+                new Vector3(fallbackCenter.x + spacing, padY, fallbackCenter.z + liveOffset)
+            };
+        }
+
+        private static void GetCb13kVRoofBushingTips(
+            GameObject cbInstance, Vector3 fallbackCenter,
+            out Vector3[] rowA, out Vector3[] rowB)
+        {
+            const float phaseSpan = 0.72f;
+            rowA = new Vector3[3];
+            rowB = new Vector3[3];
+
+            if (cbInstance != null)
+            {
+                Transform root = cbInstance.transform;
+                List<Vector3> verts = CollectLocalVertices(root, null, ignoreBlades: true);
+                if (verts.Count >= 18)
+                {
+                    float minX = float.MaxValue, maxX = float.MinValue;
+                    float minY = float.MaxValue, maxY = float.MinValue;
+                    float minZ = float.MaxValue, maxZ = float.MinValue;
+                    for (int i = 0; i < verts.Count; i++)
+                    {
+                        Vector3 v = verts[i];
+                        if (v.x < minX) minX = v.x;
+                        if (v.x > maxX) maxX = v.x;
+                        if (v.y < minY) minY = v.y;
+                        if (v.y > maxY) maxY = v.y;
+                        if (v.z < minZ) minZ = v.z;
+                        if (v.z > maxZ) maxZ = v.z;
+                    }
+
+                    float totalH = maxY - minY;
+                    float fullW = maxX - minX;
+                    float fullD = maxZ - minZ;
+
+                    // Scan down from roof top to detect the broad cabinet roof plateau
+                    float cabinetRoofY = minY + (totalH * 0.72f);
+                    for (float y = maxY; y >= minY + (totalH * 0.45f); y -= 0.04f)
+                    {
+                        float sMinX = float.MaxValue, sMaxX = float.MinValue;
+                        float sMinZ = float.MaxValue, sMaxZ = float.MinValue;
+                        int count = 0;
+                        for (int i = 0; i < verts.Count; i++)
+                        {
+                            if (Mathf.Abs(verts[i].y - y) <= 0.03f)
+                            {
+                                count++;
+                                if (verts[i].x < sMinX) sMinX = verts[i].x;
+                                if (verts[i].x > sMaxX) sMaxX = verts[i].x;
+                                if (verts[i].z < sMinZ) sMinZ = verts[i].z;
+                                if (verts[i].z > sMaxZ) sMaxZ = verts[i].z;
+                            }
+                        }
+
+                        if (count > 0 && (sMaxX - sMinX) >= fullW * 0.85f && (sMaxZ - sMinZ) >= fullD * 0.78f)
+                        {
+                            cabinetRoofY = y;
+                            break;
+                        }
+                    }
+                    cabinetRoofY = Mathf.Clamp(cabinetRoofY, minY + (totalH * 0.50f), maxY - 0.18f);
+
+                    List<Vector3> bushingVerts = new List<Vector3>();
+                    float bMinX = float.MaxValue, bMaxX = float.MinValue;
+                    float bMinZ = float.MaxValue, bMaxZ = float.MinValue;
+                    for (int i = 0; i < verts.Count; i++)
+                    {
+                        Vector3 v = verts[i];
+                        if (v.y > cabinetRoofY + 0.04f)
+                        {
+                            bushingVerts.Add(v);
+                            if (v.x < bMinX) bMinX = v.x;
+                            if (v.x > bMaxX) bMaxX = v.x;
+                            if (v.z < bMinZ) bMinZ = v.z;
+                            if (v.z > bMaxZ) bMaxZ = v.z;
+                        }
+                    }
+
+                    if (bushingVerts.Count >= 6)
+                    {
+                        bool phasesAlongX = (bMaxX - bMinX) >= (bMaxZ - bMinZ);
+                        float midRow = phasesAlongX ? ((bMinZ + bMaxZ) * 0.5f) : ((bMinX + bMaxX) * 0.5f);
+
+                        List<Vector3> rA = new List<Vector3>();
+                        List<Vector3> rB = new List<Vector3>();
+                        for (int i = 0; i < bushingVerts.Count; i++)
+                        {
+                            float rowCoord = phasesAlongX ? bushingVerts[i].z : bushingVerts[i].x;
+                            if (rowCoord >= midRow) rA.Add(bushingVerts[i]);
+                            else rB.Add(bushingVerts[i]);
+                        }
+
+                        if (rA.Count < 3) rA = new List<Vector3>(rB);
+                        if (rB.Count < 3) rB = new List<Vector3>(rA);
+
+                        rowA = ComputeThreeBushingTipsWorld(root, rA, phasesAlongX, maxY);
+                        rowB = ComputeThreeBushingTipsWorld(root, rB, phasesAlongX, maxY);
+                        return;
+                    }
+                }
+            }
+
+            float topY = fallbackCenter.y + 2.74f;
+            float halfZ = 0.38f;
+            for (int p = -1; p <= 1; p++)
+            {
+                rowA[p + 1] = new Vector3(fallbackCenter.x + (p * phaseSpan), topY, fallbackCenter.z + halfZ);
+                rowB[p + 1] = new Vector3(fallbackCenter.x + (p * phaseSpan), topY, fallbackCenter.z - halfZ);
+            }
+        }
+
+        private static Vector3[] ComputeThreeBushingTipsWorld(
+            Transform root, List<Vector3> rowVerts, bool phasesAlongX, float fallbackMaxY)
+        {
+            BucketIntoThreeSorted(rowVerts, phasesAlongX, out List<Vector3>[] cols);
+            Vector3[] tips = new Vector3[3];
+            for (int p = 0; p < 3; p++)
+            {
+                List<Vector3> col = cols[p];
+                if (col.Count == 0)
+                {
+                    Vector3 avg = AverageCluster(rowVerts);
+                    tips[p] = root.TransformPoint(new Vector3(avg.x, fallbackMaxY - 0.02f, avg.z));
+                    continue;
+                }
+
+                float tipMaxY = float.MinValue;
+                for (int i = 0; i < col.Count; i++)
+                {
+                    if (col[i].y > tipMaxY) tipMaxY = col[i].y;
+                }
+
+                List<Vector3> topPts = new List<Vector3>();
+                for (int i = 0; i < col.Count; i++)
+                {
+                    if (col[i].y >= tipMaxY - 0.10f) topPts.Add(col[i]);
+                }
+
+                Vector3 tipLocal = AverageCluster(topPts);
+                tipLocal.y = tipMaxY - 0.015f;
+                tips[p] = root.TransformPoint(tipLocal);
+            }
+            return tips;
+        }
+
+        private static Vector3[] ResolveCapBankIncomingSpades(Transform yardRoot, Vector3 fallbackCenter)
+        {
+            Transform cap = yardRoot.Find("CapBank_NODE_F3_CAP");
+            if (cap != null)
+            {
+                Transform busRoot = EquipmentPrefabRegistry.FindAnchorRecursive(cap, "CapBus_Root") ?? cap;
+                List<Vector3> localVerts = CollectLocalVertices(busRoot, new[] { "Conductor", "Copper" }, ignoreBlades: true);
+                if (localVerts.Count < 6)
+                {
+                    localVerts = CollectLocalVertices(busRoot, null, ignoreBlades: true);
+                }
+
+                if (localVerts.Count >= 6)
+                {
+                    List<Vector3> worldVerts = new List<Vector3>(localVerts.Count);
+                    float minX = float.MaxValue;
+                    for (int i = 0; i < localVerts.Count; i++)
+                    {
+                        Vector3 w = busRoot.TransformPoint(localVerts[i]);
+                        worldVerts.Add(w);
+                        if (w.x < minX) minX = w.x;
+                    }
+
+                    List<Vector3> westEdge = new List<Vector3>();
+                    for (int i = 0; i < worldVerts.Count; i++)
+                    {
+                        if (worldVerts[i].x <= minX + 0.35f) westEdge.Add(worldVerts[i]);
+                    }
+
+                    BucketIntoThreeSorted(westEdge, alongX: false, out List<Vector3>[] cols);
+                    Vector3[] spades = new Vector3[3];
+                    bool allFound = true;
+                    for (int p = 0; p < 3; p++)
+                    {
+                        if (cols[p].Count == 0)
+                        {
+                            allFound = false;
+                            break;
+                        }
+
+                        float bMinX = float.MaxValue;
+                        for (int i = 0; i < cols[p].Count; i++)
+                        {
+                            if (cols[p][i].x < bMinX) bMinX = cols[p][i].x;
+                        }
+
+                        Vector3 avg = AverageCluster(cols[p]);
+                        spades[p] = new Vector3(bMinX + 0.04f, avg.y, avg.z);
+                    }
+
+                    if (allFound)
+                    {
+                        System.Array.Sort(spades, (a, b) => a.z.CompareTo(b.z));
+                        return spades;
+                    }
+                }
+
+                if (TryGetCombinedBounds(busRoot, out Bounds b))
+                {
+                    float bx = b.min.x + 0.06f;
+                    float by = fallbackCenter.y + 2.52f;
+                    return new[]
+                    {
+                        new Vector3(bx, by, b.center.z - 0.75f),
+                        new Vector3(bx, by, b.center.z),
+                        new Vector3(bx, by, b.center.z + 0.75f)
+                    };
+                }
+            }
+
+            float spadeY = fallbackCenter.y + 2.52f;
+            float spadeX = fallbackCenter.x - 1.25f;
+            return new[]
+            {
+                new Vector3(spadeX, spadeY, fallbackCenter.z - 0.75f),
+                new Vector3(spadeX, spadeY, fallbackCenter.z),
+                new Vector3(spadeX, spadeY, fallbackCenter.z + 0.75f)
+            };
+        }
+
+        private static bool TryGetCombinedBounds(Transform root, out Bounds bounds)
+        {
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+            {
+                bounds = default;
+                return false;
+            }
+
+            bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+            return true;
         }
 
         private static void BuildControlHouse(
@@ -1084,15 +2537,80 @@ namespace SELab.Editor
             CreateBox("RoofFascia_W", house.transform, new Vector3(-8.84f, 3.85f, -15.0f), new Vector3(0.14f, 0.30f, 7.64f), mats.CabinetDark);
             CreateBox("RoofFascia_E", house.transform, new Vector3(8.84f, 3.85f, -15.0f), new Vector3(0.14f, 0.30f, 7.64f), mats.CabinetDark);
 
+            // Roof parapet walls & dark metal coping trim
+            CreateBox("Parapet_N", house.transform, new Vector3(0f, 4.08f, -11.35f), new Vector3(17.6f, 0.26f, 0.22f), mats.ControlHouseWall);
+            CreateBox("Parapet_S", house.transform, new Vector3(0f, 4.08f, -18.65f), new Vector3(17.6f, 0.26f, 0.22f), mats.ControlHouseWall);
+            CreateBox("Parapet_W", house.transform, new Vector3(-8.69f, 4.08f, -15.0f), new Vector3(0.22f, 0.26f, 7.52f), mats.ControlHouseWall);
+            CreateBox("Parapet_E", house.transform, new Vector3(8.69f, 4.08f, -15.0f), new Vector3(0.22f, 0.26f, 7.52f), mats.ControlHouseWall);
+            CreateBox("Coping_N", house.transform, new Vector3(0f, 4.24f, -11.35f), new Vector3(17.82f, 0.08f, 0.34f), mats.CabinetDark);
+            CreateBox("Coping_S", house.transform, new Vector3(0f, 4.24f, -18.65f), new Vector3(17.82f, 0.08f, 0.34f), mats.CabinetDark);
+            CreateBox("Coping_W", house.transform, new Vector3(-8.69f, 4.24f, -15.0f), new Vector3(0.34f, 0.08f, 7.72f), mats.CabinetDark);
+            CreateBox("Coping_E", house.transform, new Vector3(8.69f, 4.24f, -15.0f), new Vector3(0.34f, 0.08f, 7.72f), mats.CabinetDark);
+
             CreateBox("Wall_South", house.transform, new Vector3(0f, 1.95f, -18.5f), new Vector3(17.2f, 3.7f, 0.2f), mats.ControlHouseWall);
             CreateBox("Wall_West", house.transform, new Vector3(-8.6f, 1.95f, -15.0f), new Vector3(0.2f, 3.7f, 7.0f), mats.ControlHouseWall);
             CreateBox("Wall_East", house.transform, new Vector3(8.6f, 1.95f, -15.0f), new Vector3(0.2f, 3.7f, 7.0f), mats.ControlHouseWall);
 
             // North wall (Z = -11.5): open doorway at X = [-8.2, -6.2], wide observation window X = [-5.6, +7.8]
             CreateBox("Wall_North_DoorLintel", house.transform, new Vector3(-7.2f, 3.20f, -11.5f), new Vector3(2.8f, 1.2f, 0.2f), mats.ControlHouseWall);
-            CreateBox("DoorFrame_W", house.transform, new Vector3(-8.45f, 1.32f, -11.5f), new Vector3(0.12f, 2.64f, 0.26f), mats.CabinetDark);
-            CreateBox("DoorFrame_E", house.transform, new Vector3(-6.22f, 1.32f, -11.5f), new Vector3(0.12f, 2.64f, 0.26f), mats.CabinetDark);
-            CreateBox("DoorFrame_Top", house.transform, new Vector3(-7.33f, 2.60f, -11.5f), new Vector3(2.35f, 0.12f, 0.26f), mats.CabinetDark);
+            CreateBox("DoorFrame_W", house.transform, new Vector3(-8.45f, 1.32f, -11.5f), new Vector3(0.14f, 2.64f, 0.30f), mats.CabinetDark);
+            CreateBox("DoorFrame_E", house.transform, new Vector3(-6.22f, 1.32f, -11.5f), new Vector3(0.14f, 2.64f, 0.30f), mats.CabinetDark);
+            CreateBox("DoorFrame_Top", house.transform, new Vector3(-7.33f, 2.60f, -11.5f), new Vector3(2.38f, 0.14f, 0.30f), mats.CabinetDark);
+
+            // Propped-open recessed steel door leaf with panic push-bar (swung inward against West wall so entry is clear)
+            GameObject doorLeaf = CreateBox("EntryDoorLeaf_Open", house.transform, new Vector3(-8.32f, 1.28f, -12.35f),
+                new Vector3(0.08f, 2.45f, 1.50f), mats.Steel);
+            StripCollider(doorLeaf);
+            GameObject pushBar = CreateBox("EntryDoor_PushBar", doorLeaf.transform, new Vector3(0.85f, -0.06f, 0.10f),
+                new Vector3(0.45f, 0.04f, 0.62f), mats.Aluminum);
+            StripCollider(pushBar);
+
+            // Concrete entry step
+            CreateBox("EntryStep_Concrete", house.transform, new Vector3(-7.33f, 0.05f, -10.85f), new Vector3(2.45f, 0.10f, 1.15f), mats.Concrete);
+
+            // Cantilevered steel rain awning above door with tie-rods
+            GameObject awning = CreateBox("DoorRainAwning", house.transform, new Vector3(-7.33f, 2.78f, -10.85f),
+                new Vector3(2.70f, 0.08f, 1.25f), mats.CabinetDark);
+            awning.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
+            StripCollider(awning);
+            CreateStrutNoCollider("AwningRod_W", house.transform, new Vector3(-8.45f, 3.30f, -11.42f), new Vector3(-8.45f, 2.74f, -10.35f), 0.04f, mats.Steel);
+            CreateStrutNoCollider("AwningRod_E", house.transform, new Vector3(-6.22f, 3.30f, -11.42f), new Vector3(-6.22f, 2.74f, -10.35f), 0.04f, mats.Steel);
+
+            // Exterior wall bulkhead light beside doorway
+            GameObject bulkhead = CreateBox("ExteriorBulkhead_Body", house.transform, new Vector3(-5.90f, 2.45f, -11.36f),
+                new Vector3(0.28f, 0.36f, 0.14f), mats.CabinetDark);
+            StripCollider(bulkhead);
+            GameObject lens = CreateBox("ExteriorBulkhead_Lens", house.transform, new Vector3(-5.90f, 2.45f, -11.27f),
+                new Vector3(0.20f, 0.26f, 0.05f), mats.WarmBulkheadLight);
+            StripCollider(lens);
+            GameObject bhLightGo = new GameObject("ExteriorBulkhead_Light");
+            bhLightGo.transform.SetParent(house.transform, false);
+            bhLightGo.transform.localPosition = new Vector3(-5.90f, 2.42f, -11.10f);
+            Light bhLight = bhLightGo.AddComponent<Light>();
+            bhLight.type = LightType.Point;
+            bhLight.intensity = 1.6f;
+            bhLight.range = 5.5f;
+            bhLight.color = new Color(1.0f, 0.88f, 0.66f, 1f);
+
+            // Exterior West-wall HVAC condenser unit with slatted grille & conduit
+            GameObject hvac = new GameObject("Exterior_HVAC_Condenser");
+            hvac.transform.SetParent(house.transform, false);
+            hvac.transform.localPosition = new Vector3(-9.02f, 1.35f, -14.8f);
+            CreateBox("MountBracket_N", hvac.transform, new Vector3(0.10f, -0.48f, 0.42f), new Vector3(0.68f, 0.08f, 0.08f), mats.CabinetDark);
+            CreateBox("MountBracket_S", hvac.transform, new Vector3(0.10f, -0.48f, -0.42f), new Vector3(0.68f, 0.08f, 0.08f), mats.CabinetDark);
+            CreateBox("CondenserBody", hvac.transform, Vector3.zero, new Vector3(0.62f, 0.85f, 1.15f), mats.Steel);
+            GameObject intake = CreateBox("GrilleRecess", hvac.transform, new Vector3(-0.30f, 0f, 0f), new Vector3(0.04f, 0.65f, 0.90f), mats.CabinetDark);
+            StripCollider(intake);
+            for (int slat = 0; slat < 6; slat++)
+            {
+                float sy = -0.25f + (slat * 0.10f);
+                GameObject s = CreateBox($"Louver_{slat}", hvac.transform, new Vector3(-0.32f, sy, 0f), new Vector3(0.04f, 0.03f, 0.88f), mats.Steel);
+                s.transform.localRotation = Quaternion.Euler(0f, 0f, 22f);
+                StripCollider(s);
+            }
+            GameObject conduit = CreateCylinder("RefrigerantConduit", hvac.transform, new Vector3(0.28f, -0.10f, 0.64f),
+                new Vector3(0.08f, 0.22f, 0.08f), mats.CabinetDark, Quaternion.Euler(0f, 0f, 90f));
+            StripCollider(conduit);
             CreateBox("Wall_North_Pillar", house.transform, new Vector3(-5.9f, 1.95f, -11.5f), new Vector3(0.6f, 3.7f, 0.2f), mats.ControlHouseWall);
             CreateBox("Wall_North_WindowSill", house.transform, new Vector3(1.1f, 0.72f, -11.5f), new Vector3(13.6f, 1.45f, 0.2f), mats.ControlHouseWall);
             CreateBox("Wall_North_WindowHeader", house.transform, new Vector3(1.1f, 3.52f, -11.5f), new Vector3(13.6f, 0.56f, 0.2f), mats.ControlHouseWall);
@@ -2109,12 +3627,13 @@ namespace SELab.Editor
             signRoot.transform.position = worldPos;
             signRoot.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
 
-            CreateCylinder("Post", signRoot.transform, new Vector3(0f, 1.0f, 0f), new Vector3(0.10f, 1.0f, 0.10f), steelMat);
-            CreateBox("BackingPlate", signRoot.transform, new Vector3(0f, 1.75f, 0f), new Vector3(1.55f, 0.85f, 0.06f), steelMat);
+            // Post ends cleanly behind the sign plate so it never clips or Z-fights with lettering
+            CreateCylinder("Post", signRoot.transform, new Vector3(0f, 0.875f, 0f), new Vector3(0.09f, 0.875f, 0.09f), steelMat);
+            CreateBox("BackingPlate", signRoot.transform, new Vector3(0f, 1.75f, -0.075f), new Vector3(1.55f, 0.85f, 0.06f), steelMat);
 
             GameObject canvasGo = new GameObject("SignCanvas");
             canvasGo.transform.SetParent(signRoot.transform, false);
-            canvasGo.transform.localPosition = new Vector3(0f, 1.75f, -0.04f);
+            canvasGo.transform.localPosition = new Vector3(0f, 1.75f, -0.11f);
             canvasGo.transform.localScale = Vector3.one * 0.0055f;
 
             Canvas c = canvasGo.AddComponent<Canvas>();
@@ -2200,12 +3719,16 @@ namespace SELab.Editor
             GameObject labelGo = new GameObject("WorldLabel");
             labelGo.transform.SetParent(parent, false);
             labelGo.transform.localPosition = localPos;
-            labelGo.transform.localScale = Vector3.one * 0.011f;
+            labelGo.transform.localScale = Vector3.one * 0.0072f;
 
             Canvas c = labelGo.AddComponent<Canvas>();
             c.renderMode = RenderMode.WorldSpace;
             RectTransform rt = labelGo.GetComponent<RectTransform>();
             rt.sizeDelta = new Vector2(280f, 75f);
+
+            CanvasGroup cg = labelGo.AddComponent<CanvasGroup>();
+            cg.interactable = false;
+            cg.blocksRaycasts = false;
 
             Image bg = labelGo.AddComponent<Image>();
             bg.color = new Color(0.06f, 0.08f, 0.12f, 0.85f);
@@ -2215,6 +3738,9 @@ namespace SELab.Editor
                 21, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f));
             t.raycastTarget = false;
+
+            SmartWorldLabel smart = labelGo.AddComponent<SmartWorldLabel>();
+            smart.Configure(c, cg);
         }
 
         private static GameObject CreateLotoPadlock(Transform parent, Vector3 localPos, MaterialSet mats)
@@ -2366,7 +3892,12 @@ namespace SELab.Editor
                 SafetyStripe = CreateOrUpdateMaterial("M_SafetyStripe", Color.white, 0f, 0.35f, null, stripeTex, new Vector2(8f, 1f)),
                 ControlFloor = CreateOrUpdateMaterial("M_ControlFloor", Color.white, 0.28f, 0.60f, null, floorTex, new Vector2(8f, 4f)),
                 LedStrip = CreateOrUpdateMaterial("M_LedStrip", new Color(0.95f, 0.98f, 1f, 1f), 0f, 0.8f, new Color(0.95f, 0.98f, 1f, 1f) * 1.8f),
-                OilPitGravel = CreateOrUpdateMaterial("M_OilPitGravel", new Color(0.24f, 0.24f, 0.26f, 1f), 0f, 0.14f, null, gravelTex, new Vector2(4f, 4f), gravelNorm, 1.15f)
+                OilPitGravel = CreateOrUpdateMaterial("M_OilPitGravel", new Color(0.24f, 0.24f, 0.26f, 1f), 0f, 0.14f, null, gravelTex, new Vector2(4f, 4f), gravelNorm, 1.15f),
+                ConcreteLight = CreateOrUpdateMaterial("M_ConcreteLight", new Color(0.80f, 0.81f, 0.80f, 1f), 0f, 0.24f, null, concreteTex, new Vector2(2f, 2f), concreteNorm, 0.65f),
+                OuterEarth = CreateOrUpdateMaterial("M_OuterEarth", new Color(0.36f, 0.37f, 0.27f, 1f), 0f, 0.10f, null, gravelTex, new Vector2(36f, 36f), gravelNorm, 0.65f),
+                WarmBulkheadLight = CreateOrUpdateMaterial("M_WarmBulkheadLight", new Color(1.0f, 0.90f, 0.68f, 1f), 0f, 0.7f, new Color(1.0f, 0.86f, 0.56f, 1f) * 1.9f),
+                PortalGalvSteel = AssetDatabase.LoadAssetAtPath<Material>(MaterialsFolder + "/Mat_BUS13_GalvSteel.mat")
+                    ?? CreateOrUpdateMaterial("M_PortalGalvSteel", new Color(0.79f, 0.80f, 0.81f, 1f), 0.55f, 0.58f, null, steelTex, new Vector2(2f, 2f), steelNorm, 0.50f)
             };
         }
 
