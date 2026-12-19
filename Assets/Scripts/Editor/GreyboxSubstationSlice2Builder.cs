@@ -19,6 +19,7 @@ namespace SELab.Editor
         private const string ScenePath = "Assets/Scenes/Substation_Slice2.unity";
         private const string MaterialsFolder = "Assets/Materials";
         private const float EquipPadHeight = 0.14f;
+        private const float ControlHouseFloorTopY = 0.10f;
 
         private sealed class MaterialSet
         {
@@ -53,6 +54,11 @@ namespace SELab.Editor
             public Material OuterEarth;
             public Material WarmBulkheadLight;
             public Material PortalGalvSteel;
+            public Material ScadaScreen;
+            public Material FireRed;
+            public Material ExitGreen;
+            public Material HotStickYellow;
+            public Material LogbookPaper;
         }
 
         [MenuItem("Tools/SE-Lab/Build Slice 2 Greybox")]
@@ -2725,7 +2731,9 @@ namespace SELab.Editor
             CreateBox("LedStrip_Center", house.transform, new Vector3(0.0f, 3.68f, -14.8f), new Vector3(3.2f, 0.05f, 0.28f), mats.LedStrip);
             CreateBox("LedStrip_East", house.transform, new Vector3(4.5f, 3.68f, -14.8f), new Vector3(3.2f, 0.05f, 0.28f), mats.LedStrip);
 
-            CreateWorldLabel(house.transform, "CONTROL HOUSE (DUAL BAY)", new Vector3(-7.2f, 3.45f, -11.3f), font);
+            // Exterior fascia sign mounted on the North outer face above the door awning (facing +Z into yard)
+            CreateExteriorWallSign(house.transform, "ExteriorSign_ControlHouse", "CONTROL HOUSE (DUAL BAY)",
+                new Vector3(-7.33f, 3.35f, -11.37f), Quaternion.Euler(0f, 180f, 0f), mats, font);
 
             // Four side-by-side panels
             BuildBayControlPanel(house.transform, "ControlPanel_1_Bay1", "Panel 1 (Bay 1 & Bus A)",
@@ -2746,8 +2754,17 @@ namespace SELab.Editor
             BuildProtectionControlPanel(house.transform, new Vector3(4.60f, 0f, -12.6f),
                 controller, focusCam, mainCamera, mats, font);
 
-            // 125 V DC Battery Rack & physical DC-MAIN switch cabinet on East wall
+            // 125 V DC Battery Rack & physical DC-MAIN switch cabinet + Battery Charger on East wall
             BuildDcBatteryRackAndSwitch(house.transform, controller, mats, font);
+
+            // West wall: 4 modular 19-inch Relay Racks with live status LEDs
+            BuildControlHouseRelayRacks(house.transform, controller, mats, font);
+
+            // Overhead galvanized ladder cable trays connecting West racks, North consoles, and East DC gear
+            BuildOverheadCableTrays(house.transform, mats);
+
+            // South-floor SCADA Operator Desk, safety corner, cove baseboards, and raised-floor grid
+            BuildControlHouseInteriorProps(house.transform, mats, font);
         }
 
         private static void BuildBayControlPanel(
@@ -2953,6 +2970,15 @@ namespace SELab.Editor
             Renderer consoleR = CreateBox("ConsoleFace", panelGo.transform, new Vector3(0f, 1.50f, -0.05f), new Vector3(2.68f, 1.06f, 0.16f), mats.Steel).GetComponent<Renderer>();
             highlights = new[] { deskR, consoleR };
 
+            // Architectural cabinet trim details (collider-stripped so Focus Mode & raycasts stay unchanged)
+            StripCollider(CreateBox("ToeKickPlinth", panelGo.transform, new Vector3(0f, 0.14f, 0f), new Vector3(2.78f, 0.08f, 0.78f), mats.CabinetDark));
+            StripCollider(CreateBox("SideCheekTrim_W", panelGo.transform, new Vector3(-1.38f, 1.50f, -0.04f), new Vector3(0.09f, 1.12f, 0.22f), mats.CabinetDark));
+            StripCollider(CreateBox("SideCheekTrim_E", panelGo.transform, new Vector3(1.38f, 1.50f, -0.04f), new Vector3(0.09f, 1.12f, 0.22f), mats.CabinetDark));
+            StripCollider(CreateBox("ConsoleTopCap", panelGo.transform, new Vector3(0f, 2.06f, -0.04f), new Vector3(2.86f, 0.07f, 0.24f), mats.CabinetDark));
+            GameObject deskLip = CreateBox("DeskWritingLip", panelGo.transform, new Vector3(0f, 0.96f, -0.44f), new Vector3(2.86f, 0.05f, 0.14f), mats.Steel);
+            deskLip.transform.localRotation = Quaternion.Euler(12f, 0f, 0f);
+            StripCollider(deskLip);
+
             GameObject focusAnchorGo = new GameObject("FocusAnchor");
             focusAnchorGo.transform.SetParent(panelGo.transform, false);
             focusAnchorGo.transform.localPosition = new Vector3(0f, 1.52f, -1.82f);
@@ -3046,15 +3072,51 @@ namespace SELab.Editor
             rackGo.transform.SetParent(parent, false);
             rackGo.transform.localPosition = new Vector3(7.7f, 0f, -15.8f);
 
-            CreateBox("RackFrame", rackGo.transform, new Vector3(0f, 0.95f, 0f), new Vector3(0.95f, 1.9f, 2.8f), mats.Steel);
+            // Open 2-tier galvanized steel battery rack facing -X into the room (Guide Drone waypoint stays at 7.7, 0, -15.8)
+            BoxCollider rackCol = rackGo.AddComponent<BoxCollider>();
+            rackCol.center = new Vector3(0f, 1.01f, 0f);
+            rackCol.size = new Vector3(0.80f, 1.82f, 2.72f);
+
+            float[] postXs = { -0.36f, 0.36f };
+            float[] postZs = { -1.32f, 1.32f };
+            for (int px = 0; px < postXs.Length; px++)
+            {
+                for (int pz = 0; pz < postZs.Length; pz++)
+                {
+                    StripCollider(CreateBox($"RackPost_{px}_{pz}", rackGo.transform,
+                        new Vector3(postXs[px], ControlHouseFloorTopY + 0.91f, postZs[pz]),
+                        new Vector3(0.07f, 1.82f, 0.07f), mats.Steel));
+                }
+            }
+            StripCollider(CreateBox("RackPost_RearMid_S", rackGo.transform, new Vector3(0.36f, ControlHouseFloorTopY + 0.91f, -0.44f), new Vector3(0.06f, 1.82f, 0.06f), mats.Steel));
+            StripCollider(CreateBox("RackPost_RearMid_N", rackGo.transform, new Vector3(0.36f, ControlHouseFloorTopY + 0.91f, 0.44f), new Vector3(0.06f, 1.82f, 0.06f), mats.Steel));
+
+            // Two steel shelves + top perimeter tie-bars
+            StripCollider(CreateBox("Shelf_Tier0", rackGo.transform, new Vector3(0f, 0.34f, 0f), new Vector3(0.78f, 0.05f, 2.72f), mats.Steel));
+            StripCollider(CreateBox("Shelf_Tier1", rackGo.transform, new Vector3(0f, 1.10f, 0f), new Vector3(0.78f, 0.05f, 2.72f), mats.Steel));
+            StripCollider(CreateBox("TopTie_Front", rackGo.transform, new Vector3(-0.36f, 1.92f, 0f), new Vector3(0.05f, 0.05f, 2.72f), mats.Steel));
+            StripCollider(CreateBox("TopTie_Rear", rackGo.transform, new Vector3(0.36f, 1.92f, 0f), new Vector3(0.05f, 0.05f, 2.72f), mats.Steel));
+            StripCollider(CreateBox("TopTie_S", rackGo.transform, new Vector3(0f, 1.92f, -1.32f), new Vector3(0.76f, 0.05f, 0.05f), mats.Steel));
+            StripCollider(CreateBox("TopTie_N", rackGo.transform, new Vector3(0f, 1.92f, 1.32f), new Vector3(0.76f, 0.05f, 0.05f), mats.Steel));
+
+            // Low seismic restraint rails on the open -X front
+            StripCollider(CreateBox("RestraintRail_Tier0", rackGo.transform, new Vector3(-0.36f, 0.50f, 0f), new Vector3(0.03f, 0.04f, 2.68f), mats.CabinetDark));
+            StripCollider(CreateBox("RestraintRail_Tier1", rackGo.transform, new Vector3(-0.36f, 1.26f, 0f), new Vector3(0.03f, 0.04f, 2.68f), mats.CabinetDark));
+
             for (int tier = 0; tier < 2; tier++)
             {
-                float y = 0.55f + (tier * 0.75f);
+                float y = tier == 0 ? 0.60f : 1.36f;
                 for (int c = 0; c < 6; c++)
                 {
                     float z = -1.05f + (c * 0.42f);
-                    CreateBox($"BatteryCell_{tier}_{c}", rackGo.transform, new Vector3(0f, y, z), new Vector3(0.55f, 0.45f, 0.30f), mats.BatteryCell);
+                    StripCollider(CreateBox($"BatteryCell_{tier}_{c}", rackGo.transform, new Vector3(0f, y, z), new Vector3(0.50f, 0.46f, 0.32f), mats.BatteryCell));
+                    StripCollider(CreateBox($"BatteryLid_{tier}_{c}", rackGo.transform, new Vector3(0f, y + 0.24f, z), new Vector3(0.51f, 0.05f, 0.33f), mats.CabinetDark));
+                    StripCollider(CreateCylinder($"BatteryTermPos_{tier}_{c}", rackGo.transform, new Vector3(-0.14f, y + 0.275f, z), new Vector3(0.04f, 0.03f, 0.04f), mats.Copper));
+                    StripCollider(CreateCylinder($"BatteryTermNeg_{tier}_{c}", rackGo.transform, new Vector3(0.14f, y + 0.275f, z), new Vector3(0.04f, 0.03f, 0.04f), mats.Copper));
                 }
+                // Copper inter-cell busbar strips along each tier
+                StripCollider(CreateBox($"InterCellBusPos_{tier}", rackGo.transform, new Vector3(-0.14f, y + 0.295f, 0f), new Vector3(0.04f, 0.02f, 2.25f), mats.Copper));
+                StripCollider(CreateBox($"InterCellBusNeg_{tier}", rackGo.transform, new Vector3(0.14f, y + 0.295f, 0f), new Vector3(0.04f, 0.02f, 2.25f), mats.Copper));
             }
             CreateWorldLabel(rackGo.transform, "125 V DC STATION BATTERY", new Vector3(-0.6f, 2.3f, 0f), font);
 
@@ -3065,6 +3127,12 @@ namespace SELab.Editor
 
             List<Renderer> highlights = new List<Renderer>();
             highlights.Add(CreateBox("Cabinet", dcSwGo.transform, new Vector3(0f, 1.15f, 0f), new Vector3(0.55f, 1.9f, 0.9f), mats.CabinetDark).GetComponent<Renderer>());
+
+            // Clean dark trim bezel on -X front face of DC-MAIN cabinet
+            StripCollider(CreateBox("BezelTop", dcSwGo.transform, new Vector3(-0.29f, 2.02f, 0f), new Vector3(0.04f, 0.06f, 0.86f), mats.Steel));
+            StripCollider(CreateBox("BezelBottom", dcSwGo.transform, new Vector3(-0.29f, 0.28f, 0f), new Vector3(0.04f, 0.06f, 0.86f), mats.Steel));
+            StripCollider(CreateBox("BezelSide_N", dcSwGo.transform, new Vector3(-0.29f, 1.15f, 0.40f), new Vector3(0.04f, 1.80f, 0.06f), mats.Steel));
+            StripCollider(CreateBox("BezelSide_S", dcSwGo.transform, new Vector3(-0.29f, 1.15f, -0.40f), new Vector3(0.04f, 1.80f, 0.06f), mats.Steel));
 
             Renderer lamp = CreateSphere("StatusLamp", dcSwGo.transform, new Vector3(-0.32f, 1.85f, 0f), 0.14f, mats.LampInitial).GetComponent<Renderer>();
             GameObject padlock = CreateLotoPadlock(dcSwGo.transform, new Vector3(-0.35f, 1.1f, 0.22f), mats);
@@ -3077,6 +3145,359 @@ namespace SELab.Editor
                 lamp, highlights.ToArray(), padlock);
 
             CreateWorldLabel(dcSwGo.transform, "DC-MAIN\n125 V DC BREAKER", new Vector3(-0.4f, 2.45f, 0f), font);
+
+            // 125 V DC Battery Charger Cabinet beside BatteryRack_125VDC (facing -X into the room)
+            Vector3 chargerPos = new Vector3(7.75f, ControlHouseFloorTopY, -17.75f);
+            GameObject chargerGo = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                EquipmentPrefabRegistry.BatteryCharger125VPrefab,
+                parent,
+                chargerPos,
+                Quaternion.Euler(0f, 90f, 0f),
+                alignBottomToGround: true);
+
+            if (chargerGo != null)
+            {
+                chargerGo.name = "BatteryCharger_125V";
+                Transform floatTx = EquipmentPrefabRegistry.FindAnchorRecursive(chargerGo.transform, "ChargerLed_Float");
+                Transform alarmTx = EquipmentPrefabRegistry.FindAnchorRecursive(chargerGo.transform, "ChargerLed_Alarm");
+                Renderer floatLed = floatTx != null ? floatTx.GetComponentInChildren<Renderer>(true) : null;
+                Renderer alarmLed = alarmTx != null ? alarmTx.GetComponentInChildren<Renderer>(true) : null;
+
+                ControlHouseLiveIndicators chgInd = chargerGo.AddComponent<ControlHouseLiveIndicators>();
+                chgInd.ConfigureBatteryCharger(controller, floatLed, alarmLed);
+
+                if (floatTx != null)
+                {
+                    Debug.Log($"[SE-Lab] BatteryCharger_125V facing check: ChargerLed_Float dX = {(floatTx.position.x - chargerGo.transform.position.x):F3}m (expected < 0 for -X room facing)");
+                }
+            }
+            else
+            {
+                chargerGo = new GameObject("BatteryCharger_125V");
+                chargerGo.transform.SetParent(parent, false);
+                chargerGo.transform.localPosition = chargerPos;
+                CreateBox("Cabinet", chargerGo.transform, new Vector3(0f, 0.945f, 0f), new Vector3(0.72f, 1.89f, 0.88f), mats.Steel);
+                Renderer fbFloat = CreateSphere("ChargerLed_Float", chargerGo.transform, new Vector3(-0.37f, 1.35f, 0.14f), 0.04f, mats.LampInitial).GetComponent<Renderer>();
+                Renderer fbAlarm = CreateSphere("ChargerLed_Alarm", chargerGo.transform, new Vector3(-0.37f, 1.35f, -0.14f), 0.04f, mats.LampInitial).GetComponent<Renderer>();
+                ControlHouseLiveIndicators chgInd = chargerGo.AddComponent<ControlHouseLiveIndicators>();
+                chgInd.ConfigureBatteryCharger(controller, fbFloat, fbAlarm);
+            }
+
+            // Shift sign forward (-X) and North (+Z) away from rear drop chute (X=8.08) and South wall (Z=-18.40)
+            CreateWorldLabel(parent, "125 V DC\nBATTERY CHARGER", new Vector3(7.32f, 2.26f, -17.55f), font, 185f);
+        }
+
+        private static void BuildControlHouseRelayRacks(
+            Transform parent,
+            SubstationController controller,
+            MaterialSet mats,
+            Font font)
+        {
+            GameObject racksRoot = new GameObject("RelayRacks_WestWall");
+            racksRoot.transform.SetParent(parent, false);
+
+            float[] rackZs = { -13.60f, -14.48f, -15.36f, -16.24f };
+            string[] names = { "RelayRack_Bay1", "RelayRack_Bay2", "RelayRack_Bay3", "RelayRack_Bay4" };
+            string[] headers =
+            {
+                "BAY 1 — 69kV L1 / TR-1",
+                "BAY 2 — 69kV L2 / TR-2",
+                "BAY 3 — 13.8kV BUS / TIE",
+                "BAY 4 — FEEDERS / RTU"
+            };
+            string[][] alarmGroups =
+            {
+                new[] { "ALM_87T_TR1", "ALM_63_TR1", "ALM_OVLD" },
+                new[] { "ALM_87T_TR2", "ALM_63_TR2", "ALM_OVLD" },
+                new[] { "ALM_27_UV", "ALM_59_OV", "ALM_25_SYNC" },
+                new[] { "ALM_50_51", "ALM_DC_FAIL" }
+            };
+            string[][] breakerGroups =
+            {
+                new[] { "52-L1", "52-T1" },
+                new[] { "52-L2", "52-T2" },
+                new[] { "52-T" },
+                new[] { "52-F1", "52-F2", "52-F3", "52-F4" }
+            };
+
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 rackPos = new Vector3(-7.95f, ControlHouseFloorTopY, rackZs[i]);
+                GameObject rackGo = EquipmentPrefabRegistry.TryInstantiateEquipmentPrefab(
+                    EquipmentPrefabRegistry.RelayRack19inPrefab,
+                    racksRoot.transform,
+                    rackPos,
+                    Quaternion.Euler(0f, -90f, 0f),
+                    alignBottomToGround: true);
+
+                if (rackGo != null)
+                {
+                    rackGo.name = names[i];
+                    Transform normTx = EquipmentPrefabRegistry.FindAnchorRecursive(rackGo.transform, "RelayLed_Norm");
+                    Transform tripTx = EquipmentPrefabRegistry.FindAnchorRecursive(rackGo.transform, "RelayLed_Trip");
+                    Renderer normLed = normTx != null ? normTx.GetComponentInChildren<Renderer>(true) : null;
+                    Renderer tripLed = tripTx != null ? tripTx.GetComponentInChildren<Renderer>(true) : null;
+
+                    ControlHouseLiveIndicators ind = rackGo.AddComponent<ControlHouseLiveIndicators>();
+                    ind.ConfigureRelayRack(controller, normLed, tripLed, alarmGroups[i], breakerGroups[i]);
+
+                    if (i == 0 && normTx != null)
+                    {
+                        Debug.Log($"[SE-Lab] RelayRack_19in facing check: RelayLed_Norm dX = {(normTx.position.x - rackGo.transform.position.x):F3}m (expected > 0 for +X room facing)");
+                    }
+                }
+                else
+                {
+                    rackGo = new GameObject(names[i]);
+                    rackGo.transform.SetParent(racksRoot.transform, false);
+                    rackGo.transform.localPosition = rackPos;
+                    CreateBox("Cabinet", rackGo.transform, new Vector3(0f, 1.08f, 0f), new Vector3(0.80f, 2.16f, 0.80f), mats.Steel);
+                    Renderer fbNorm = CreateSphere("RelayLed_Norm", rackGo.transform, new Vector3(0.41f, 0.96f, 0.18f), 0.04f, mats.LampInitial).GetComponent<Renderer>();
+                    Renderer fbTrip = CreateSphere("RelayLed_Trip", rackGo.transform, new Vector3(0.41f, 0.96f, 0.08f), 0.04f, mats.LampInitial).GetComponent<Renderer>();
+                    ControlHouseLiveIndicators ind = rackGo.AddComponent<ControlHouseLiveIndicators>();
+                    ind.ConfigureRelayRack(controller, fbNorm, fbTrip, alarmGroups[i], breakerGroups[i]);
+                }
+
+                // Compact anodized bay header plate mounted forward (+X) above front bezel, clear of rear drop chutes (X=-8.14)
+                CreateRackHeaderPlate(racksRoot.transform, $"HeaderPlate_Bay{i + 1}", headers[i],
+                    new Vector3(-7.53f, 2.38f, rackZs[i]), Quaternion.Euler(0f, -90f, 0f), mats, font);
+            }
+        }
+
+        private static void CreateRackHeaderPlate(
+            Transform parent, string name, string label, Vector3 localPos, Quaternion localRot, MaterialSet mats, Font font)
+        {
+            GameObject plate = new GameObject(name);
+            plate.transform.SetParent(parent, false);
+            plate.transform.localPosition = localPos;
+            plate.transform.localRotation = localRot;
+
+            StripCollider(CreateBox("PlateBack", plate.transform, Vector3.zero, new Vector3(0.82f, 0.20f, 0.04f), mats.CabinetDark));
+
+            GameObject canvasGo = new GameObject("HeaderCanvas");
+            canvasGo.transform.SetParent(plate.transform, false);
+            canvasGo.transform.localPosition = new Vector3(0f, 0f, -0.025f);
+            canvasGo.transform.localRotation = Quaternion.identity;
+            canvasGo.transform.localScale = Vector3.one * 0.0020f;
+
+            Canvas c = canvasGo.AddComponent<Canvas>();
+            c.renderMode = RenderMode.WorldSpace;
+            RectTransform rt = canvasGo.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(390f, 90f);
+
+            Text txt = CreateUiText("HeaderText", canvasGo.transform, font, label,
+                22, FontStyle.Bold, new Color(0.95f, 0.88f, 0.45f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.03f, 0.05f), new Vector2(0.97f, 0.95f));
+            txt.raycastTarget = false;
+        }
+
+        private static void BuildOverheadCableTrays(Transform parent, MaterialSet mats)
+        {
+            GameObject traysRoot = new GameObject("OverheadCableTrays");
+            traysRoot.transform.SetParent(parent, false);
+
+            const float trayY = 2.85f;
+            const float ceilY = 3.72f;
+            const float trayWidth = 0.42f;
+
+            // Main horizontal ladder runs aligned over rear rack/charger cable glands (West=-8.14, East=+8.08)
+            CreateLadderTrayRun(traysRoot.transform, "TrayRun_West",
+                new Vector3(-8.14f, trayY, -16.50f), new Vector3(-8.14f, trayY, -12.60f), trayWidth, ceilY, mats);
+            CreateLadderTrayRun(traysRoot.transform, "TrayRun_North",
+                new Vector3(-8.14f, trayY, -12.60f), new Vector3(8.08f, trayY, -12.60f), trayWidth, ceilY, mats);
+            CreateLadderTrayRun(traysRoot.transform, "TrayRun_East",
+                new Vector3(8.08f, trayY, -12.60f), new Vector3(8.08f, trayY, -17.85f), trayWidth, ceilY, mats);
+
+            // Vertical drop-chutes into West relay racks (rear gland box side, clear of front header plates)
+            float[] rackZs = { -13.60f, -14.48f, -15.36f, -16.24f };
+            for (int i = 0; i < rackZs.Length; i++)
+            {
+                CreateVerticalTrayDrop(traysRoot.transform, $"Drop_RelayRack_{i + 1}",
+                    new Vector3(-8.14f, trayY, rackZs[i]), 2.26f, mats);
+            }
+
+            // Vertical drop-chutes into East DC equipment (rear conduit hub side, clear of front labels)
+            CreateVerticalTrayDrop(traysRoot.transform, "Drop_DC_MAIN", new Vector3(8.08f, trayY, -13.50f), 2.10f, mats);
+            CreateVerticalTrayDrop(traysRoot.transform, "Drop_BatteryRack", new Vector3(8.08f, trayY, -15.80f), 1.90f, mats);
+            CreateVerticalTrayDrop(traysRoot.transform, "Drop_BatteryCharger", new Vector3(8.08f, trayY, -17.75f), 1.99f, mats);
+        }
+
+        private static void CreateLadderTrayRun(
+            Transform parent, string name, Vector3 start, Vector3 end, float width, float ceilingY, MaterialSet mats)
+        {
+            GameObject run = new GameObject(name);
+            run.transform.SetParent(parent, false);
+
+            Vector3 diff = end - start;
+            float len = diff.magnitude;
+            if (len < 0.1f) return;
+
+            Vector3 dir = diff / len;
+            Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;
+            float halfW = width * 0.5f;
+            Vector3 mid = (start + end) * 0.5f;
+            Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
+
+            // Side rails
+            GameObject railL = CreateBox("Rail_L", run.transform, mid - (side * halfW), new Vector3(0.04f, 0.08f, len), mats.PortalGalvSteel);
+            railL.transform.localRotation = rot;
+            StripCollider(railL);
+
+            GameObject railR = CreateBox("Rail_R", run.transform, mid + (side * halfW), new Vector3(0.04f, 0.08f, len), mats.PortalGalvSteel);
+            railR.transform.localRotation = rot;
+            StripCollider(railR);
+
+            // Bundled dark cable run inside ladder tray
+            GameObject cableBed = CreateBox("CableBundle", run.transform, mid - new Vector3(0f, 0.01f, 0f), new Vector3(width * 0.62f, 0.045f, len - 0.06f), mats.CabinetDark);
+            cableBed.transform.localRotation = rot;
+            StripCollider(cableBed);
+
+            // Cross rungs spaced every 0.45 m
+            int rungCount = Mathf.Max(2, Mathf.RoundToInt(len / 0.45f));
+            for (int i = 0; i <= rungCount; i++)
+            {
+                Vector3 rp = Vector3.Lerp(start, end, (float)i / rungCount) - new Vector3(0f, 0.03f, 0f);
+                GameObject rung = CreateBox($"Rung_{i}", run.transform, rp, new Vector3(width, 0.025f, 0.03f), mats.PortalGalvSteel);
+                rung.transform.localRotation = rot;
+                StripCollider(rung);
+            }
+
+            // Ceiling threaded-rod hangers spaced every ~2.4 m
+            int hangerCount = Mathf.Max(2, Mathf.RoundToInt(len / 2.4f) + 1);
+            float rodLen = Mathf.Max(0.2f, ceilingY - start.y);
+            for (int i = 0; i < hangerCount; i++)
+            {
+                Vector3 hp = Vector3.Lerp(start, end, (float)i / (hangerCount - 1));
+                Vector3 rodCenter = hp + new Vector3(0f, rodLen * 0.5f, 0f);
+                StripCollider(CreateCylinder($"HangerL_{i}", run.transform, rodCenter - (side * (halfW - 0.02f)),
+                    new Vector3(0.022f, rodLen * 0.5f, 0.022f), mats.Steel));
+                StripCollider(CreateCylinder($"HangerR_{i}", run.transform, rodCenter + (side * (halfW - 0.02f)),
+                    new Vector3(0.022f, rodLen * 0.5f, 0.022f), mats.Steel));
+            }
+        }
+
+        private static void CreateVerticalTrayDrop(Transform parent, string name, Vector3 topPos, float bottomY, MaterialSet mats)
+        {
+            float h = topPos.y - bottomY;
+            if (h <= 0.08f) return;
+            Vector3 mid = new Vector3(topPos.x, bottomY + (h * 0.5f), topPos.z);
+            StripCollider(CreateBox(name, parent, mid, new Vector3(0.18f, h, 0.14f), mats.CabinetDark));
+            StripCollider(CreateBox($"{name}_Collar", parent, new Vector3(topPos.x, topPos.y - 0.04f, topPos.z), new Vector3(0.26f, 0.06f, 0.22f), mats.PortalGalvSteel));
+        }
+
+        private static void BuildControlHouseInteriorProps(Transform parent, MaterialSet mats, Font font)
+        {
+            GameObject props = new GameObject("InteriorProps");
+            props.transform.SetParent(parent, false);
+
+            // --- 1. Compact SCADA Operator Desk & Chair (open South floor, well behind ControlPanel_1..4) ---
+            GameObject desk = new GameObject("SCADA_OperatorDesk");
+            desk.transform.SetParent(props.transform, false);
+            desk.transform.localPosition = new Vector3(0.0f, ControlHouseFloorTopY, -16.85f);
+
+            // Desk top & legs
+            CreateBox("DeskTop", desk.transform, new Vector3(0f, 0.76f, 0f), new Vector3(2.40f, 0.06f, 0.95f), mats.CabinetDark);
+            CreateBox("Leg_NW", desk.transform, new Vector3(-1.12f, 0.37f, 0.40f), new Vector3(0.06f, 0.74f, 0.06f), mats.Steel);
+            CreateBox("Leg_SW", desk.transform, new Vector3(-1.12f, 0.37f, -0.40f), new Vector3(0.06f, 0.74f, 0.06f), mats.Steel);
+            CreateBox("DrawerPedestal", desk.transform, new Vector3(0.84f, 0.37f, 0f), new Vector3(0.54f, 0.72f, 0.80f), mats.Steel);
+
+            // Dual angled widescreen SCADA monitors facing South (-Z toward seated operator)
+            for (int m = -1; m <= 1; m += 2)
+            {
+                GameObject mon = new GameObject($"ScadaMonitor_{(m < 0 ? "L" : "R")}");
+                mon.transform.SetParent(desk.transform, false);
+                mon.transform.localPosition = new Vector3(m * 0.36f, 1.07f, 0.16f);
+                mon.transform.localRotation = Quaternion.Euler(0f, m * 14f, 0f);
+                StripCollider(CreateBox("StandBase", mon.transform, new Vector3(0f, -0.27f, 0.02f), new Vector3(0.18f, 0.02f, 0.16f), mats.CabinetDark));
+                StripCollider(CreateBox("StandNeck", mon.transform, new Vector3(0f, -0.14f, 0.04f), new Vector3(0.05f, 0.24f, 0.04f), mats.CabinetDark));
+                StripCollider(CreateBox("Bezel", mon.transform, Vector3.zero, new Vector3(0.62f, 0.36f, 0.035f), mats.CabinetDark));
+                StripCollider(CreateBox("Display", mon.transform, new Vector3(0f, 0f, -0.020f), new Vector3(0.58f, 0.32f, 0.008f), mats.ScadaScreen));
+            }
+
+            // Keyboard, mouse & open Operations Logbook
+            StripCollider(CreateBox("Keyboard", desk.transform, new Vector3(-0.08f, 0.80f, -0.18f), new Vector3(0.46f, 0.02f, 0.15f), mats.CabinetDark));
+            StripCollider(CreateBox("Mouse", desk.transform, new Vector3(0.24f, 0.80f, -0.18f), new Vector3(0.06f, 0.025f, 0.10f), mats.CabinetDark));
+            StripCollider(CreateBox("LogbookCover", desk.transform, new Vector3(-0.82f, 0.80f, -0.10f), new Vector3(0.42f, 0.02f, 0.30f), mats.CabinetDark));
+            StripCollider(CreateBox("LogbookPages", desk.transform, new Vector3(-0.82f, 0.815f, -0.10f), new Vector3(0.38f, 0.015f, 0.26f), mats.LogbookPaper));
+
+            // Ergonomic swivel chair on South side of desk
+            GameObject chair = new GameObject("OperatorChair");
+            chair.transform.SetParent(desk.transform, false);
+            chair.transform.localPosition = new Vector3(0f, 0f, -0.72f);
+            StripCollider(CreateCylinder("BasePost", chair.transform, new Vector3(0f, 0.24f, 0f), new Vector3(0.08f, 0.24f, 0.08f), mats.Steel));
+            StripCollider(CreateBox("CasterArm_A", chair.transform, new Vector3(0f, 0.05f, 0f), new Vector3(0.56f, 0.04f, 0.06f), mats.CabinetDark));
+            StripCollider(CreateBox("CasterArm_B", chair.transform, new Vector3(0f, 0.05f, 0f), new Vector3(0.06f, 0.04f, 0.56f), mats.CabinetDark));
+            CreateBox("Seat", chair.transform, new Vector3(0f, 0.48f, 0f), new Vector3(0.50f, 0.07f, 0.48f), mats.CabinetDark);
+            CreateBox("Backrest", chair.transform, new Vector3(0f, 0.78f, -0.22f), new Vector3(0.46f, 0.52f, 0.07f), mats.CabinetDark);
+
+            // --- 2. Safety Corner near interior entry door ---
+            // Glowing green EXIT sign above interior doorway facing South (-Z)
+            GameObject exitSign = new GameObject("Interior_EXIT_Sign");
+            exitSign.transform.SetParent(props.transform, false);
+            exitSign.transform.localPosition = new Vector3(-7.33f, 2.82f, -11.63f);
+            StripCollider(CreateBox("SignFrame", exitSign.transform, Vector3.zero, new Vector3(0.56f, 0.26f, 0.08f), mats.CabinetDark));
+            StripCollider(CreateBox("SignFace", exitSign.transform, new Vector3(0f, 0f, -0.045f), new Vector3(0.48f, 0.20f, 0.01f), mats.ExitGreen));
+            GameObject exitCanvasGo = new GameObject("ExitTextCanvas");
+            exitCanvasGo.transform.SetParent(exitSign.transform, false);
+            exitCanvasGo.transform.localPosition = new Vector3(0f, 0f, -0.055f);
+            exitCanvasGo.transform.localRotation = Quaternion.identity;
+            exitCanvasGo.transform.localScale = Vector3.one * 0.0025f;
+            Canvas exitCanvas = exitCanvasGo.AddComponent<Canvas>();
+            exitCanvas.renderMode = RenderMode.WorldSpace;
+            exitCanvasGo.GetComponent<RectTransform>().sizeDelta = new Vector2(180f, 70f);
+            Text exitTxt = CreateUiText("ExitText", exitCanvasGo.transform, font, "EXIT",
+                36, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
+            exitTxt.raycastTarget = false;
+
+            // Wall-mounted red CO2 Fire Extinguisher on interior North pillar beside doorway
+            GameObject ext = new GameObject("CO2_FireExtinguisher");
+            ext.transform.SetParent(props.transform, false);
+            ext.transform.localPosition = new Vector3(-5.95f, 1.05f, -11.72f);
+            StripCollider(CreateBox("WallBracket", ext.transform, new Vector3(0f, 0.05f, 0.11f), new Vector3(0.16f, 0.42f, 0.04f), mats.CabinetDark));
+            StripCollider(CreateCylinder("Cylinder", ext.transform, Vector3.zero, new Vector3(0.18f, 0.30f, 0.18f), mats.FireRed));
+            StripCollider(CreateCylinder("ValveNeck", ext.transform, new Vector3(0f, 0.33f, 0f), new Vector3(0.06f, 0.05f, 0.06f), mats.CabinetDark));
+            GameObject horn = CreateCylinder("DischargeHorn", ext.transform, new Vector3(0.09f, 0.18f, -0.06f),
+                new Vector3(0.06f, 0.14f, 0.06f), mats.CabinetDark, Quaternion.Euler(20f, 0f, -25f));
+            StripCollider(horn);
+
+            // Wall-mounted Spare Hot Stick Rack on South-West interior wall
+            GameObject stickRack = new GameObject("SpareHotStickRack");
+            stickRack.transform.SetParent(props.transform, false);
+            stickRack.transform.localPosition = new Vector3(-6.40f, 1.45f, -18.30f);
+            StripCollider(CreateBox("Bracket_W", stickRack.transform, new Vector3(-0.75f, 0f, 0.05f), new Vector3(0.08f, 0.50f, 0.14f), mats.CabinetDark));
+            StripCollider(CreateBox("Bracket_E", stickRack.transform, new Vector3(0.75f, 0f, 0.05f), new Vector3(0.08f, 0.50f, 0.14f), mats.CabinetDark));
+            for (int s = 0; s < 2; s++)
+            {
+                float sy = s == 0 ? 0.12f : -0.12f;
+                StripCollider(CreateCylinder($"HotStick_{s}", stickRack.transform, new Vector3(0f, sy, 0.10f),
+                    new Vector3(0.038f, 1.15f, 0.038f), mats.HotStickYellow, Quaternion.Euler(0f, 0f, 90f)));
+                StripCollider(CreateCylinder($"HotStickGrip_{s}", stickRack.transform, new Vector3(-0.85f, sy, 0.10f),
+                    new Vector3(0.048f, 0.18f, 0.048f), mats.CabinetDark, Quaternion.Euler(0f, 0f, 90f)));
+                StripCollider(CreateBox($"HotStickTip_{s}", stickRack.transform, new Vector3(1.18f, sy, 0.10f),
+                    new Vector3(0.08f, 0.05f, 0.04f), mats.Aluminum));
+            }
+
+            // --- 3. Interior dark rubber cove baseboards (0.12 m high) ---
+            float baseY = ControlHouseFloorTopY + 0.06f;
+            StripCollider(CreateBox("Baseboard_South", props.transform, new Vector3(0f, baseY, -18.385f), new Vector3(17.0f, 0.12f, 0.03f), mats.CabinetDark));
+            StripCollider(CreateBox("Baseboard_West", props.transform, new Vector3(-8.485f, baseY, -15.0f), new Vector3(0.03f, 0.12f, 6.8f), mats.CabinetDark));
+            StripCollider(CreateBox("Baseboard_East", props.transform, new Vector3(8.485f, baseY, -15.0f), new Vector3(0.03f, 0.12f, 6.8f), mats.CabinetDark));
+            StripCollider(CreateBox("Baseboard_NorthWindow", props.transform, new Vector3(1.44f, baseY, -11.615f), new Vector3(14.08f, 0.12f, 0.03f), mats.CabinetDark));
+
+            // --- 4. Raised-floor tile grid accent (flush at Y = 0.105m, zero Z-fighting) ---
+            GameObject gridRoot = new GameObject("RaisedFloorGrid");
+            gridRoot.transform.SetParent(props.transform, false);
+            float seamY = ControlHouseFloorTopY + 0.005f;
+            for (float x = -7.2f; x <= 7.21f; x += 1.2f)
+            {
+                StripCollider(CreateBox($"Seam_X_{x:F1}", gridRoot.transform, new Vector3(x, seamY, -15.0f),
+                    new Vector3(0.015f, 0.004f, 6.6f), mats.CabinetDark));
+            }
+            for (float z = -17.4f; z <= -12.59f; z += 1.2f)
+            {
+                StripCollider(CreateBox($"Seam_Z_{z:F1}", gridRoot.transform, new Vector3(0f, seamY, z),
+                    new Vector3(16.8f, 0.004f, 0.015f), mats.CabinetDark));
+            }
         }
 
         private static GuideDroneController BuildGuideDrone(
@@ -3809,7 +4230,34 @@ namespace SELab.Editor
             l.color = new Color(1f, 0.98f, 0.92f, 1f);
         }
 
-        private static void CreateWorldLabel(Transform parent, string text, Vector3 localPos, Font font)
+        private static void CreateExteriorWallSign(
+            Transform parent, string name, string label, Vector3 localPos, Quaternion localRot, MaterialSet mats, Font font)
+        {
+            GameObject sign = new GameObject(name);
+            sign.transform.SetParent(parent, false);
+            sign.transform.localPosition = localPos;
+            sign.transform.localRotation = localRot;
+
+            StripCollider(CreateBox("SignBackplate", sign.transform, Vector3.zero, new Vector3(2.30f, 0.34f, 0.04f), mats.CabinetDark));
+
+            GameObject canvasGo = new GameObject("SignCanvas");
+            canvasGo.transform.SetParent(sign.transform, false);
+            canvasGo.transform.localPosition = new Vector3(0f, 0f, -0.025f);
+            canvasGo.transform.localRotation = Quaternion.identity;
+            canvasGo.transform.localScale = Vector3.one * 0.0028f;
+
+            Canvas c = canvasGo.AddComponent<Canvas>();
+            c.renderMode = RenderMode.WorldSpace;
+            RectTransform rt = canvasGo.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(780f, 110f);
+
+            Text txt = CreateUiText("SignText", canvasGo.transform, font, label,
+                34, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.05f), new Vector2(0.98f, 0.95f));
+            txt.raycastTarget = false;
+        }
+
+        private static void CreateWorldLabel(Transform parent, string text, Vector3 localPos, Font font, float boxWidth = 280f)
         {
             GameObject labelGo = new GameObject("WorldLabel");
             labelGo.transform.SetParent(parent, false);
@@ -3819,7 +4267,7 @@ namespace SELab.Editor
             Canvas c = labelGo.AddComponent<Canvas>();
             c.renderMode = RenderMode.WorldSpace;
             RectTransform rt = labelGo.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(280f, 75f);
+            rt.sizeDelta = new Vector2(boxWidth, 75f);
 
             CanvasGroup cg = labelGo.AddComponent<CanvasGroup>();
             cg.interactable = false;
@@ -3973,7 +4421,7 @@ namespace SELab.Editor
                 Glass = CreateGlassMaterial("M_Glass"),
                 GroundGreen = CreateOrUpdateMaterial("M_GroundGreen", new Color(0.14f, 0.62f, 0.24f, 1f), 0.25f, 0.55f),
                 CapacitorCan = CreateOrUpdateMaterial("M_CapacitorCan", new Color(0.32f, 0.44f, 0.56f, 1f), 0.65f, 0.68f),
-                BatteryCell = CreateOrUpdateMaterial("M_BatteryCell", new Color(0.16f, 0.38f, 0.62f, 1f), 0.2f, 0.55f),
+                BatteryCell = CreateOrUpdateMaterial("M_BatteryCell", new Color(0.68f, 0.78f, 0.84f, 1f), 0.08f, 0.78f),
                 XRay69kV = CreateOrUpdateMaterial("M_XRay_69kV", new Color(0.95f, 0.18f, 0.14f, 1f), 0f, 0.5f, new Color(0.55f, 0.08f, 0.06f, 1f)),
                 XRay13kV = CreateOrUpdateMaterial("M_XRay_13kV", new Color(0.98f, 0.65f, 0.10f, 1f), 0f, 0.5f, new Color(0.55f, 0.32f, 0.04f, 1f)),
                 XRayDeEnergized = CreateOrUpdateMaterial("M_XRay_DeEnergized", new Color(0.16f, 0.46f, 0.92f, 1f), 0f, 0.5f, new Color(0.05f, 0.18f, 0.45f, 1f)),
@@ -3992,7 +4440,12 @@ namespace SELab.Editor
                 OuterEarth = CreateOrUpdateMaterial("M_OuterEarth", new Color(0.36f, 0.37f, 0.27f, 1f), 0f, 0.10f, null, gravelTex, new Vector2(36f, 36f), gravelNorm, 0.65f),
                 WarmBulkheadLight = CreateOrUpdateMaterial("M_WarmBulkheadLight", new Color(1.0f, 0.90f, 0.68f, 1f), 0f, 0.7f, new Color(1.0f, 0.86f, 0.56f, 1f) * 1.9f),
                 PortalGalvSteel = AssetDatabase.LoadAssetAtPath<Material>(MaterialsFolder + "/Mat_BUS13_GalvSteel.mat")
-                    ?? CreateOrUpdateMaterial("M_PortalGalvSteel", new Color(0.79f, 0.80f, 0.81f, 1f), 0.55f, 0.58f, null, steelTex, new Vector2(2f, 2f), steelNorm, 0.50f)
+                    ?? CreateOrUpdateMaterial("M_PortalGalvSteel", new Color(0.79f, 0.80f, 0.81f, 1f), 0.55f, 0.58f, null, steelTex, new Vector2(2f, 2f), steelNorm, 0.50f),
+                ScadaScreen = CreateOrUpdateMaterial("M_ScadaScreen", new Color(0.05f, 0.14f, 0.22f, 1f), 0f, 0.85f, new Color(0.06f, 0.22f, 0.34f, 1f)),
+                FireRed = CreateOrUpdateMaterial("M_FireRed", new Color(0.78f, 0.11f, 0.10f, 1f), 0.25f, 0.62f),
+                ExitGreen = CreateOrUpdateMaterial("M_ExitGreen", new Color(0.08f, 0.78f, 0.24f, 1f), 0f, 0.70f, new Color(0.12f, 1.45f, 0.32f, 1f)),
+                HotStickYellow = CreateOrUpdateMaterial("M_HotStickYellow", new Color(0.94f, 0.76f, 0.10f, 1f), 0.05f, 0.60f),
+                LogbookPaper = CreateOrUpdateMaterial("M_LogbookPaper", new Color(0.90f, 0.87f, 0.78f, 1f), 0f, 0.15f)
             };
         }
 
